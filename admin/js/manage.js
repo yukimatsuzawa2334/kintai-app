@@ -298,6 +298,8 @@ function openStaffDialog(s) {
       '<input type="number" min="0" inputmode="numeric" class="alw-amt" placeholder="' + a.amount + '" value="' + (cur && cur.amount !== null ? cur.amount : '') + '"> 円</div>';
   }).join('') || '<span class="note">毎月の特別手当の項目はまだありません（マスタ管理の「特別手当の項目」で作れます）</span>';
   Array.prototype.forEach.call($('st-allowances').querySelectorAll('input'), function (c) { c.disabled = locked; });
+  $('st-hist').hidden = !s;
+  $('st-hist').innerHTML = s ? historyHtml(s.history || []) : '';
   ['st-paymethod', 'st-payday'].forEach(function (id) { $(id).disabled = locked; });
   Array.prototype.forEach.call($('st-deductions').querySelectorAll('input'), function (c) { c.disabled = locked; });
   pinReset = false;
@@ -739,32 +741,47 @@ function renderNeeds(data) {
   fillLocSelect('need-loc');
   needRows((data.staffNeeds || {})[$('need-loc').value] || []);
 }
+// 曜日の並び（画面は月〜日、データは 日=0 〜 土=6）
+const NEED_DAYS = [1, 2, 3, 4, 5, 6, 0];
 function needRows(rows) {
   $('need-body').innerHTML = rows.map(function (r) {
     return '<tr><td><input type="time" class="nd-start" value="' + r.start + '"></td><td><input type="time" class="nd-end" value="' + r.end + '"></td>' +
-      '<td><input type="number" min="0" class="nd-count" value="' + r.count + '"> 人</td><td><button class="mini btn-del nd-del">消す</button></td></tr>';
-  }).join('') || '<tr class="nd-empty"><td colspan="4">まだ決めていません（「＋ 時間帯を追加」）</td></tr>';
+      NEED_DAYS.map(function (w) { return '<td><input type="number" min="0" class="nd-w" data-w="' + w + '" value="' + r.counts[w] + '"></td>'; }).join('') +
+      '<td class="nd-bulk"><input type="number" min="0" class="nd-all" placeholder="人数"> <button class="mini btn-edit" data-set="all">全曜日</button><button class="mini btn-edit" data-set="weekday">平日</button><button class="mini btn-edit" data-set="weekend">土日</button></td>' +
+      '<td><button class="mini btn-del nd-del">消す</button></td></tr>';
+  }).join('') || '<tr class="nd-empty"><td colspan="11">まだ決めていません（「＋ 時間帯を追加」）</td></tr>';
   Array.prototype.forEach.call($('need-body').querySelectorAll('.nd-del'), function (b) {
     b.onclick = function () { b.closest('tr').remove(); };
+  });
+  Array.prototype.forEach.call($('need-body').querySelectorAll('[data-set]'), function (b) {
+    b.onclick = function () {
+      const tr = b.closest('tr');
+      const v = tr.querySelector('.nd-all').value;
+      if (v === '') return toast('左の欄に人数を入れてから押してください', true);
+      const days = { all: [0, 1, 2, 3, 4, 5, 6], weekday: [1, 2, 3, 4, 5], weekend: [0, 6] }[b.dataset.set];
+      Array.prototype.forEach.call(tr.querySelectorAll('.nd-w'), function (inp) { if (days.indexOf(Number(inp.dataset.w)) >= 0) inp.value = v; });
+    };
   });
 }
 function readNeedRows() {
   return Array.prototype.map.call($('need-body').querySelectorAll('tr:not(.nd-empty)'), function (tr) {
-    return { start: tr.querySelector('.nd-start').value, end: tr.querySelector('.nd-end').value, count: tr.querySelector('.nd-count').value };
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    Array.prototype.forEach.call(tr.querySelectorAll('.nd-w'), function (inp) { counts[Number(inp.dataset.w)] = inp.value; });
+    return { start: tr.querySelector('.nd-start').value, end: tr.querySelector('.nd-end').value, counts: counts };
   });
 }
 $('need-loc').onchange = function () { needRows((masterData.staffNeeds || {})[$('need-loc').value] || []); };
 $('need-add').onclick = function () {
   const rows = readNeedRows();
   const last = rows[rows.length - 1];
-  rows.push({ start: last ? last.end : '09:00', end: last ? last.start : '18:00', count: 1 });
+  rows.push({ start: last ? last.end : '09:00', end: last ? last.start : '18:00', counts: [1, 1, 1, 1, 1, 1, 1] });
   needRows(rows);
 };
 $('need-save').onclick = function () {
   const loc = $('need-loc').value;
   call('adminSaveStaffNeeds', admin.name, admin.pin, { location: loc, rows: readNeedRows() }).then(function (res) {
     toast(loc + ' の必要人数を保存しました');
-    return refreshAdminInfo(res);
+    renderMaster(res);
   }).catch(showError);
 };
 

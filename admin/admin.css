@@ -294,3 +294,16 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .pub { font-size: 11px; color: #2e7d32; white-space: nowrap; }
 .hd-table select, .hd-table input, .need-table input { display: inline-block !important; width: auto; }
 .hd-table select { width: 80px !important; } .hd-table input[type=number] { width: 60px !important; }
+
+/* 必要人数の手入力・シフトのない人の行 */
+.tl-need .ticks { position: relative; height: 26px; }
+.tl-need > span { font-size: 12px; font-weight: bold; color: #555; }
+.tl-need .need-in { position: absolute; top: 1px; transform: translateX(-50%); width: 34px; padding: 2px 0; margin: 0; text-align: center; font-size: 12px; border: 1px solid #ccd; border-radius: 5px; -moz-appearance: textfield; }
+.tl-need .need-in::-webkit-outer-spin-button, .tl-need .need-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tl-need .need-in.ov { background: #fff3cd; border-color: #e0a800; font-weight: bold; }
+.tl-row.empty .tl-name { color: #999; }
+.need-week input { width: 46px !important; }
+.nd-bulk { white-space: nowrap; } .nd-bulk input { width: 52px !important; display: inline-block !important; }
+.need-week th.sat { color: #1565c0; } .need-week th.sun { color: #c62828; }
+.hist { margin-top: 10px; font-size: 12px; color: #444; max-height: 180px; overflow-y: auto; border-top: 1px solid #eee; padding-top: 6px; }
+.hist div { padding: 2px 0; } .hist b { color: #1f4e79; }

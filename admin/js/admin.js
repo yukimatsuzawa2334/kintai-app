@@ -136,8 +136,12 @@ let selectedDay = null;
 function loadShifts() {
   if (adminInfo.locations.indexOf(shiftLocation) < 0) shiftLocation = adminInfo.locations[0];
   renderShiftTabs();
-  const filter = { month: $('f-month').value, location: shiftLocation, member: $('f-member').value, edges: true };
-  call('adminShifts', admin.name, admin.pin, filter).then(renderAdminShifts).catch(showError);
+  const filter = { month: $('f-month').value, location: shiftLocation, member: $('f-member').value, edges: true, withNeeds: true };
+  call('adminShifts', admin.name, admin.pin, filter).then(function (res) {
+    shiftNeeds = res.needs || [];
+    shiftOverrides = res.overrides || {};
+    renderAdminShifts(res.shifts);
+  }).catch(showError);
 }
 
 // 拠点のタブを並べる
@@ -168,12 +172,42 @@ function renderAdminShifts(shifts) {
   renderDayTimeline();
 }
 
-// ---------- 必要人数（拠点・時間帯ごと）と、いる人数の比較 ----------
+// ---------- 必要人数（曜日ごと＋日ごとの手直し）と、いる人数の比較 ----------
 
-// 今の拠点の必要人数 [{ start, end, count }]
-function currentNeeds() { return ((adminInfo.staffNeeds || {})[shiftLocation]) || []; }
+let shiftNeeds = [];       // 今の拠点の必要人数 [{ start, end, counts: [日,月,…,土] }]
+let shiftOverrides = {};   // 日ごとに直した必要人数 { "2026-12-18|10": 3 }
 
-// その日の min 分（0時からの分。24時を超えたら翌日）にいる人の数（前の日・次の日のシフトもふくむ）
+// 日付と「その日の0時からの分」（24時を超えても、マイナスでもよい）を、本当の日付と0〜1439分にそろえる
+function normalizeMinute(date, minute) {
+  let d = date, m = minute;
+  while (m >= 1440) { d = addDays(d, 1); m -= 1440; }
+  while (m < 0) { d = addDays(d, -1); m += 1440; }
+  return [d, m];
+}
+
+// 曜日ごとの必要人数（直していない時）。決まっていなければ null
+function weekdayNeedAt(d, m) {
+  let need = null;
+  const wd = new Date(d + 'T00:00:00').getDay(), wdPrev = (wd + 6) % 7;
+  shiftNeeds.forEach(function (n) {
+    const a = toMinutes(n.start);
+    let b = toMinutes(n.end);
+    if (b <= a) b += 1440;
+    if (m >= a && m < b) need = Math.max(need === null ? 0 : need, n.counts[wd]);
+    if (b > 1440 && m + 1440 >= a && m + 1440 < b) need = Math.max(need === null ? 0 : need, n.counts[wdPrev]);   // 前の日から続く時間帯
+  });
+  return need;
+}
+
+// その時刻の必要人数（日ごとに直していれば、その数）
+function needAt(date, minute) {
+  const nm = normalizeMinute(date, minute);
+  const key = nm[0] + '|' + Math.floor(nm[1] / 60);
+  if (shiftOverrides[key] !== undefined) return shiftOverrides[key];
+  return weekdayNeedAt(nm[0], nm[1]);
+}
+
+// その日の min 分にいる人の数（前の日・次の日のシフトもふくむ）
 function headcountAt(date, minute) {
   const prev = addDays(date, -1), next = addDays(date, 1);
   return adminShiftList.filter(function (s) {
@@ -184,36 +218,19 @@ function headcountAt(date, minute) {
   }).length;
 }
 
-// その時刻の必要人数（時間帯が重なっていれば多いほう。決まっていなければ null）
-function needAt(minute) {
-  let need = null;
-  currentNeeds().forEach(function (n) {
-    const a = toMinutes(n.start);
-    let b = toMinutes(n.end);
-    if (b <= a) b += 1440;
-    [0, 1440, -1440].forEach(function (off) {
-      if (minute >= a + off && minute < b + off) need = Math.max(need === null ? 0 : need, n.count);
-    });
-  });
-  return need;
-}
-
-// その日の結果：short（足りない）/ ok（ちょうど）/ over（多い）。必要人数を決めていなければ null
-// 30分ごとに（その30分の真ん中の時刻で）数えて比べる
+// その日の結果：short（足りない）/ ok（ちょうど）/ over（多い）。必要人数がなければ null
+// その日の0時〜24時を30分ごとに（真ん中の時刻で）数えて比べる
 function dayNeedStatus(date) {
-  const needs = currentNeeds();
-  if (!needs.length) return null;
-  let short = false, over = false;
-  needs.forEach(function (n) {
-    const a = toMinutes(n.start);
-    let b = toMinutes(n.end);
-    if (b <= a) b += 1440;
-    for (let m = a; m < b; m += 30) {
-      const have = headcountAt(date, m + 15);
-      if (have < n.count) short = true;
-      if (have > n.count) over = true;
-    }
-  });
+  let any = false, short = false, over = false;
+  for (let m = 0; m < 1440; m += 30) {
+    const need = needAt(date, m + 15);
+    if (need === null) continue;
+    any = true;
+    const have = headcountAt(date, m + 15);
+    if (have < need) short = true;
+    if (have > need) over = true;
+  }
+  if (!any) return null;
   return short ? 'short' : over ? 'over' : 'ok';
 }
 
@@ -288,34 +305,70 @@ function renderDayTimeline() {
   const st = dayNeedStatus(selectedDay);
   $('a-day').innerHTML = '<h3>' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ') ' +
     escapeHtml(shiftLocation) + windowText + '　' + people.length + '人' + (st ? '<b class="need need-' + st + '">' + { short: '必要人数より不足', ok: '必要人数ちょうど', over: '必要人数より多い' }[st] + '</b>' : '') + '<button id="a-day-add" class="tab">＋ この日に追加</button></h3>' +
-    (items.length ? '<div class="tl">' + timelineScaleHtml(range) + timelineCountHtml(items, range) + items.map(function (v, i) {
+    '<div class="tl">' + timelineScaleHtml(range) + timelineCountHtml(items, range) + items.map(function (v, i) {
       return timelineRowHtml(v.s, i, [range[0] - v.off, range[1] - v.off], v.off);
-    }).join('') + '</div>' : '<p class="note">この時間のシフトはまだありません。</p>');
+    }).join('') + emptyRowsHtml(people) + '</div>' +
+    (items.length ? '' : '<p class="note">この時間のシフトはまだありません。名前の行で右クリック（スマホは長押し）すると追加できます。</p>');
   $('a-day-add').onclick = function () { openShiftDialog(null, selectedDay); };
   Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-name'), function (el) {
-    el.onclick = function () { openShiftDialog(items[el.dataset.i].s); };
+    el.onclick = function () {
+      if (el.dataset.i !== undefined) openShiftDialog(items[el.dataset.i].s);
+      else openShiftDialog(null, selectedDay, { member: el.dataset.member });
+    };
   });
   bindTimeline(items, range);
+  bindNeedInputs();
 }
 
-// 1時間ごとの人数（その1時間ずっといる人の数。30分ごとに数えて少ないほう）
-// 必要人数があれば、足りない＝赤・ちょうど＝緑・多い＝青
+// シフトに入っていない在籍スタッフの行（空の行。右クリックで追加できる）
+function emptyRowsHtml(people) {
+  if ($('f-member').value) return '';   // メンバーで絞りこんでいるときは出さない
+  return ((adminInfo.members || {})[shiftLocation] || []).filter(function (n) { return people.indexOf(n) < 0; }).map(function (n) {
+    return '<div class="tl-row empty"><span class="tl-name" data-member="' + escapeHtml(n) + '">' + escapeHtml(n) + '</span>' +
+      '<div class="tl-track" data-member="' + escapeHtml(n) + '" style="' + window._tlGrid + '"></div></div>';
+  }).join('');
+}
+
+// 1時間ごとの「いる人数」と「必要」（必要は、その場で直せる）
+// いる人数：その1時間ずっといる人の数（30分ごとに数えて少ないほう）。必要より少ない＝赤・同じ＝緑・多い＝青
 function timelineCountHtml(items, range) {
   const total = range[1] - range[0];
-  let cells = '';
+  let cells = '', inputs = '';
   for (let h = range[0]; h < range[1]; h += 60) {
     const at = function (m) {
       return items.filter(function (v) { const sp = shiftSpan(v.s); return sp[0] + v.off <= m && m < sp[1] + v.off; });
     };
     const a = at(h + 15), b = at(h + 45);
-    const list = a.length <= b.length ? a : b;
-    const names = list.map(function (v) { return v.s.member; });
-    const need = Math.max(needAt(h + 15) === null ? -1 : needAt(h + 15), needAt(h + 45) === null ? -1 : needAt(h + 45));
-    const cls = need < 0 ? (names.length ? '' : ' zero') : names.length < need ? ' c-short' : names.length > need ? ' c-over' : ' c-ok';
+    const names = (a.length <= b.length ? a : b).map(function (v) { return v.s.member; });
+    const n1 = needAt(selectedDay, h + 15), n2 = needAt(selectedDay, h + 45);
+    const need = n1 === null && n2 === null ? null : Math.max(n1 === null ? 0 : n1, n2 === null ? 0 : n2);
+    const cls = need === null ? (names.length ? '' : ' zero') : names.length < need ? ' c-short' : names.length > need ? ' c-over' : ' c-ok';
     const left = (Math.min(h + 30, range[1]) - range[0]) / total * 100;
-    cells += '<span class="cnt' + cls + '" style="left:' + left + '%" title="' + escapeHtml(names.join('・') + (need >= 0 ? '（必要 ' + need + '人）' : '')) + '">' + names.length + '</span>';
+    cells += '<span class="cnt' + cls + '" style="left:' + left + '%" title="' + escapeHtml(names.join('・')) + '">' + names.length + '</span>';
+    const nm = normalizeMinute(selectedDay, h);
+    const key = nm[0] + '|' + Math.floor(nm[1] / 60);
+    const ov = shiftOverrides[key] !== undefined;
+    inputs += '<input class="need-in' + (ov ? ' ov' : '') + '" type="number" min="0" inputmode="numeric" data-key="' + key + '" style="left:' + left + '%" value="' + (need === null ? '' : need) + '"' +
+      ' title="' + (ov ? 'この日だけ直した人数（空にすると曜日の人数に戻ります）' : '曜日の人数（マスタ管理）。直すと、この日・この時間だけ変わります') + '">';
   }
-  return '<div class="tl-scale tl-count"><span>人数</span><div class="ticks">' + cells + '</div></div>';
+  return '<div class="tl-scale tl-count"><span>いる人数</span><div class="ticks">' + cells + '</div></div>' +
+    '<div class="tl-scale tl-need"><span>必要</span><div class="ticks">' + inputs + '</div></div>';
+}
+
+// 「必要」の欄を直したら、その日・その時間の必要人数として保存する
+function bindNeedInputs() {
+  Array.prototype.forEach.call($('a-day').querySelectorAll('.need-in'), function (inp) {
+    inp.onchange = function () {
+      const k = inp.dataset.key.split('|');
+      const data = { location: shiftLocation, date: k[0], hour: Number(k[1]), count: inp.value };
+      call('adminSaveNeedOverride', admin.name, admin.pin, data).then(function () {
+        if (inp.value === '') delete shiftOverrides[inp.dataset.key];
+        else shiftOverrides[inp.dataset.key] = Number(inp.value);
+        toast(Number(k[0].slice(5, 7)) + '/' + Number(k[0].slice(8)) + ' ' + k[1] + '時台の必要人数を' + (inp.value === '' ? '曜日の人数に戻しました' : ' ' + inp.value + '人にしました'));
+        renderAdminShifts(adminShiftList);
+      }).catch(showError);
+    };
+  });
 }
 
 // 時間帯の表の目盛り（時間が長いときは2時間おき）
@@ -465,6 +518,7 @@ function openDeductionMonth(p) {
       '<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (cur && cur.changed ? cur.amount : '') + '"></label></div>';
   });
   $('dm-alw-rows').innerHTML = alwRows.join('');
+  $('dm-hist').innerHTML = historyHtml(p.history || []);
   $('dm-rows').innerHTML = p.deductions.map(function (d) {
     const once = d.kind === '1回あたり';
     return '<div class="dm-row" data-item="' + escapeHtml(d.item) + '" data-kind="' + d.kind + '"><div><b>' + escapeHtml(d.item) + '</b><br><span class="note">' +
@@ -748,3 +802,13 @@ function renderLaborCost() {
 }
 $('lc-year').onchange = loadLaborCost;
 $('lc-loc').onchange = renderLaborCost;
+
+// 特別手当・天引きの金額の変更履歴
+function historyHtml(list) {
+  if (!list.length) return '<div class="note">金額の変更履歴：まだありません</div>';
+  return '<div><b>金額の変更履歴</b>（新しい順）</div>' + list.map(function (h) {
+    return '<div>' + escapeHtml(h.time) + '　' + escapeHtml(h.kind) + '「' + escapeHtml(h.item) + '」' +
+      (h.month === '基本' ? '基本の金額（全員）' : h.month === '毎月' ? '毎月の設定' : escapeHtml(h.month)) + '：' +
+      escapeHtml(h.before) + ' → <b>' + escapeHtml(h.after) + '</b>　（' + escapeHtml(h.admin) + '）</div>';
+  }).join('');
+}

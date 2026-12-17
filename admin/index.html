@@ -206,12 +206,14 @@
         <div class="card" data-sec="manage" hidden>
           <h2>シフトの必要人数</h2>
           <div class="pay-tools"><label>拠点<select id="need-loc"></select></label></div>
-          <table class="table need-table">
-            <thead><tr><th>開始</th><th>終了（翌日でもOK）</th><th>必要な人数</th><th></th></tr></thead>
+          <div class="scroll">
+          <table class="table need-table need-week">
+            <thead><tr><th>開始</th><th>終了（翌日でもOK）</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th class="sat">土</th><th class="sun">日</th><th>まとめて入れる</th><th></th></tr></thead>
             <tbody id="need-body"></tbody>
           </table>
+          </div>
           <div class="row-left"><button id="need-add" class="tab">＋ 時間帯を追加</button><button id="need-save" class="primary">保存する</button></div>
-          <p class="note">時間帯ごとに、何人いてほしいかを入れます（毎日共通）。シフトのカレンダーで、足りない日は赤、ちょうどは緑、多い日は青になります（未確定のシフトもふくめて数えます）。</p>
+          <p class="note">時間帯ごと・曜日ごとに、何人いてほしいかを入れます。「まとめて入れる」に数を入れて「全曜日」「平日」「土日」を押すと一度に入ります。特定の日だけ変えたいときは、シフトの画面の表の「必要」の欄に直接入れます（その日・その時間だけ変わります）。シフトのカレンダーで、足りない日は赤、ちょうどは緑、多い日は青になります（未確定のシフトもふくめて数えます）。</p>
         </div>
 
         <div class="card" data-sec="manage" hidden>
@@ -349,6 +351,7 @@
       <h2 id="dm-title">手当・天引きを入力</h2>
       <div id="dm-alw-rows"></div>
       <div id="dm-rows"></div>
+      <div id="dm-hist" class="hist"></div>
       <p class="note">特別手当：「その月だけ」はこの月の金額を、「毎月」はこの月だけ変えたいときに金額を入れます。天引き：1回あたりの項目は回数を、月額の項目はこの月だけ変えたいときに金額を入れます（空欄なら、いつもの金額）。</p>
       <div class="row">
         <button id="dm-close" class="tab">閉じる</button>
@@ -377,6 +380,7 @@
       </div>
       <div class="ded-pick"><div class="pc-cap">特別手当（毎月）：チェックした項目が毎月付きます。金額が空欄なら基本の金額</div><div id="st-allowances"></div></div>
       <div class="ded-pick"><div class="pc-cap">天引き（チェックした項目を給料から引きます）</div><div id="st-deductions"></div></div>
+      <div id="st-hist" class="hist" hidden></div>
       <div class="pin-box">
         <span id="st-pin-state"></span>
         <button id="st-pin-reset" class="tab" type="button">暗証番号をリセット</button>
