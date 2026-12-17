@@ -83,8 +83,8 @@ function renderMaster(data) {
 // 登録済みの打刻用端末の一覧（登録は、勤務地のタブレットで、スタッフ用アプリの「この端末の設定」から行う）
 function renderDevices(data) {
   $('dev-body').innerHTML = data.devices.map(function (x, i) {
-    return '<tr><td>' + escapeHtml(x.name) + '</td><td>' + escapeHtml(x.location) + '</td><td>' + escapeHtml(x.by || '') + '</td><td>' +
-      escapeHtml(x.createdAt) + '</td><td><button class="mini btn-del dev-del" data-i="' + i + '">外す</button></td></tr>';
+    return '<tr><td class="mt-name">📱 ' + escapeHtml(x.name) + '</td><td><b class="al-loc">' + escapeHtml(x.location) + '</b></td><td>' + escapeHtml(x.by || '') + '</td><td class="mt-sub">' +
+      escapeHtml(x.createdAt) + '</td><td class="mt-act"><button class="mini btn-del dev-del" data-i="' + i + '">外す</button></td></tr>';
   }).join('') || '<tr><td colspan="5">まだ登録された端末はありません</td></tr>';
   Array.prototype.forEach.call($('dev-body').querySelectorAll('.dev-del'), function (b) {
     b.onclick = function () { removeDevice(data.devices[b.dataset.i]); };
@@ -129,12 +129,12 @@ $('set-save').onclick = function () {
 function renderTemplateTable() {
   const list = adminInfo.templates || [];
   $('tpl-body').innerHTML = list.map(function (t, i) {
-    return '<tr><td>' + escapeHtml(t.name) + '</td><td>' + (t.location ? escapeHtml(t.location) : '全拠点') + '</td><td>' + t.start + '〜' +
-      (t.end <= t.start ? '翌' : '') + t.end + '</td><td><button class="mini btn-del tpl-del" data-i="' + i + '">削除</button></td></tr>';
+    return '<tr><td class="mt-name">' + escapeHtml(t.name) + '</td><td>' + (t.location ? '<b class="al-loc">' + escapeHtml(t.location) + '</b>' : '<b class="al-loc al-all">全拠点</b>') + '</td><td class="mt-time">' + t.start + '〜' +
+      (t.end <= t.start ? '<span class="mt-next">翌</span>' : '') + t.end + '</td><td class="mt-act"><button class="mini btn-del tpl-row-del" data-i="' + i + '">削除</button></td></tr>';
   }).join('') || '<tr><td colspan="4">テンプレはまだありません</td></tr>';
   $('tpl-loc').innerHTML = (masterData && masterData.canEditLocations ? '<option value="">全拠点で使う</option>' : '') +
     adminInfo.locations.map(function (l) { return '<option value="' + escapeHtml(l) + '">' + escapeHtml(l) + '</option>'; }).join('');
-  Array.prototype.forEach.call($('tpl-body').querySelectorAll('.tpl-del'), function (b) {
+  Array.prototype.forEach.call($('tpl-body').querySelectorAll('.tpl-row-del'), function (b) {
     b.onclick = function () { deleteTemplate(list[b.dataset.i]); };
   });
 }
@@ -521,8 +521,10 @@ function renderAdminTable(data) {
   $('admin-card').hidden = !data.admins || currentMtab !== 'admins' || !document.querySelector('#admin-nav [data-sec=manage].on');
   if (!data.admins) return;
   $('adm-body').innerHTML = data.admins.map(function (a, i) {
-    return '<tr><td>' + escapeHtml(a.name) + (a.isMe ? '（自分）' : '') + '</td><td>' + (a.all ? '全拠点' : escapeHtml(a.locations.join('・'))) +
-      '</td><td>' + (a.hasPin ? '設定済み' : 'まだ') + '</td><td><button class="mini adm-edit" data-i="' + i + '">編集</button></td></tr>';
+    return '<tr><td class="mt-name">' + escapeHtml(a.name) + (a.isMe ? '<span class="mt-me">自分</span>' : '') + '</td><td>' +
+      (a.all ? '<b class="al-loc al-all">全拠点</b>' : a.locations.map(function (l) { return '<b class="al-loc">' + escapeHtml(l) + '</b>'; }).join('')) +
+      '</td><td>' + (a.hasPin ? '<span class="st-badge st-on">設定済み</span>' : '<span class="st-badge st-rest">まだ</span>') +
+      '</td><td class="mt-act"><button class="mini btn-edit adm-edit" data-i="' + i + '">編集</button></td></tr>';
   }).join('');
   Array.prototype.forEach.call($('adm-body').querySelectorAll('.adm-edit'), function (b) {
     b.onclick = function () { openAdminDialog(data.admins[b.dataset.i]); };
@@ -633,10 +635,10 @@ function renderDeductionItems(data) {
   const can = data.canEditSettings;
   const list = data.deductionItems || [];
   $('ded-body').innerHTML = list.map(function (d, i) {
-    if (!can) return '<tr><td>' + escapeHtml(d.name) + '</td><td>' + d.kind + '</td><td>' + yen(d.amount) + '</td><td></td></tr>';
-    return '<tr><td>' + escapeHtml(d.name) + '</td><td><select class="mini-sel ded-kind-in" data-i="' + i + '">' + optionsHtml(['月額', '1回あたり'], d.kind) +
+    if (!can) return '<tr><td class="mt-name">' + escapeHtml(d.name) + '</td><td>' + d.kind + '</td><td>' + yen(d.amount) + '</td><td></td></tr>';
+    return '<tr><td class="mt-name">' + escapeHtml(d.name) + '</td><td><select class="mini-sel ded-kind-in" data-i="' + i + '">' + optionsHtml(['月額', '1回あたり'], d.kind) +
       '</select></td><td><input class="ded-row-in" type="number" min="0" data-i="' + i + '" value="' + d.amount + '"></td>' +
-      '<td><button class="mini btn-edit ded-save" data-i="' + i + '">保存</button><button class="mini btn-del ded-del" data-i="' + i + '">削除</button></td></tr>';
+      '<td class="mt-act"><button class="mini btn-edit ded-save" data-i="' + i + '">保存</button><button class="mini btn-del ded-del" data-i="' + i + '">削除</button></td></tr>';
   }).join('') || '<tr><td colspan="4">天引きの項目はまだありません</td></tr>';
   $('ded-add').hidden = !can;
   $('ded-note').textContent = 'だれから引くかは、スタッフの「編集」で選びます。金額や種類を変えたら「保存」を押してください。全拠点で共通の項目です。';
@@ -723,7 +725,7 @@ function renderLaborGoals(res) {
     const month = y + '-' + ('0' + m).slice(-2);
     const g = goals.find(function (x) { return x.month === month && x.location === loc; }) || {};
     const a = auto[month];
-    rows += '<tr data-month="' + month + '"><td>' + m + '月</td><td><input type="number" min="0" inputmode="numeric" class="lg-last" value="' + v(g.lastYear) + '"' +
+    rows += '<tr data-month="' + month + '"><td class="mt-name">' + m + '月</td><td><input type="number" min="0" inputmode="numeric" class="lg-last" value="' + v(g.lastYear) + '"' +
       (a !== undefined ? ' placeholder="自動 ' + yen(a) + '"' : '') + '>' + (a !== undefined && v(g.lastYear) !== '' ? '<div class="note">自動なら ' + yen(a) + '</div>' : '') + '</td><td><input type="number" min="0" inputmode="numeric" class="lg-target" value="' + v(g.target) + '"></td></tr>';
   }
   $('lg-body').innerHTML = rows;
@@ -836,7 +838,7 @@ function hdRows(rows) {
   $('hd-body').innerHTML = rows.map(function (r) {
     return '<tr><td><input type="number" min="1" max="31" class="hd-from" value="' + r.fromDay + '"> 日 〜 <input type="number" min="1" max="31" class="hd-to" value="' + r.toDay + '"> 日の希望</td>' +
       '<td><select class="hd-month">' + optionsHtml(['前月', '当月'], r.closeMonth) + '</select> <input type="number" min="1" max="31" class="hd-day" value="' + r.closeDay + '"> 日に締め</td>' +
-      '<td><button class="mini btn-del hd-del">消す</button></td></tr>';
+      '<td class="mt-act"><button class="mini btn-del hd-del">消す</button></td></tr>';
   }).join('') || '<tr class="hd-empty"><td colspan="3">締めは決めていません（前の日まで希望を出せます）</td></tr>';
   Array.prototype.forEach.call($('hd-body').querySelectorAll('.hd-del'), function (b) {
     b.onclick = function () { b.closest('tr').remove(); };
