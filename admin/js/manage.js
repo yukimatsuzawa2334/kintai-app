@@ -298,6 +298,10 @@ function openStaffDialog(s) {
     addAllowanceLine(a.item, a.amount === null ? (old ? old.amount : '') : a.amount);
   });
   $('st-alw-add').hidden = locked;
+  $('st-unav').innerHTML = '';
+  (s ? s.unavailable || [] : []).forEach(addUnavailableLine);
+  $('st-unav-add').hidden = locked;
+  Array.prototype.forEach.call($('st-unav').querySelectorAll('input, select, button'), function (c) { c.disabled = locked; });
   Array.prototype.forEach.call($('st-allowances').querySelectorAll('input'), function (c) { c.disabled = locked; });
   $('st-hist').hidden = !s;
   $('st-hist').innerHTML = s ? historyHtml(s.history || []) : '';
@@ -444,7 +448,12 @@ function collectStaff() {
   const allowances = Array.prototype.map.call($('st-allowances').querySelectorAll('.alw-line'), function (l) {
     return { item: l.querySelector('.alw-name').value.trim(), amount: l.querySelector('.alw-amt').value };
   });
-  return { isNew: !editingStaff, name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
+  const unavailable = Array.prototype.map.call($('st-unav').querySelectorAll('.unav-line'), function (l) {
+    const all = l.querySelector('.unav-all').checked;
+    return { weekday: l.querySelector('.unav-day').value, start: all ? '' : l.querySelector('.unav-s').value, end: all ? '' : l.querySelector('.unav-e').value,
+      reason: l.querySelector('.unav-reason').value.trim() };
+  });
+  return { unavailable: unavailable, isNew: !editingStaff, name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
     phone: $('st-phone').value.trim(), address: $('st-address').value.trim(),
     payMethod: $('st-paymethod').value, payDay: $('st-payday').value, deductions: deductions, allowances: allowances, assignments: assignments };
 }
@@ -850,3 +859,24 @@ function addAllowanceLine(item, amount) {
   return div;
 }
 $('st-alw-add').onclick = function () { addAllowanceLine('', '').querySelector('.alw-name').focus(); };
+
+// スタッフの編集画面：出られない曜日・時間の1行（曜日・終日 or 時間・理由・消す）
+function addUnavailableLine(u) {
+  u = u || { weekday: '月', start: '', end: '', reason: '' };
+  const div = document.createElement('div');
+  div.className = 'unav-line';
+  div.innerHTML = '<select class="unav-day">' + ['毎日', '月', '火', '水', '木', '金', '土', '日'].map(function (d) {
+      return '<option value="' + d + '"' + (d === u.weekday ? ' selected' : '') + '>' + (d === '毎日' ? '毎日' : d + '曜日') + '</option>';
+    }).join('') + '</select>' +
+    '<label class="unav-allw"><input type="checkbox" class="unav-all"' + (u.start ? '' : ' checked') + '> 終日</label>' +
+    '<span class="unav-time"><input type="time" step="300" class="unav-s" value="' + (u.start || '18:00') + '"> 〜 <input type="time" step="300" class="unav-e" value="' + (u.end || '22:00') + '"></span>' +
+    '<input type="text" class="unav-reason" maxlength="50" placeholder="理由（任意）例：学校" value="' + escapeHtml(u.reason || '') + '">' +
+    '<button type="button" class="mini btn-del">消す</button>';
+  const sync = function () { div.querySelector('.unav-time').hidden = div.querySelector('.unav-all').checked; };
+  div.querySelector('.unav-all').onchange = sync;
+  div.querySelector('.btn-del').onclick = function () { div.remove(); };
+  sync();
+  $('st-unav').appendChild(div);
+  return div;
+}
+$('st-unav-add').onclick = function () { addUnavailableLine(); };

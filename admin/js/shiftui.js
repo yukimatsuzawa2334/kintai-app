@@ -266,7 +266,7 @@ function dragSpan(orig, delta, mode) {
 function saveDraggedShift(s, span) {
   const data = { id: s.id, date: s.date, member: s.member, location: s.location,
     start: minutesToTime(span[0]), end: minutesToTime(span[1]), memo: s.memo, status: s.status };
-  call('adminSaveShift', admin.name, admin.pin, data).then(function () {
+  saveShiftChecked(data).then(function () {
     toast(s.member + ' さんを ' + shiftTimeText(data) + ' に変更しました');
     loadShifts();
   }).catch(function (e) { showError(e); loadShifts(); });

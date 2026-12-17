@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261217i">
+  <link rel="stylesheet" href="admin.css?v=20261217j">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -375,6 +375,7 @@
       </div>
       <div class="ded-pick"><div class="pc-cap">毎月の特別手当（通勤費など）：名前と金額を入れると毎月付きます</div><div id="st-allowances"></div><button type="button" id="st-alw-add" class="tab">＋ 手当を追加</button></div>
       <datalist id="alw-names"></datalist>
+      <div class="ded-pick"><div class="pc-cap">出られない曜日・時間（任意）：管理者がシフトを入れるとき、重なっていたらお知らせします</div><div id="st-unav"></div><button type="button" id="st-unav-add" class="tab">＋ 出られない日を追加</button></div>
       <div class="ded-pick"><div class="pc-cap">天引き（チェックした項目を給料から引きます）</div><div id="st-deductions"></div></div>
       <div id="st-hist" class="hist" hidden></div>
       <div class="pin-box">
@@ -454,12 +455,12 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261217i"></script>
-  <script src="../js/calendar.js?v=20261217i"></script>
-  <script src="js/admin.js?v=20261217i"></script>
-  <script src="js/shiftui.js?v=20261217i"></script>
-  <script src="js/manage.js?v=20261217i"></script>
-  <script src="js/payslip.js?v=20261217i"></script>
+  <script src="../js/common.js?v=20261217j"></script>
+  <script src="../js/calendar.js?v=20261217j"></script>
+  <script src="js/admin.js?v=20261217j"></script>
+  <script src="js/shiftui.js?v=20261217j"></script>
+  <script src="js/manage.js?v=20261217j"></script>
+  <script src="js/payslip.js?v=20261217j"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

@@ -313,3 +313,12 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .hd-week p { line-height: 2.4; } .hd-week select { display: inline-block !important; width: auto !important; margin: 0 4px; }
 #hd-day-box .presets { margin: 6px 0; }
 .auto-tag { margin-left: 4px; font-size: 10px; color: #1f4e79; background: #e3edf7; border-radius: 4px; padding: 0 4px; }
+.unav-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.unav-line select { width: auto !important; display: inline-block !important; margin: 0 !important; }
+.unav-time { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.unav-line input[type=time] { width: 110px !important; display: inline-block !important; margin: 0 !important; }
+.unav-line .unav-reason { margin: 0 !important; }
+.unav-line input[type=checkbox] { width: auto !important; margin: 0 !important; }
+.unav-line .unav-reason { flex: 1; min-width: 120px; }
+.unav-allw { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.unav-time[hidden] { display: none; }

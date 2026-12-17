@@ -422,6 +422,19 @@ function openShiftDialog(s, date, preset) {
   $('shift-dialog').hidden = false;
 }
 
+// シフトを保存する。スタッフの「出られない曜日・時間」に重なるときは、確かめてから入れる
+function saveShiftChecked(data) {
+  return call('adminSaveShift', admin.name, admin.pin, data).catch(function (e) {
+    const mark = '【出られない時間】';
+    if (String(e.message).indexOf(mark) !== 0) throw e;
+    if (!confirm('⚠️ ' + e.message.slice(mark.length) + '\n\nそれでもシフトを入れますか？')) {
+      const err = new Error('シフトは入れませんでした（出られない時間のため）');
+      throw err;
+    }
+    return call('adminSaveShift', admin.name, admin.pin, Object.assign({}, data, { ignoreUnavailable: true }));
+  });
+}
+
 // シフトを保存する
 function saveShift() {
   if (window._savingShift) return;
@@ -431,7 +444,7 @@ function saveShift() {
     id: editingShiftId, date: $('s-date').value, member: $('s-member').value, location: $('s-location').value,
     start: $('s-start').value, end: $('s-end').value, memo: $('s-memo').value, status: $('s-status').value,
   };
-  call('adminSaveShift', admin.name, admin.pin, data).then(function () {
+  saveShiftChecked(data).then(function () {
     done();
     window._lastShift = { start: data.start, end: data.end };
     $('shift-dialog').hidden = true;
