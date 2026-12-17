@@ -183,7 +183,7 @@ function renderLocationTable(data) {
       : '<span class="view-time"><input type="time" class="vt" data-loc="' + escapeHtml(l.name) + '" data-key="viewStart" value="' + (l.viewStart || '') + '">〜' +
         '<input type="time" class="vt" data-loc="' + escapeHtml(l.name) + '" data-key="viewEnd" value="' + (l.viewEnd || '') + '"></span>';
     return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + sel(l.name, 'overtime', l.overtime, can) + '</td><td>' +
-      sel(l.name, 'night', l.night, can) + '</td><td>' + view + '</td><td>' + ren + del + '</td></tr>';
+      sel(l.name, 'night', l.night, can) + '</td><td>' + view + '</td><td><span class="loc-btns">' + ren + del + '</span></td></tr>';
   }).join('') || '<tr><td colspan="5">拠点がまだありません</td></tr>';
   $('loc-add').hidden = false;
   $('loc-note').textContent = '「シフト表の時間」は、シフトの画面のカレンダーの下の表で見る時間です（例：10:00〜06:00 なら翌朝6時まで）。空欄なら、その日のシフトに合わせて自動。' +

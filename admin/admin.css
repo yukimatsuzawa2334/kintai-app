@@ -350,3 +350,13 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .mtabs button.on { background: #2c6aa0; border-color: #2c6aa0; color: #fff; font-weight: bold; }
 .mtab-alert { position: absolute; top: 4px; right: 6px; font-size: 13px; }
 @media (max-width: 520px) { .mtabs { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; } .mtabs button { min-height: 72px; font-size: 12px; } .mtabs button span { font-size: 20px; } }
+
+/* マスタ管理：拠点の表（あり/なしが切れない・ボタンを横に並べる） */
+.loc-table th { white-space: nowrap; }
+.loc-table td { vertical-align: middle; }
+.loc-table td:first-child { font-weight: 600; min-width: 90px; }
+.loc-table .mini-sel { display: inline-block; width: auto; min-width: 84px; margin: 0; padding: 7px 8px; font-size: 14px; }
+.loc-table .view-time { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.loc-table .view-time input[type=time] { display: inline-block; width: 112px; margin: 0; padding: 7px 8px; font-size: 14px; }
+.loc-table .loc-btns { display: inline-flex; gap: 6px; white-space: nowrap; }
+.loc-table .loc-btns .mini { white-space: nowrap; }
