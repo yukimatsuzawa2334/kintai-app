@@ -263,13 +263,21 @@ function renderStaffTable(data) {
   updateNavAlert(data.staff.filter(function (s) { return missing(s) && s.status !== '退職'; }).length);
   const q = $('staff-search').value.trim().toLowerCase().replace(/[\s　\-－ー]/g, '');
   const showAll = $('staff-show-all').checked;
+  // 拠点の絞り込み（選んだ拠点で働く人だけ）
+  const locKeep = $('staff-loc').value;
+  const locNames = (data.locations || []).map(function (l) { return l.name; });
+  $('staff-loc').innerHTML = '<option value="">すべての拠点</option>' + locNames.map(function (n) {
+    return '<option' + (n === locKeep ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
+  }).join('');
+  const loc = locNames.indexOf(locKeep) >= 0 ? locKeep : '';
+  const atLoc = function (s) { return !loc || s.assignments.some(function (a) { return a.location === loc; }); };
   const hits = function (s) {
     return [s.name, s.phone, s.address].some(function (t) { return String(t || '').toLowerCase().replace(/[\s　\-－ー]/g, '').indexOf(q) >= 0; });
   };
   const shown = data.staff.map(function (s, i) { return { s: s, i: i }; }).filter(function (x) {
-    return q ? hits(x.s) : (showAll || x.s.status === '在籍');
+    return atLoc(x.s) && (q ? hits(x.s) : (showAll || x.s.status === '在籍'));
   });
-  const hidden = data.staff.filter(function (s) { return s.status !== '在籍'; }).length;
+  const hidden = data.staff.filter(function (s) { return atLoc(s) && s.status !== '在籍'; }).length;
   $('staff-show-all').parentNode.lastChild.textContent = ' 休業・退職の人も表示（' + hidden + '人）';
   $('staff-body').innerHTML = shown.map(function (x) {
     const s = x.s, i = x.i;
@@ -291,7 +299,7 @@ function renderStaffTable(data) {
       '</td><td class="st-contact">' + (contact || '<span class="contact-line">—</span>') +
       '</td><td><span class="st-badge ' + stClass + '">' + s.status + '</span></td><td class="st-assign">' + lines + extra +
       '</td><td><button class="mini btn-edit" data-i="' + i + '">編集</button></td></tr>';
-  }).join('') || '<tr><td colspan="5">' + (q ? '「' + escapeHtml($('staff-search').value.trim()) + '」に合うスタッフはいません' : data.staff.length ? '在籍のスタッフはいません（「休業・退職の人も表示」で見られます）' : 'スタッフがまだいません') + '</td></tr>';
+  }).join('') || '<tr><td colspan="5">' + (q ? '「' + escapeHtml($('staff-search').value.trim()) + '」に合うスタッフはいません' + (loc ? '（' + escapeHtml(loc) + '）' : '') : loc ? escapeHtml(loc) + ' で働く' + (showAll ? '' : '在籍の') + 'スタッフはいません' : data.staff.length ? '在籍のスタッフはいません（「休業・退職の人も表示」で見られます）' : 'スタッフがまだいません') + '</td></tr>';
   Array.prototype.forEach.call($('staff-body').querySelectorAll('.btn-edit'), function (b) {
     b.onclick = function () { openStaffDialog(data.staff[b.dataset.i]); };
   });
@@ -677,6 +685,7 @@ $('ded-add-btn').onclick = function () {
 
 $('staff-search').oninput = function () { if (masterData) renderStaffTable(masterData); };
 $('staff-show-all').onchange = function () { if (masterData) renderStaffTable(masterData); };
+$('staff-loc').onchange = function () { if (masterData) renderStaffTable(masterData); };
 
 // 左のメニューの「マスタ管理」に⚠️を出す（電話番号・住所が未入力の人がいるとき）
 function updateNavAlert(count) {

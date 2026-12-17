@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261217r">
+  <link rel="stylesheet" href="admin.css?v=20261217s">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -183,6 +183,7 @@
           <div id="staff-alert" class="staff-alert" hidden></div>
           <div class="staff-tools">
             <button id="staff-add-btn" class="primary">＋ スタッフを追加</button>
+            <select id="staff-loc" class="staff-loc"><option value="">すべての拠点</option></select>
             <input id="staff-search" type="search" placeholder="🔍 名前・電話番号・住所で探す（休業・退職の人も出ます）">
             <label class="check"><input id="staff-show-all" type="checkbox"> 休業・退職の人も表示</label>
           </div>
@@ -476,12 +477,12 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261217r"></script>
-  <script src="../js/calendar.js?v=20261217r"></script>
-  <script src="js/admin.js?v=20261217r"></script>
-  <script src="js/shiftui.js?v=20261217r"></script>
-  <script src="js/manage.js?v=20261217r"></script>
-  <script src="js/payslip.js?v=20261217r"></script>
+  <script src="../js/common.js?v=20261217s"></script>
+  <script src="../js/calendar.js?v=20261217s"></script>
+  <script src="js/admin.js?v=20261217s"></script>
+  <script src="js/shiftui.js?v=20261217s"></script>
+  <script src="js/manage.js?v=20261217s"></script>
+  <script src="js/payslip.js?v=20261217s"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
