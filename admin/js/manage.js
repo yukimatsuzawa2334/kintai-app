@@ -137,12 +137,24 @@ $('set-save').onclick = function () {
 
 function renderTemplateTable() {
   const list = adminInfo.templates || [];
+  // 拠点の絞り込み（選んだ拠点のテンプレと、全拠点で使うテンプレを出す）
+  const keep = $('tpl-filter').value;
+  $('tpl-filter').innerHTML = '<option value="">すべての拠点</option>' + adminInfo.locations.map(function (l) {
+    return '<option' + (l === keep ? ' selected' : '') + '>' + escapeHtml(l) + '</option>';
+  }).join('');
+  const loc = adminInfo.locations.indexOf(keep) >= 0 ? keep : '';
+  $('tpl-filter').onchange = renderTemplateTable;
   $('tpl-body').innerHTML = list.map(function (t, i) {
+    if (loc && t.location && t.location !== loc) return '';
     return '<tr><td class="mt-name">' + escapeHtml(t.name) + '</td><td>' + (t.location ? '<b class="al-loc">' + escapeHtml(t.location) + '</b>' : '<b class="al-loc al-all">全拠点</b>') + '</td><td class="mt-time">' + t.start + '〜' +
       (t.end <= t.start ? '<span class="mt-next">翌</span>' : '') + t.end + '</td><td class="mt-act"><button class="mini btn-del tpl-row-del" data-i="' + i + '">削除</button></td></tr>';
-  }).join('') || '<tr><td colspan="4">テンプレはまだありません</td></tr>';
+  }).join('') || '<tr><td colspan="4">' + (loc ? escapeHtml(loc) + ' のテンプレはまだありません' : 'テンプレはまだありません') + '</td></tr>';
+  const tplLocKeep = $('tpl-loc').value;
   $('tpl-loc').innerHTML = (masterData && masterData.canEditLocations ? '<option value="">全拠点で使う</option>' : '') +
     adminInfo.locations.map(function (l) { return '<option value="' + escapeHtml(l) + '">' + escapeHtml(l) + '</option>'; }).join('');
+  // 下の追加欄の拠点は、絞り込んだ拠点に合わせる（すべてのときは前の選択のまま）
+  $('tpl-loc').value = loc || tplLocKeep;
+  if ($('tpl-loc').selectedIndex < 0) $('tpl-loc').selectedIndex = 0;
   Array.prototype.forEach.call($('tpl-body').querySelectorAll('.tpl-row-del'), function (b) {
     b.onclick = function () { deleteTemplate(list[b.dataset.i]); };
   });
