@@ -39,6 +39,7 @@ function renderMaster(data) {
   renderLocationTable(data);
   renderStaffTable(data);
   renderTemplateTable();
+  renderDeductionItems(data);
   renderDevices(data);
   renderAdminTable(data);
 }
@@ -72,13 +73,16 @@ function renderSettings(data) {
   $('set-company').value = st.companyName || '';
   $('set-info').value = st.companyInfo || '';
   $('set-note').value = st.payslipNote || '';
-  ['set-company', 'set-info', 'set-note'].forEach(function (id) { $(id).disabled = !data.canEditSettings; });
+  $('set-paymethod').innerHTML = optionsHtml(data.payMethods, st.payMethod || data.defaultPayMethod);
+  $('set-payday').innerHTML = optionsHtml(data.payDays, st.payDay || data.defaultPayDay);
+  ['set-company', 'set-info', 'set-note', 'set-paymethod', 'set-payday'].forEach(function (id) { $(id).disabled = !data.canEditSettings; });
   $('set-save').hidden = !data.canEditSettings;
   $('set-msg').hidden = data.canEditSettings;
 }
 
 $('set-save').onclick = function () {
-  const data = { companyName: $('set-company').value, companyInfo: $('set-info').value, payslipNote: $('set-note').value };
+  const data = { companyName: $('set-company').value, companyInfo: $('set-info').value, payslipNote: $('set-note').value,
+    payMethod: $('set-paymethod').value, payDay: $('set-payday').value };
   call('adminSaveSettings', admin.name, admin.pin, data).then(function (d) {
     adminInfo.settings = d.settings;
     toast('会社の情報を保存しました');
@@ -196,7 +200,9 @@ function renderStaffTable(data) {
           return '<span class="assign-line change">→ ' + dayText(c.start) + 'から ' + c.payType + ' ' + yen(c.amount) + '</span>';
         }).join('');
     }).join('') || '<span class="assign-line other">所属なし</span>';
-    return '<tr class="' + (s.status === '退職' ? 'retired' : '') + '"><td>' + escapeHtml(s.name) + (s.mobile ? '<span class="mobile-ok">スマホ打刻OK</span>' : '') + '</td><td>' + s.status + '</td><td>' + lines +
+    const extra = (s.payMethod || s.payDay ? '<span class="assign-line change">支払い：' + escapeHtml([s.payMethod, s.payDay].filter(Boolean).join('・')) + '</span>' : '') +
+      (s.deductions.length ? '<span class="assign-line change">天引き：' + escapeHtml(s.deductions.join('・')) + '</span>' : '');
+    return '<tr class="' + (s.status === '退職' ? 'retired' : '') + '"><td>' + escapeHtml(s.name) + (s.mobile ? '<span class="mobile-ok">スマホ打刻OK</span>' : '') + '</td><td>' + s.status + '</td><td>' + lines + extra +
       '</td><td><button class="mini btn-edit" data-i="' + i + '">編集</button></td></tr>';
   }).join('') || '<tr><td colspan="4">スタッフがまだいません</td></tr>';
   Array.prototype.forEach.call($('staff-body').querySelectorAll('.btn-edit'), function (b) {
@@ -215,6 +221,16 @@ function openStaffDialog(s) {
   const locked = s && !s.canEditBasics;
   $('st-status').disabled = locked;
   $('st-mobile').disabled = locked;
+  const st = masterData.settings || {};
+  $('st-paymethod').innerHTML = '<option value="">基本のまま（' + escapeHtml(st.payMethod || masterData.defaultPayMethod) + '）</option>' + optionsHtml(masterData.payMethods, s ? s.payMethod : '');
+  $('st-payday').innerHTML = '<option value="">基本のまま（' + escapeHtml(st.payDay || masterData.defaultPayDay) + '）</option>' + optionsHtml(masterData.payDays, s ? s.payDay : '');
+  $('st-deductions').innerHTML = (masterData.deductionItems || []).map(function (d) {
+    const on = s && s.deductions.indexOf(d.name) >= 0;
+    return '<label class="check"><input type="checkbox" value="' + escapeHtml(d.name) + '"' + (on ? ' checked' : '') + '> ' + escapeHtml(d.name) +
+      '（' + d.kind + ' ' + yen(d.amount) + '）</label>';
+  }).join('') || '<span class="note">天引きの項目はまだありません（マスタ管理の「天引きの項目」で作れます）</span>';
+  ['st-paymethod', 'st-payday'].forEach(function (id) { $(id).disabled = locked; });
+  Array.prototype.forEach.call($('st-deductions').querySelectorAll('input'), function (c) { c.disabled = locked; });
   pinReset = false;
   renderPinState(s, locked);
   renderAssignRows(s);
@@ -250,8 +266,9 @@ function renderAssignRows(s) {
     const pay = a ? a.payType : '時給';
     return '<div class="as-row' + (a ? '' : ' off') + '" data-loc="' + escapeHtml(loc) + '">' +
       '<label class="check"><input type="checkbox" class="as-on"' + (a ? ' checked' : '') + '> ' + escapeHtml(loc) + ' で働く</label>' +
-      '<div class="as-fields"><select class="as-type"><option' + (pay === '時給' ? ' selected' : '') + '>時給</option><option' +
-      (pay === '月給' ? ' selected' : '') + '>月給</option></select>' +
+      '<div class="as-fields"><select class="as-type">' + ['時給', '日当', '月給'].map(function (t) {
+        return '<option' + (pay === t ? ' selected' : '') + '>' + t + '</option>';
+      }).join('') + '</select>' +
       '<input class="as-amount" type="number" inputmode="numeric" placeholder="金額（円）" value="' + (a ? a.amount : '') + '">' +
       '<input class="as-hours" type="number" inputmode="numeric" placeholder="所定時間" value="' + (a && a.monthlyHours ? a.monthlyHours : 160) + '"' +
       (pay === '月給' ? '' : ' hidden') + '></div>' + (a ? payChangeHtml(a) : '') + '</div>';
@@ -281,7 +298,7 @@ function payChangeHtml(a) {
     '<button type="button" class="link pc-open">＋ 途中から給料を変える（昇給など）</button>' +
     '<div class="pc-form" hidden>' +
     '<label>いつから<input type="date" class="pc-start"></label>' +
-    '<div class="as-fields"><select class="pc-type"><option>時給</option><option>月給</option></select>' +
+    '<div class="as-fields"><select class="pc-type"><option>時給</option><option>日当</option><option>月給</option></select>' +
     '<input class="pc-amount" type="number" inputmode="numeric" placeholder="新しい金額（円）">' +
     '<input class="pc-hours" type="number" inputmode="numeric" placeholder="所定時間" value="160" hidden></div>' +
     '<div class="row"><button type="button" class="tab pc-cancel">やめる</button><button type="button" class="primary pc-save">この変更を登録</button></div>' +
@@ -351,7 +368,9 @@ function collectStaff() {
       monthlyHours: Number(row.querySelector('.as-hours').value) || 160,
     });
   });
-  return { isNew: !editingStaff, name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked, assignments: assignments };
+  const deductions = Array.prototype.map.call($('st-deductions').querySelectorAll('input:checked'), function (c) { return c.value; });
+  return { isNew: !editingStaff, name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
+    payMethod: $('st-paymethod').value, payDay: $('st-payday').value, deductions: deductions, assignments: assignments };
 }
 
 // スタッフを保存する
@@ -472,4 +491,57 @@ $('st-delete').onclick = function () {
     toast(s.name + ' さんを削除しました');
     return refreshAdminInfo(d);
   }).catch(showError);
+};
+
+// ---------- 選択肢の共通 ----------
+
+function optionsHtml(list, selected) {
+  return (list || []).map(function (v) {
+    return '<option' + (v === selected ? ' selected' : '') + '>' + escapeHtml(v) + '</option>';
+  }).join('');
+}
+
+// ---------- 天引きの項目（寮費・賄いなど） ----------
+
+function renderDeductionItems(data) {
+  const can = data.canEditSettings;
+  const list = data.deductionItems || [];
+  $('ded-body').innerHTML = list.map(function (d, i) {
+    if (!can) return '<tr><td>' + escapeHtml(d.name) + '</td><td>' + d.kind + '</td><td>' + yen(d.amount) + '</td><td></td></tr>';
+    return '<tr><td>' + escapeHtml(d.name) + '</td><td><select class="mini-sel ded-kind-in" data-i="' + i + '">' + optionsHtml(['月額', '1回あたり'], d.kind) +
+      '</select></td><td><input class="ded-row-in" type="number" min="0" data-i="' + i + '" value="' + d.amount + '"></td>' +
+      '<td><button class="mini btn-edit ded-save" data-i="' + i + '">保存</button><button class="mini btn-del ded-del" data-i="' + i + '">削除</button></td></tr>';
+  }).join('') || '<tr><td colspan="4">天引きの項目はまだありません</td></tr>';
+  $('ded-add').hidden = !can;
+  $('ded-note').textContent = can ? 'だれから引くかは、スタッフの「編集」で選びます。金額や種類を変えたら「保存」を押してください。'
+    : '天引きの項目の追加・変更は、全拠点を担当する管理者だけができます。';
+  Array.prototype.forEach.call($('ded-body').querySelectorAll('.ded-save'), function (b) {
+    b.onclick = function () {
+      const d = list[b.dataset.i];
+      const tr = b.closest('tr');
+      saveDeductionItem({ name: d.name, kind: tr.querySelector('.ded-kind-in').value, amount: tr.querySelector('.ded-row-in').value });
+    };
+  });
+  Array.prototype.forEach.call($('ded-body').querySelectorAll('.ded-del'), function (b) {
+    b.onclick = function () {
+      const d = list[b.dataset.i];
+      if (!confirm(d.name + ' を削除しますか？\nスタッフの天引きの設定からも外れます。')) return;
+      call('adminDeleteDeductionItem', admin.name, admin.pin, d.name).then(function (res) {
+        toast(d.name + ' を削除しました');
+        renderMaster(res);
+      }).catch(showError);
+    };
+  });
+}
+function saveDeductionItem(data) {
+  if (!data.name) return toast('項目の名前を入れてください', true);
+  if (data.amount === '' || !(Number(data.amount) >= 0)) return toast('金額を入れてください', true);
+  call('adminSaveDeductionItem', admin.name, admin.pin, data).then(function (res) {
+    toast(data.name + ' を保存しました');
+    if (data.isNew) { $('ded-name').value = ''; $('ded-amount').value = ''; }
+    renderMaster(res);
+  }).catch(showError);
+}
+$('ded-add-btn').onclick = function () {
+  saveDeductionItem({ isNew: true, name: $('ded-name').value.trim(), kind: $('ded-kind').value, amount: $('ded-amount').value });
 };

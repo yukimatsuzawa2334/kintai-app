@@ -272,14 +272,64 @@ function renderPayroll(res) {
   Array.prototype.forEach.call($('pay-body').querySelectorAll('.slip'), function (b) {
     b.onclick = function () { makePayslip(b.dataset.member); };
   });
+  renderNetTable(res);
 }
+
+// 天引きと差引支給額・支払い方法の表（人ごと）
+let lastPayroll = null;
+function renderNetTable(res) {
+  lastPayroll = res;
+  const people = res.people || [];
+  $('net-body').innerHTML = people.length ? people.map(function (p, i) {
+    const ded = p.deductions.length ? '<div class="ded-lines">' + p.deductions.map(function (d) {
+      return '<span>' + escapeHtml(d.item) + '：' + (d.kind === '1回あたり' ? yen(d.unit) + '×' + d.count + '回 = ' : d.changed ? '今月 ' : '') + yen(d.amount) + '</span>';
+    }).join('') + '</div><b>' + yen(p.deductionTotal) + '</b>' : '—';
+    const btn = p.deductions.length && p.canEditDeductions ? '<button class="mini btn-edit dm-open" data-i="' + i + '">天引きを入力</button>' : '';
+    return '<tr><td>' + escapeHtml(p.member) + '</td><td>' + yen(p.gross) + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
+      yen(p.net) + '</b></td><td>' + escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + btn + '</td></tr>';
+  }).join('') + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="3"></td></tr>'
+    : '<tr><td colspan="7">この条件の勤務はありません</td></tr>';
+  Array.prototype.forEach.call($('net-body').querySelectorAll('.dm-open'), function (b) {
+    b.onclick = function () { openDeductionMonth(people[b.dataset.i]); };
+  });
+}
+
+// その月の天引き（回数・今月だけの金額）を入れる
+let dmPerson = null;
+function openDeductionMonth(p) {
+  dmPerson = p;
+  const month = $('f-month').value;
+  $('dm-title').textContent = p.member + ' さんの天引き（' + month.replace('-', '年') + '月）';
+  $('dm-rows').innerHTML = p.deductions.map(function (d) {
+    const once = d.kind === '1回あたり';
+    return '<div class="dm-row" data-item="' + escapeHtml(d.item) + '" data-kind="' + d.kind + '"><div><b>' + escapeHtml(d.item) + '</b><br><span class="note">' +
+      (once ? '1回 ' + yen(d.unit) : '月額 ' + yen(d.unit)) + '</span></div>' +
+      (once ? '<label>この月の回数<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (d.count || '') + '" placeholder="0"></label>'
+        : '<label>この月だけの金額（空欄＝' + yen(d.unit) + '）<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (d.changed ? d.amount : '') + '"></label>') +
+      '</div>';
+  }).join('');
+  $('ded-dialog').hidden = false;
+}
+$('dm-close').onclick = function () { $('ded-dialog').hidden = true; };
+$('dm-save').onclick = function () {
+  const values = Array.prototype.map.call($('dm-rows').querySelectorAll('.dm-row'), function (row) {
+    const v = row.querySelector('.dm-in').value;
+    return row.dataset.kind === '1回あたり' ? { item: row.dataset.item, count: v } : { item: row.dataset.item, amount: v };
+  });
+  const filter = { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value };
+  call('adminSaveDeductionMonth', admin.name, admin.pin, { month: filter.month, member: dmPerson.member, values: values, filter: filter }).then(function (res) {
+    $('ded-dialog').hidden = true;
+    toast(dmPerson.member + ' さんの天引きを保存しました');
+    renderPayroll(res);
+  }).catch(showError);
+};
 
 // 給料の表の1行
 function payRowHtml(r) {
   const md = function (d) { return Number(d.slice(5, 7)) + '/' + Number(d.slice(8)); };
   const pay = r.periods && r.periods.length > 1 ? r.periods.map(function (p, i) {
     return '<span class="pay-period">' + p.payType + ' ' + yen(p.amount) + '（' + (i === 0 ? '〜' + md(p.to) : i === r.periods.length - 1 ? md(p.from) + '〜' : md(p.from) + '〜' + md(p.to)) + '）</span>';
-  }).join('') : r.payType === '月給' ? '月給 ' + yen(r.amount) + '<span class="off">時間単価 ' + yen(r.rate) + '</span>' : '時給 ' + yen(r.amount);
+  }).join('') : r.payType === '月給' ? '月給 ' + yen(r.amount) + '<span class="off">時間単価 ' + yen(r.rate) + '</span>' : r.payType + ' ' + yen(r.amount);
   const off = function (on) { return on ? '' : '<span class="off">割増なし</span>'; };
   const slip = r.firstOfMember ? '<button class="mini slip" data-member="' + escapeHtml(r.member) + '">明細</button>' : '';
   return '<tr><td>' + escapeHtml(r.member) + slip + '</td><td>' + escapeHtml(r.location) + '</td><td>' + pay + '</td><td>' +

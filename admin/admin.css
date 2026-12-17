@@ -212,3 +212,17 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 }
 
 .btn-del:disabled { opacity: .4; cursor: not-allowed; }
+
+/* 2つ並べる欄（支払い方法・支払日） */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* 天引き */
+.ded-add { grid-template-columns: 1.5fr 1fr 1fr auto; }
+.ded-pick { margin: 8px 0 4px; }
+#st-deductions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+#st-deductions label { margin: 0; }
+.ded-row-in { width: 110px; padding: 6px; border: 1px solid #ccd; border-radius: 6px; }
+.dm-row { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #eef0f4; }
+.dm-row input { margin: 0; }
+.net-minus { color: #c62828; }
+.ded-lines span { display: block; font-size: 12px; color: #4a5568; }
+.pay-default { color: #8a93a3; font-size: 11px; display: block; }

@@ -88,7 +88,18 @@
               <tbody id="pay-body"></tbody>
             </table>
           </div>
-          <p class="note">残業は拠点ごとに1日8時間を超えた分、深夜は22時〜翌5時。割増は25%（重なると50%）。月給の人の残業は「月給÷所定労働時間×125%」。退勤していない勤務は計算に入りません。</p>
+          <p class="note">残業は拠点ごとに1日8時間を超えた分、深夜は22時〜翌5時。割増は25%（重なると50%）。月給の人の残業は「月給÷所定労働時間×125%」。日当の人は「日当×出勤日数」で、割増はつきません。退勤していない勤務は計算に入りません。</p>
+        </div>
+
+        <div class="card" data-sec="payroll" hidden>
+          <h2>天引きと差引支給額・支払い方法</h2>
+          <div class="scroll">
+            <table class="table small pay">
+              <thead><tr><th>名前</th><th>支給合計</th><th>天引き</th><th>差引支給額</th><th>支払い方法</th><th>支払日</th><th></th></tr></thead>
+              <tbody id="net-body"></tbody>
+            </table>
+          </div>
+          <p class="note">寮費などの「月額」は毎月満額、賄いなどの「1回あたり」はその月の回数を「天引きを入力」で入れます（月額も、その月だけ金額を直せます）。所得税・社会保険料は含みません。</p>
         </div>
 
         <!-- マスタ管理：会社の情報 -->
@@ -97,6 +108,11 @@
           <label>会社名<input id="set-company" type="text" placeholder="例：株式会社〇〇"></label>
           <label>住所・連絡先（明細の会社名の下に入ります。空欄でもOK）<textarea id="set-info" rows="2" placeholder="例：〒000-0000 〇〇県〇〇市… TEL 000-000-0000"></textarea></label>
           <label>給与明細の備考（いつもの文。明細を作るときに変えられます）<textarea id="set-note" rows="2" placeholder="例：お疲れさまでした。不明点は管理者までご連絡ください。"></textarea></label>
+          <div class="two">
+            <label>支払い方法（基本）<select id="set-paymethod"></select></label>
+            <label>支払日（基本）<select id="set-payday"></select></label>
+          </div>
+          <p class="note">スタッフごとの設定がない人は、この基本の支払い方法・支払日になります。</p>
           <button id="set-save" class="primary">保存する</button>
           <p id="set-msg" class="note" hidden>会社の情報の変更は、全拠点を担当する管理者だけができます。</p>
         </div>
@@ -142,6 +158,21 @@
         </div>
 
         <!-- マスタ管理：シフトのテンプレ -->
+        <div class="card" data-sec="manage" hidden>
+          <h2>天引きの項目（寮費・賄いなど）</h2>
+          <table class="table">
+            <thead><tr><th>項目</th><th>種類</th><th>金額（円）</th><th></th></tr></thead>
+            <tbody id="ded-body"></tbody>
+          </table>
+          <div class="tpl-add ded-add" id="ded-add">
+            <input id="ded-name" type="text" placeholder="項目（例：寮費）">
+            <select id="ded-kind"><option>月額</option><option>1回あたり</option></select>
+            <input id="ded-amount" type="number" inputmode="numeric" min="0" placeholder="金額（円）">
+            <button id="ded-add-btn" class="primary">＋ 追加</button>
+          </div>
+          <p class="note" id="ded-note">だれから引くかは、スタッフの「編集」で選びます。金額を変えたら「保存」を押してください。</p>
+        </div>
+
         <div class="card" data-sec="manage" hidden>
           <h2>シフトのテンプレ</h2>
           <table class="table">
@@ -229,12 +260,29 @@
   </div>
 
   <!-- スタッフの追加・変更フォーム -->
+  <div id="ded-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2 id="dm-title">天引きを入力</h2>
+      <div id="dm-rows"></div>
+      <p class="note">1回あたりの項目は、この月の回数を入れます。月額の項目は、この月だけ金額を変えたいときに入れます（空欄なら、いつもの金額）。</p>
+      <div class="row">
+        <button id="dm-close" class="tab">閉じる</button>
+        <button id="dm-save" class="primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
   <div id="staff-dialog" class="dialog" hidden>
     <div class="card">
       <h2 id="st-title">スタッフを追加</h2>
       <label>名前（ログイン画面に出ます）<input id="st-name" type="text"></label>
       <label>状態<select id="st-status"><option>在籍</option><option>退職</option></select></label>
       <label class="check"><input id="st-mobile" type="checkbox"> 自分のスマホからの打刻を許可する（ふだんは勤務地のタブレットだけ）</label>
+      <div class="two">
+        <label>支払い方法<select id="st-paymethod"></select></label>
+        <label>支払日<select id="st-payday"></select></label>
+      </div>
+      <div class="ded-pick"><div class="pc-cap">天引き（チェックした項目を給料から引きます）</div><div id="st-deductions"></div></div>
       <div class="pin-box">
         <span id="st-pin-state"></span>
         <button id="st-pin-reset" class="tab" type="button">暗証番号をリセット</button>
