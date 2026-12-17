@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261217w">
+  <link rel="stylesheet" href="admin.css?v=20261218a">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -62,7 +62,7 @@
 
         <div class="card" data-sec="records">
           <h2>打刻の一覧</h2>
-          <button id="add-record-btn" class="primary">＋ 打刻を追加</button>
+          <div class="row-left"><button id="add-record-btn" class="primary">＋ 打刻を追加</button><button class="tab csv-btn" data-csv="records">⬇ CSVで書き出す</button></div>
           <div class="scroll">
             <table class="table small">
               <thead><tr><th>日付</th><th>時刻</th><th>名前</th><th>拠点</th><th>種類</th><th></th></tr></thead>
@@ -77,6 +77,7 @@
           <div class="shift-tools">
             <span class="legend"><i class="lg-fixed"></i>確定　<i class="lg-tent"></i>未確定（希望など）　｜　必要人数：<b class="need need-short">不足</b><b class="need need-ok">ちょうど</b><b class="need need-over">多い</b></span>
             <button id="confirm-open" class="primary">✅ 未確定のシフトを確定する</button>
+            <button class="tab csv-btn" data-csv="shifts">⬇ CSVで書き出す</button>
           </div>
           <p class="note">カレンダーの下に、選んだ日（最初は今日）の時間帯の表が出ます。日付を押すと切りかわります。右クリック（スマホは長押し）で追加・編集。表の棒はドラッグで時間を動かせます（両端をつかむと開始・終了だけ変更）。</p>
           <div id="a-calendar"></div>
@@ -89,6 +90,7 @@
             <input id="pay-search" type="search" placeholder="🔍 名前で探す">
             <button id="payslip-picked-btn" class="primary" disabled>チェックした人の明細PDF</button>
             <button id="payslip-all-btn" class="tab">表示中の全員分の明細PDF</button>
+            <button class="tab csv-btn" data-csv="pay">⬇ CSVで書き出す</button>
           </div>
           <p class="note">1人分は名前の横の「明細」。何人かまとめてほしいときは、名前の左にチェックを入れて「チェックした人の明細PDF」を押します（見出しのチェックで、表示中の全員を選べます）。</p>
           <div class="scroll">
@@ -103,6 +105,7 @@
 
         <div class="card" data-sec="payroll" hidden>
           <h2>特別手当・天引きと差引支給額・支払い方法</h2>
+          <div class="row-left"><button class="tab csv-btn" data-csv="net">⬇ CSVで書き出す</button></div>
           <div class="scroll">
             <table class="table small pay">
               <thead><tr><th>名前</th><th>給与</th><th>特別手当</th><th>天引き</th><th>差引支給額</th><th>支払い方法</th><th>支払日</th><th>スマホ</th><th></th></tr></thead>
@@ -117,6 +120,7 @@
           <div class="pay-tools">
             <label>年<select id="lc-year"></select></label>
             <label>拠点<select id="lc-loc"></select></label>
+            <button class="tab csv-btn" data-csv="labor">⬇ CSVで書き出す</button>
           </div>
           <div class="scroll">
             <table class="table small pay lc">
@@ -186,6 +190,7 @@
             <select id="staff-loc" class="staff-loc"><option value="">すべての拠点</option></select>
             <input id="staff-search" type="search" placeholder="🔍 名前・電話番号・住所で探す（休業・退職の人も出ます）">
             <label class="check"><input id="staff-show-all" type="checkbox"> 休業・退職の人も表示</label>
+            <button class="tab csv-btn" data-csv="staff">⬇ CSVで書き出す</button>
           </div>
           <div class="scroll" id="staff-scroll">
             <table class="table staff-table">
@@ -500,12 +505,13 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261217w"></script>
-  <script src="../js/calendar.js?v=20261217w"></script>
-  <script src="js/admin.js?v=20261217w"></script>
-  <script src="js/shiftui.js?v=20261217w"></script>
-  <script src="js/manage.js?v=20261217w"></script>
-  <script src="js/payslip.js?v=20261217w"></script>
+  <script src="../js/common.js?v=20261218a"></script>
+  <script src="../js/calendar.js?v=20261218a"></script>
+  <script src="js/admin.js?v=20261218a"></script>
+  <script src="js/shiftui.js?v=20261218a"></script>
+  <script src="js/manage.js?v=20261218a"></script>
+  <script src="js/payslip.js?v=20261218a"></script>
+  <script src="js/csv.js?v=20261218a"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
