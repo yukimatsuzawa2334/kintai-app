@@ -251,3 +251,5 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .h-foot { position: sticky; bottom: -16px; margin: 0 -14px -16px; padding: 10px 14px 14px; background: #fff; border-top: 1px solid #e5e8ee; display: flex; gap: 8px; }
 .h-foot .primary { flex: 1; font-size: 16px; padding: 13px; border-radius: 12px; }
 .h-foot .text-btn { flex: none; }
+.h-ask { font-size: 13px; color: #c45f00; background: #fff4e5; border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; }
+.h-days .h-ask { margin-top: 8px; }

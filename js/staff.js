@@ -508,13 +508,13 @@ function renderHopeDays(res) {
     let lock = '';
     if (s && s.location !== loc) lock = escapeHtml(s.location) + ' ' + s.start + '〜' + s.end;
     else if (s && (s.status === '確定' || s.source !== '希望')) lock = (s.status === '確定' ? '確定 ' : '決まったシフト ') + s.start + '〜' + s.end;
-    else if (!d.open) lock = s ? '締め切り（希望 ' + s.start + '〜' + s.end + '）' : '締め切り';
+    else if (!d.open) lock = s ? '締め切り（希望 ' + s.start + '〜' + s.end + '）・入りたいときは管理者に相談' : '締め切り・入りたいときは管理者に相談';
     if (lock) return '<div class="' + cls + ' locked"><span class="h-chk">' + label + '</span><span class="h-lock">' + lock + '</span></div>';
     return '<div class="' + cls + (s ? ' on' : '') + '" data-date="' + d.date + '" data-dow="' + dow + '"' + (s ? ' data-had="1" data-memo="' + escapeHtml(s.memo) + '"' : '') + '>' +
       '<label class="h-chk"><input type="checkbox"' + (s ? ' checked' : '') + '>' + label + '</label>' +
       '<span class="h-tm"><input type="time" step="300" class="h-s" value="' + (s ? s.start : $('h-start').value) + '"><span>〜</span>' +
       '<input type="time" step="300" class="h-e" value="' + (s ? s.end : $('h-end').value) + '"></span></div>';
-  }).join('');
+  }).join('') + (res.days.some(function (d) { return !d.open; }) ? '<p class="h-ask">締め切った日にシフトに入りたいときは、管理者に相談してください。</p>' : '');
   Array.prototype.forEach.call($('h-days').querySelectorAll('.h-day[data-date]'), function (row) {
     const box = row.querySelector('input[type=checkbox]');
     box.onchange = function () { row.classList.toggle('on', box.checked); };
