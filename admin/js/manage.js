@@ -137,12 +137,13 @@ function renderLocationTable(data) {
       '>あり</option><option' + (on ? '' : ' selected') + '>なし</option></select>';
   };
   $('loc-body').innerHTML = data.locations.map(function (l) {
-    const del = can && !l.inUse ? '<button class="mini btn-del" data-del="' + escapeHtml(l.name) + '">削除</button>' : '';
+    const del = !can ? '' : l.inUse ? '<button class="mini btn-del" disabled title="打刻の記録があるので削除できません">削除</button>'
+      : '<button class="mini btn-del" data-del="' + escapeHtml(l.name) + '">削除</button>';
     return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + sel(l.name, 'overtime', l.overtime) + '</td><td>' +
       sel(l.name, 'night', l.night) + '</td><td>' + del + '</td></tr>';
   }).join('') || '<tr><td colspan="4">拠点がまだありません</td></tr>';
   $('loc-add').hidden = !can;
-  $('loc-note').textContent = can ? '残業代・深夜手当は、選ぶとすぐに保存されます。スタッフや打刻がある拠点は削除できません。'
+  $('loc-note').textContent = can ? '残業代・深夜手当は、選ぶとすぐに保存されます。打刻の記録がある拠点は削除できません。'
     : '拠点の追加と設定の変更は、全拠点を担当する管理者だけができます。';
   bindLocationTable(data);
 }
@@ -162,7 +163,7 @@ function bindLocationTable(data) {
   });
   Array.prototype.forEach.call($('loc-body').querySelectorAll('[data-del]'), function (b) {
     b.onclick = function () {
-      if (!confirm(b.dataset.del + ' を削除しますか？')) return;
+      if (!confirm(b.dataset.del + ' を削除しますか？\nこの拠点の所属・シフト・テンプレ・打刻用の端末もいっしょに消えます。元には戻せません。')) return;
       call('adminDeleteLocation', admin.name, admin.pin, b.dataset.del).then(function (d) {
         toast('削除しました');
         return refreshAdminInfo(d);
@@ -217,6 +218,9 @@ function openStaffDialog(s) {
   pinReset = false;
   renderPinState(s, locked);
   renderAssignRows(s);
+  $('st-delete').hidden = !s;
+  $('st-delete').disabled = !!(s && (s.hasRecords || locked));
+  $('st-delete').title = s && s.hasRecords ? '打刻の記録があるので削除できません。辞めた人は「退職」にしてください' : '';
   $('staff-dialog').hidden = false;
 }
 
@@ -458,3 +462,14 @@ $('my-pin-btn').onclick = function () {
 
 $('staff-add-btn').onclick = function () { openStaffDialog(null); };
 $('st-close').onclick = function () { $('staff-dialog').hidden = true; };
+$('st-delete').onclick = function () {
+  const s = editingStaff;
+  if (!s) return;
+  if (s.hasRecords) return toast(s.name + ' さんには打刻の記録があるので削除できません。辞めた人は「退職」にしてください', true);
+  if (!confirm(s.name + ' さんを削除しますか？\n所属・給料・シフトもいっしょに消えます。元には戻せません。')) return;
+  call('adminDeleteStaff', admin.name, admin.pin, s.name).then(function (d) {
+    $('staff-dialog').hidden = true;
+    toast(s.name + ' さんを削除しました');
+    return refreshAdminInfo(d);
+  }).catch(showError);
+};
