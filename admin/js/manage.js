@@ -141,10 +141,11 @@ function renderLocationTable(data) {
   };
   $('loc-body').innerHTML = data.locations.map(function (l) {
     const can = l.mine;
+    const ren = can ? '<button class="mini btn-edit" data-ren="' + escapeHtml(l.name) + '">名前を変える</button>' : '';
     const del = !can ? '' : l.inUse ? '<button class="mini btn-del" disabled title="打刻の記録があるので削除できません">削除</button>'
       : '<button class="mini btn-del" data-del="' + escapeHtml(l.name) + '">削除</button>';
     return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + sel(l.name, 'overtime', l.overtime, can) + '</td><td>' +
-      sel(l.name, 'night', l.night, can) + '</td><td>' + del + '</td></tr>';
+      sel(l.name, 'night', l.night, can) + '</td><td>' + ren + del + '</td></tr>';
   }).join('') || '<tr><td colspan="4">拠点がまだありません</td></tr>';
   $('loc-add').hidden = false;
   $('loc-note').textContent = '残業代・深夜手当は、選ぶとすぐに保存されます。設定の変更と削除は、自分の担当拠点だけできます。' +
@@ -163,6 +164,17 @@ function bindLocationTable(data) {
         toast(l.name + ' の設定を保存しました');
         renderMaster(d);
       }).catch(function (e) { showError(e); loadMaster(); });
+    };
+  });
+  Array.prototype.forEach.call($('loc-body').querySelectorAll('[data-ren]'), function (b) {
+    b.onclick = function () {
+      const old = b.dataset.ren;
+      const next = prompt(old + ' の新しい名前を入れてください。\n（打刻の記録・シフト・スタッフの所属なども、新しい名前に変わります）', old);
+      if (next === null || !next.trim() || next.trim() === old) return;
+      call('adminRenameLocation', admin.name, admin.pin, old, next).then(function (d) {
+        toast(old + ' を「' + next.trim() + '」に変えました');
+        return refreshAdminInfo(d);
+      }).catch(showError);
     };
   });
   Array.prototype.forEach.call($('loc-body').querySelectorAll('[data-del]'), function (b) {
