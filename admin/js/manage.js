@@ -670,28 +670,30 @@ function loadLaborGoals() {
   }).join('');
   call('adminLaborGoals', admin.name, admin.pin, $('lg-year').value).then(renderLaborGoals).catch(showError);
 }
-function renderLaborGoals(goals) {
+function renderLaborGoals(res) {
+  window._laborGoals = res;
+  const goals = res.goals, auto = (res.auto || {})[$('lg-loc').value] || {};
   const y = $('lg-year').value, loc = $('lg-loc').value;
   const v = function (x) { return x === null || x === undefined ? '' : x; };
   let rows = '';
   for (let m = 1; m <= 12; m++) {
     const month = y + '-' + ('0' + m).slice(-2);
     const g = goals.find(function (x) { return x.month === month && x.location === loc; }) || {};
-    rows += '<tr data-month="' + month + '"><td>' + m + '月</td><td><input type="number" min="0" inputmode="numeric" class="lg-last" value="' + v(g.lastYear) +
-      '"></td><td><input type="number" min="0" inputmode="numeric" class="lg-target" value="' + v(g.target) + '"></td></tr>';
+    const a = auto[month];
+    rows += '<tr data-month="' + month + '"><td>' + m + '月</td><td><input type="number" min="0" inputmode="numeric" class="lg-last" value="' + v(g.lastYear) + '"' +
+      (a !== undefined ? ' placeholder="自動 ' + yen(a) + '"' : '') + '>' + (a !== undefined && v(g.lastYear) !== '' ? '<div class="note">自動なら ' + yen(a) + '</div>' : '') + '</td><td><input type="number" min="0" inputmode="numeric" class="lg-target" value="' + v(g.target) + '"></td></tr>';
   }
   $('lg-body').innerHTML = rows;
-  window._laborGoals = goals;
 }
 $('lg-year').onchange = loadLaborGoals;
-$('lg-loc').onchange = function () { renderLaborGoals(window._laborGoals || []); };
+$('lg-loc').onchange = function () { if (window._laborGoals) renderLaborGoals(window._laborGoals); };
 $('lg-save').onclick = function () {
   const values = Array.prototype.map.call($('lg-body').querySelectorAll('tr'), function (tr) {
     return { month: tr.dataset.month, lastYear: tr.querySelector('.lg-last').value, target: tr.querySelector('.lg-target').value };
   });
   const data = { location: $('lg-loc').value, year: $('lg-year').value, values: values };
-  call('adminSaveLaborGoals', admin.name, admin.pin, data).then(function (goals) {
-    renderLaborGoals(goals);
+  call('adminSaveLaborGoals', admin.name, admin.pin, data).then(function (res) {
+    renderLaborGoals(res);
     laborData = null;
     $('lc-year').innerHTML = '';   // 給料の画面を次に開いたとき、読み直す
     toast(data.location + ' の ' + data.year + '年の前年実績・目標を保存しました');

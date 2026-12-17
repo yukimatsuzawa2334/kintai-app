@@ -775,9 +775,9 @@ function renderLaborCost() {
   const add = function (a, b) { return a === null ? b : b === null ? a : a + b; };
   const rows = [];
   for (let i = 0; i < 12; i++) {
-    let cost = null, last = null, target = null;
-    list.forEach(function (l) { const m = l.months[i]; cost = add(cost, m.cost); last = add(last, m.lastYear); target = add(target, m.target); });
-    rows.push({ label: (i + 1) + '月', cost: cost, last: last, target: target });
+    let cost = null, last = null, target = null, auto = false;
+    list.forEach(function (l) { const m = l.months[i]; cost = add(cost, m.cost); last = add(last, m.lastYear); target = add(target, m.target); if (m.lastYearAuto) auto = true; });
+    rows.push({ label: (i + 1) + '月', cost: cost, last: last, target: target, auto: auto });
   }
   const sum = rows.reduce(function (s, r) { return { cost: add(s.cost, r.cost), last: add(s.last, r.last), target: add(s.target, r.target) }; }, { cost: null, last: null, target: null });
   const money = function (v) { return v === null ? '—' : yen(v); };
@@ -787,7 +787,7 @@ function renderLaborCost() {
     return '<td class="' + (p > 100 ? 'over' : '') + '">' + p + '%</td>';
   };
   const line = function (r, cls) {
-    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + r.label + '</td><td>' + money(r.cost) + '</td><td>' + money(r.last) + '</td>' +
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + r.label + '</td><td>' + money(r.cost) + '</td><td>' + money(r.last) + (r.auto ? '<small class="auto-tag">自動</small>' : '') + '</td>' +
       ratio(r.costVsLast === undefined ? r.cost : r.costVsLast, r.lastBase === undefined ? r.last : r.lastBase) + '<td>' + money(r.target) + '</td>' +
       ratio(r.costVsTarget === undefined ? r.cost : r.costVsTarget, r.targetBase === undefined ? r.target : r.targetBase) + '</tr>';
   };
@@ -800,7 +800,7 @@ function renderLaborCost() {
   $('lc-body').innerHTML = rows.map(function (r) { return line(r); }).join('') + line({
     label: '年間', cost: sum.cost, last: sum.last, target: sum.target,
     costVsLast: bl.base ? bl.cost : null, costVsTarget: bt.base ? bt.cost : null, lastBase: bl.base, targetBase: bt.base,
-  }, 'sum') + '<tr><td colspan="6" class="note">年間の昨対比・目標比は、前年実績（目標）を入れた月だけで比べています。</td></tr>';
+  }, 'sum') + '<tr><td colspan="6" class="note">「自動」は、このアプリで計算した前の年の人件費です（マスタ管理で手で入れた金額があれば、そちらを使います）。年間の昨対比・目標比は、前年実績（目標）がある月だけで比べています。</td></tr>';
 }
 $('lc-year').onchange = loadLaborCost;
 $('lc-loc').onchange = renderLaborCost;
