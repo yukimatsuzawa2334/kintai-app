@@ -360,3 +360,23 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .loc-table .view-time input[type=time] { display: inline-block; width: 112px; margin: 0; padding: 7px 8px; font-size: 14px; }
 .loc-table .loc-btns { display: inline-flex; gap: 6px; white-space: nowrap; }
 .loc-table .loc-btns .mini { white-space: nowrap; }
+
+/* マスタ管理：スタッフの表（名前・連絡先・状態・拠点と給料を分けて見やすく） */
+.staff-table th { white-space: nowrap; }
+.staff-table td { vertical-align: top; padding-top: 10px; padding-bottom: 10px; }
+.staff-table .st-name { min-width: 96px; }
+.staff-table .st-name b { display: block; font-size: 15px; }
+.staff-table .st-name .mobile-ok { margin: 4px 0 0; }
+.staff-table .st-contact { min-width: 150px; max-width: 260px; }
+.staff-table .st-contact .contact-line { margin-bottom: 2px; word-break: break-all; }
+.staff-table .st-badge { display: inline-block; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.staff-table .st-on { background: #e8f5e9; color: #2e7d32; }
+.staff-table .st-rest { background: #fff4e0; color: #9a6200; }
+.staff-table .st-off { background: #eef0f3; color: #6b7280; }
+.staff-table .st-assign { min-width: 200px; }
+.staff-table .st-assign .assign-line { margin-bottom: 3px; white-space: nowrap; }
+.staff-table .al-loc { display: inline-block; min-width: 4.5em; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: #eef4fb; color: #1f4e79; font-size: 12px; }
+.staff-table .assign-line.other .al-loc { background: #f1f2f4; color: #8a93a3; }
+.staff-table .assign-line.change { font-size: 12px; white-space: normal; }
+.staff-table td:last-child { text-align: right; vertical-align: middle; }
+.staff-table .btn-edit { white-space: nowrap; }

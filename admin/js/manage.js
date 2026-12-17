@@ -275,7 +275,7 @@ function renderStaffTable(data) {
     const s = x.s, i = x.i;
     const lines = s.assignments.map(function (a) {
       const mine = adminInfo.locations.indexOf(a.location) >= 0;
-      return '<span class="assign-line' + (mine ? '' : ' other') + '">' + escapeHtml(a.location) + '　' + a.payType + ' ' + yen(a.amount) +
+      return '<span class="assign-line' + (mine ? '' : ' other') + '"><b class="al-loc">' + escapeHtml(a.location) + '</b>' + a.payType + ' ' + yen(a.amount) +
         (a.payType === '月給' ? '（' + (a.monthlyHours || 160) + '時間）' : '') + '</span>' +
         (a.changes || []).map(function (c) {
           return '<span class="assign-line change">→ ' + dayText(c.start) + 'から ' + c.payType + ' ' + yen(c.amount) + '</span>';
@@ -286,10 +286,12 @@ function renderStaffTable(data) {
     const contact = (s.phone ? '<span class="contact-line">📞 ' + escapeHtml(s.phone) + '</span>' : '') +
       (s.address ? '<span class="contact-line">🏠 ' + escapeHtml(s.address) + '</span>' : '') +
       (missing(s) ? '<span class="contact-missing">⚠️ ' + [!s.phone ? '電話番号' : '', !s.address ? '住所' : ''].filter(Boolean).join('・') + 'が未入力</span>' : '');
-    return '<tr class="' + (s.status === '在籍' ? '' : 'retired') + '"><td>' + escapeHtml(s.name) + (s.mobile ? '<span class="mobile-ok">スマホ打刻OK</span>' : '') + contact +
-      '</td><td>' + s.status + '</td><td>' + lines + extra +
+    const stClass = s.status === '在籍' ? 'st-on' : s.status === '休業' ? 'st-rest' : 'st-off';
+    return '<tr class="' + (s.status === '在籍' ? '' : 'retired') + '"><td class="st-name"><b>' + escapeHtml(s.name) + '</b>' + (s.mobile ? '<span class="mobile-ok">スマホ打刻OK</span>' : '') +
+      '</td><td class="st-contact">' + (contact || '<span class="contact-line">—</span>') +
+      '</td><td><span class="st-badge ' + stClass + '">' + s.status + '</span></td><td class="st-assign">' + lines + extra +
       '</td><td><button class="mini btn-edit" data-i="' + i + '">編集</button></td></tr>';
-  }).join('') || '<tr><td colspan="4">' + (q ? '「' + escapeHtml($('staff-search').value.trim()) + '」に合うスタッフはいません' : data.staff.length ? '在籍のスタッフはいません（「休業・退職の人も表示」で見られます）' : 'スタッフがまだいません') + '</td></tr>';
+  }).join('') || '<tr><td colspan="5">' + (q ? '「' + escapeHtml($('staff-search').value.trim()) + '」に合うスタッフはいません' : data.staff.length ? '在籍のスタッフはいません（「休業・退職の人も表示」で見られます）' : 'スタッフがまだいません') + '</td></tr>';
   Array.prototype.forEach.call($('staff-body').querySelectorAll('.btn-edit'), function (b) {
     b.onclick = function () { openStaffDialog(data.staff[b.dataset.i]); };
   });
