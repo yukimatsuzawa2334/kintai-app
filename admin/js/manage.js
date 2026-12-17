@@ -42,7 +42,6 @@ function renderMaster(data) {
   renderStaffTable(data);
   renderTemplateTable();
   renderDeductionItems(data);
-  renderAllowanceItems(data);
   renderNeeds(data);
   renderHopeDeadlines(data);
   loadLaborGoals();
@@ -292,11 +291,13 @@ function openStaffDialog(s) {
     return '<label class="check"><input type="checkbox" value="' + escapeHtml(d.name) + '"' + (on ? ' checked' : '') + '> ' + escapeHtml(d.name) +
       '（' + d.kind + ' ' + yen(d.amount) + '）</label>';
   }).join('') || '<span class="note">天引きの項目はまだありません（マスタ管理の「天引きの項目」で作れます）</span>';
-  $('st-allowances').innerHTML = (masterData.allowanceItems || []).filter(function (a) { return a.kind === '毎月'; }).map(function (a) {
-    const cur = s ? (s.allowances || []).find(function (x) { return x.item === a.name; }) : null;
-    return '<div class="alw-line"><label class="check"><input type="checkbox" class="alw-on" value="' + escapeHtml(a.name) + '"' + (cur ? ' checked' : '') + '> ' + escapeHtml(a.name) + '</label>' +
-      '<input type="number" min="0" inputmode="numeric" class="alw-amt" placeholder="' + a.amount + '" value="' + (cur && cur.amount !== null ? cur.amount : '') + '"> 円</div>';
-  }).join('') || '<span class="note">毎月の特別手当の項目はまだありません（マスタ管理の「特別手当の項目」で作れます）</span>';
+  $('alw-names').innerHTML = (masterData.allowanceNames || []).map(function (n) { return '<option value="' + escapeHtml(n) + '">'; }).join('');
+  $('st-allowances').innerHTML = '';
+  (s ? s.allowances || [] : []).forEach(function (a) {
+    const old = (masterData.allowanceItems || []).find(function (x) { return x.name === a.item; });
+    addAllowanceLine(a.item, a.amount === null ? (old ? old.amount : '') : a.amount);
+  });
+  $('st-alw-add').hidden = locked;
   Array.prototype.forEach.call($('st-allowances').querySelectorAll('input'), function (c) { c.disabled = locked; });
   $('st-hist').hidden = !s;
   $('st-hist').innerHTML = s ? historyHtml(s.history || []) : '';
@@ -440,8 +441,9 @@ function collectStaff() {
     });
   });
   const deductions = Array.prototype.map.call($('st-deductions').querySelectorAll('input:checked'), function (c) { return c.value; });
-  const allowances = Array.prototype.filter.call($('st-allowances').querySelectorAll('.alw-line'), function (l) { return l.querySelector('.alw-on').checked; })
-    .map(function (l) { return { item: l.querySelector('.alw-on').value, amount: l.querySelector('.alw-amt').value }; });
+  const allowances = Array.prototype.map.call($('st-allowances').querySelectorAll('.alw-line'), function (l) {
+    return { item: l.querySelector('.alw-name').value.trim(), amount: l.querySelector('.alw-amt').value };
+  });
   return { isNew: !editingStaff, name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
     phone: $('st-phone').value.trim(), address: $('st-address').value.trim(),
     payMethod: $('st-paymethod').value, payDay: $('st-payday').value, deductions: deductions, allowances: allowances, assignments: assignments };
@@ -696,40 +698,7 @@ $('lg-save').onclick = function () {
   }).catch(showError);
 };
 
-// ---------- 特別手当の項目（通勤費・ボーナスなど） ----------
 
-function renderAllowanceItems(data) {
-  const list = data.allowanceItems || [];
-  $('alw-body').innerHTML = list.map(function (d, i) {
-    return '<tr><td>' + escapeHtml(d.name) + '</td><td><select class="mini-sel alw-kind-in">' + optionsHtml(['毎月', 'その月だけ'], d.kind) +
-      '</select></td><td><input class="ded-row-in alw-row-in" type="number" min="0" value="' + d.amount + '"></td>' +
-      '<td><button class="mini btn-edit alw-save" data-i="' + i + '">保存</button><button class="mini btn-del alw-del" data-i="' + i + '">削除</button></td></tr>';
-  }).join('') || '<tr><td colspan="4">特別手当の項目はまだありません</td></tr>';
-  Array.prototype.forEach.call($('alw-body').querySelectorAll('.alw-save'), function (b) {
-    b.onclick = function () {
-      const tr = b.closest('tr');
-      saveAllowanceItem({ name: list[b.dataset.i].name, kind: tr.querySelector('.alw-kind-in').value, amount: tr.querySelector('.alw-row-in').value });
-    };
-  });
-  Array.prototype.forEach.call($('alw-body').querySelectorAll('.alw-del'), function (b) {
-    b.onclick = function () {
-      const d = list[b.dataset.i];
-      if (!confirm(d.name + ' を削除しますか？\nスタッフの設定と、月ごとに入れた金額からも外れます。')) return;
-      call('adminDeleteAllowanceItem', admin.name, admin.pin, d.name).then(function (res) { toast(d.name + ' を削除しました'); renderMaster(res); }).catch(showError);
-    };
-  });
-}
-function saveAllowanceItem(data) {
-  if (!data.name) return toast('項目の名前を入れてください', true);
-  call('adminSaveAllowanceItem', admin.name, admin.pin, data).then(function (res) {
-    toast(data.name + ' を保存しました');
-    if (data.isNew) { $('alw-name').value = ''; $('alw-amount').value = ''; }
-    renderMaster(res);
-  }).catch(showError);
-}
-$('alw-add-btn').onclick = function () {
-  saveAllowanceItem({ isNew: true, name: $('alw-name').value.trim(), kind: $('alw-kind').value, amount: $('alw-amount').value });
-};
 
 // ---------- シフトの必要人数（拠点・時間帯ごと） ----------
 
@@ -837,3 +806,16 @@ function loadPayroll() {
   const filter = { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value };
   call('adminPayroll', admin.name, admin.pin, filter).then(renderPayroll).catch(showError);
 }
+
+// スタッフの編集画面：毎月の特別手当の1行（名前・金額・消す）
+function addAllowanceLine(item, amount) {
+  const div = document.createElement('div');
+  div.className = 'alw-line';
+  div.innerHTML = '<input type="text" class="alw-name" list="alw-names" placeholder="例：通勤費" value="' + escapeHtml(item || '') + '">' +
+    '<input type="number" min="0" inputmode="numeric" class="alw-amt" placeholder="金額" value="' + (amount === '' || amount === null || amount === undefined ? '' : amount) + '"> 円' +
+    '<button type="button" class="mini btn-del alw-x">消す</button>';
+  div.querySelector('.alw-x').onclick = function () { div.remove(); };
+  $('st-allowances').appendChild(div);
+  return div;
+}
+$('st-alw-add').onclick = function () { addAllowanceLine('', '').querySelector('.alw-name').focus(); };

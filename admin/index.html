@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261217d">
+  <link rel="stylesheet" href="admin.css?v=20261217e">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -109,7 +109,7 @@
               <tbody id="net-body"></tbody>
             </table>
           </div>
-          <p class="note" id="net-note-anchor">特別手当の「毎月」（通勤費など）は自動で付きます。ボーナスなど「その月だけ」の手当や、賄いの回数は「手当・天引きを入力」で入れます（毎月の手当・月額の天引きも、その月だけ金額を直せます）。所得税・社会保険料は含みません。「スマホ」は、明細をスマホに公開した日時です（明細の画面で「スマホに公開する」）。</p>
+          <p class="note" id="net-note-anchor">毎月の特別手当（通勤費など）は、スタッフの編集画面で人ごとに名前と金額を入れると自動で付きます。ボーナスなどその月だけの手当や、賄いの回数は「手当・天引きを入力」で入れます（毎月の手当・月額の天引きも、その月だけ金額を直せます）。所得税・社会保険料は含みません。「スマホ」は、明細をスマホに公開した日時です（明細の画面で「スマホに公開する」）。</p>
         </div>
 
         <div class="card" data-sec="payroll" hidden>
@@ -188,22 +188,7 @@
         </div>
 
         <!-- マスタ管理：シフトのテンプレ -->
-        <div class="card" data-sec="manage" hidden>
-          <h2>特別手当の項目（通勤費・ボーナスなど）</h2>
-          <table class="table">
-            <thead><tr><th>項目</th><th>種類</th><th>基本の金額（円）</th><th></th></tr></thead>
-            <tbody id="alw-body"></tbody>
-          </table>
-          <div class="tpl-add ded-add" id="alw-add">
-            <input id="alw-name" type="text" placeholder="項目（例：通勤費）">
-            <select id="alw-kind"><option>毎月</option><option>その月だけ</option></select>
-            <input id="alw-amount" type="number" inputmode="numeric" min="0" placeholder="基本の金額（円）">
-            <button id="alw-add-btn" class="primary">＋ 追加</button>
-          </div>
-          <p class="note">「毎月」（通勤費・資格手当など）は、スタッフの「編集」で付ける人と金額を選ぶと、毎月自動で付きます。「その月だけ」（ボーナス・寸志など）は、給料の画面の「手当・天引きを入力」でその月の金額を入れた人にだけ付きます。全拠点で共通の項目です。</p>
-        </div>
-
-        <div class="card" data-sec="manage" hidden>
+                <div class="card" data-sec="manage" hidden>
           <h2>シフトの必要人数</h2>
           <div class="pay-tools"><label>拠点<select id="need-loc"></select></label></div>
           <div class="scroll">
@@ -352,7 +337,7 @@
       <div id="dm-alw-rows"></div>
       <div id="dm-rows"></div>
       <div id="dm-hist" class="hist"></div>
-      <p class="note">特別手当：「その月だけ」はこの月の金額を、「毎月」はこの月だけ変えたいときに金額を入れます。天引き：1回あたりの項目は回数を、月額の項目はこの月だけ変えたいときに金額を入れます（空欄なら、いつもの金額）。</p>
+      <p class="note">特別手当：ボーナスなどは「＋ 手当を追加」で名前と金額を入れます。毎月の手当は、この月だけ変えたいときに金額を入れます。天引き：1回あたりの項目は回数を、月額の項目はこの月だけ変えたいときに金額を入れます（空欄なら、いつもの金額）。</p>
       <div class="row">
         <button id="dm-close" class="tab">閉じる</button>
         <button id="dm-save" class="primary">保存する</button>
@@ -378,7 +363,8 @@
         <label>支払い方法<select id="st-paymethod"></select></label>
         <label>支払日<select id="st-payday"></select></label>
       </div>
-      <div class="ded-pick"><div class="pc-cap">特別手当（毎月）：チェックした項目が毎月付きます。金額が空欄なら基本の金額</div><div id="st-allowances"></div></div>
+      <div class="ded-pick"><div class="pc-cap">毎月の特別手当（通勤費など）：名前と金額を入れると毎月付きます</div><div id="st-allowances"></div><button type="button" id="st-alw-add" class="tab">＋ 手当を追加</button></div>
+      <datalist id="alw-names"></datalist>
       <div class="ded-pick"><div class="pc-cap">天引き（チェックした項目を給料から引きます）</div><div id="st-deductions"></div></div>
       <div id="st-hist" class="hist" hidden></div>
       <div class="pin-box">
@@ -458,12 +444,12 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261217d"></script>
-  <script src="../js/calendar.js?v=20261217d"></script>
-  <script src="js/admin.js?v=20261217d"></script>
-  <script src="js/shiftui.js?v=20261217d"></script>
-  <script src="js/manage.js?v=20261217d"></script>
-  <script src="js/payslip.js?v=20261217d"></script>
+  <script src="../js/common.js?v=20261217e"></script>
+  <script src="../js/calendar.js?v=20261217e"></script>
+  <script src="js/admin.js?v=20261217e"></script>
+  <script src="js/shiftui.js?v=20261217e"></script>
+  <script src="js/manage.js?v=20261217e"></script>
+  <script src="js/payslip.js?v=20261217e"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

@@ -307,3 +307,6 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .need-week th.sat { color: #1565c0; } .need-week th.sun { color: #c62828; }
 .hist { margin-top: 10px; font-size: 12px; color: #444; max-height: 180px; overflow-y: auto; border-top: 1px solid #eee; padding-top: 6px; }
 .hist div { padding: 2px 0; } .hist b { color: #1f4e79; }
+.alw-line { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.alw-line .alw-name { flex: 1; min-width: 0; }
+.alw-line .alw-amt { width: 110px !important; }

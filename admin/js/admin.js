@@ -506,20 +506,18 @@ function openDeductionMonth(p) {
   dmPerson = p;
   const month = $('f-month').value;
   $('dm-title').textContent = p.member + ' さんの手当・天引き（' + month.replace('-', '年') + '月）';
-  const items = (lastPayroll && lastPayroll.allowanceItems) || [];
-  const alwRows = items.filter(function (it) {
-    return it.kind === 'その月だけ' || (p.allowances || []).some(function (a) { return a.item === it.name; });
-  }).map(function (it) {
-    const cur = (p.allowances || []).find(function (a) { return a.item === it.name; });
-    const monthly = it.kind === '毎月';
-    return '<div class="dm-row dm-alw" data-item="' + escapeHtml(it.name) + '"><div><b>' + escapeHtml(it.name) + '</b>（特別手当）<br><span class="note">' +
-      (monthly ? '毎月 ' + yen(cur ? cur.usual : it.amount) : 'その月だけ') + '</span></div>' +
-      '<label>' + (monthly ? 'この月だけの金額（空欄＝' + yen(cur ? cur.usual : it.amount) + '）' : 'この月の金額（空欄＝なし）') +
-      '<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (cur && cur.changed ? cur.amount : '') + '"></label></div>';
+  // 毎月の手当（この月だけ金額を変えられる）
+  const monthlyRows = (p.allowances || []).filter(function (a) { return a.kind === '毎月'; }).map(function (a) {
+    return '<div class="dm-row dm-alw" data-item="' + escapeHtml(a.item) + '"><div><b>' + escapeHtml(a.item) + '</b>（毎月の手当）<br><span class="note">いつもは ' + yen(a.usual) + '</span></div>' +
+      '<label>この月だけの金額（空欄＝' + yen(a.usual) + '）<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (a.changed ? a.amount : '') + '"></label></div>';
   });
-  $('dm-alw-rows').innerHTML = alwRows.join('') + (alwRows.length ? '' :
-    '<p class="note">まだ特別手当の項目がありません。左の「マスタ管理」→「特別手当の項目」で、ボーナスなどの項目を作ってください（種類「その月だけ」＝ここで月ごとに金額を入れる、「毎月」＝スタッフの編集画面で人ごとに付ける）。</p>') +
+  $('dm-alw-rows').innerHTML = '<datalist id="dm-alw-names">' + ((lastPayroll && lastPayroll.allowanceNames) || []).map(function (n) { return '<option value="' + escapeHtml(n) + '">'; }).join('') + '</datalist>' +
+    monthlyRows.join('') +
+    '<div class="pc-cap">この月だけの手当（ボーナス・寸志など）</div><div id="dm-once"></div>' +
+    '<button type="button" id="dm-once-add" class="tab">＋ 手当を追加</button>' +
     (p.deductions.length ? '' : '<p class="note">' + escapeHtml(p.member) + ' さんには天引きの項目が付いていません（付けるときは、マスタ管理のスタッフの編集画面で選びます）。</p>');
+  (p.allowances || []).filter(function (a) { return a.kind === 'その月だけ'; }).forEach(function (a) { addOnceLine(a.item, a.amount); });
+  $('dm-once-add').onclick = function () { addOnceLine('', '').querySelector('.alw-name').focus(); };
   $('dm-hist').innerHTML = historyHtml(p.history || []);
   $('dm-rows').innerHTML = p.deductions.map(function (d) {
     const once = d.kind === '1回あたり';
@@ -537,14 +535,16 @@ $('dm-save').onclick = function () {
     const v = row.querySelector('.dm-in').value;
     return row.dataset.kind === '1回あたり' ? { item: row.dataset.item, count: v } : { item: row.dataset.item, amount: v };
   });
-  const alwValues = Array.prototype.map.call($('dm-alw-rows').querySelectorAll('.dm-row'), function (row) {
+  const alwValues = Array.prototype.map.call($('dm-alw-rows').querySelectorAll('.dm-alw'), function (row) {
     return { item: row.dataset.item, amount: row.querySelector('.dm-in').value };
-  });
+  }).concat(Array.prototype.map.call($('dm-once').querySelectorAll('.alw-line'), function (l) {
+    return { item: l.querySelector('.alw-name').value.trim(), amount: l.querySelector('.alw-amt').value };
+  }));
   const filter = { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value };
   const base = { month: filter.month, member: dmPerson.member, filter: filter };
   const saveDed = values.length ? call('adminSaveDeductionMonth', admin.name, admin.pin, Object.assign({ values: values }, base)) : Promise.resolve(null);
   saveDed.then(function (res) {
-    return alwValues.length ? call('adminSaveAllowanceMonth', admin.name, admin.pin, Object.assign({ values: alwValues }, base)) : res;
+    return call('adminSaveAllowanceMonth', admin.name, admin.pin, Object.assign({ values: alwValues }, base));
   }).then(function (res) {
     $('ded-dialog').hidden = true;
     toast(dmPerson.member + ' さんの手当・天引きを保存しました');
@@ -813,4 +813,16 @@ function historyHtml(list) {
       (h.month === '基本' ? '基本の金額（全員）' : h.month === '毎月' ? '毎月の設定' : escapeHtml(h.month)) + '：' +
       escapeHtml(h.before) + ' → <b>' + escapeHtml(h.after) + '</b>　（' + escapeHtml(h.admin) + '）</div>';
   }).join('');
+}
+
+// 給料の「手当・天引きを入力」：この月だけの手当の1行（名前・金額・消す）
+function addOnceLine(item, amount) {
+  const div = document.createElement('div');
+  div.className = 'alw-line';
+  div.innerHTML = '<input type="text" class="alw-name" list="dm-alw-names" placeholder="例：冬のボーナス" value="' + escapeHtml(item || '') + '">' +
+    '<input type="number" min="0" inputmode="numeric" class="alw-amt" placeholder="金額" value="' + (amount === '' || amount === undefined ? '' : amount) + '"> 円' +
+    '<button type="button" class="mini btn-del alw-x">消す</button>';
+  div.querySelector('.alw-x').onclick = function () { div.remove(); };
+  $('dm-once').appendChild(div);
+  return div;
 }
