@@ -435,6 +435,8 @@ function renderProblems(list) {
 let hopeInfo = null;      // 締め切りの一覧（memberHopeInfo）
 let hopeFocus = '';       // 開いたときに見たい日
 let hopeList = [];        // 期間の選択肢
+let hopeAllDay = false;   // ①で「終日（いつでもOK）」を選んでいるか
+const HOPE_ALLDAY = '終日OK';
 function tomorrowText() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
@@ -458,6 +460,7 @@ function openHope(s) {
   $('h-deadline').textContent = '';
   $('h-memo').value = '';
   $('h-save').disabled = true;
+  setHopeMode(false);
   $('hope-overlay').hidden = false;
   call('memberHopeInfo', me.name, me.pin).then(function (info) { hopeInfo = info; fillHopePeriods(); }).catch(showError);
 }
@@ -510,14 +513,22 @@ function renderHopeDays(res) {
     else if (s && (s.status === '確定' || s.source !== '希望')) lock = (s.status === '確定' ? '確定 ' : '決まったシフト ') + s.start + '〜' + s.end;
     else if (!d.open) lock = s ? '締め切り（希望 ' + s.start + '〜' + s.end + '）・入りたいときは管理者に相談' : '締め切り・入りたいときは管理者に相談';
     if (lock) return '<div class="' + cls + ' locked"><span class="h-chk">' + label + '</span><span class="h-lock">' + lock + '</span></div>';
-    return '<div class="' + cls + (s ? ' on' : '') + '" data-date="' + d.date + '" data-dow="' + dow + '"' + (s ? ' data-had="1" data-memo="' + escapeHtml(s.memo) + '"' : '') + '>' +
+    const all = !!(s && String(s.memo).indexOf(HOPE_ALLDAY) === 0);
+    const memo = s ? (all ? String(s.memo).slice(HOPE_ALLDAY.length).replace(/^・/, '') : s.memo) : '';
+    return '<div class="' + cls + (s ? ' on' : '') + (all ? ' allday' : '') + '" data-date="' + d.date + '" data-dow="' + dow + '"' + (s ? ' data-had="1" data-memo="' + escapeHtml(memo) + '"' : '') + '>' +
       '<label class="h-chk"><input type="checkbox"' + (s ? ' checked' : '') + '>' + label + '</label>' +
-      '<span class="h-tm"><input type="time" step="300" class="h-s" value="' + (s ? s.start : $('h-start').value) + '"><span>〜</span>' +
-      '<input type="time" step="300" class="h-e" value="' + (s ? s.end : $('h-end').value) + '"></span></div>';
+      '<span class="h-tm"><input type="time" step="300" class="h-s" value="' + (s && !all ? s.start : $('h-start').value) + '"><span>〜</span>' +
+      '<input type="time" step="300" class="h-e" value="' + (s && !all ? s.end : $('h-end').value) + '"></span>' +
+      '<button type="button" class="h-allbtn">終日OK<small>（時間にする）</small></button></div>';
   }).join('') + (res.days.some(function (d) { return !d.open; }) ? '<p class="h-ask">締め切った日にシフトに入りたいときは、管理者に相談してください。</p>' : '');
   Array.prototype.forEach.call($('h-days').querySelectorAll('.h-day[data-date]'), function (row) {
     const box = row.querySelector('input[type=checkbox]');
-    box.onchange = function () { row.classList.toggle('on', box.checked); };
+    box.onchange = function () {
+      row.classList.toggle('on', box.checked);
+      if (box.checked && !row.dataset.had) row.classList.toggle('allday', hopeAllDay);   // ①の選び方で入れる
+    };
+    // 終日の日を押したら、時間で出す形にもどす
+    row.querySelector('.h-allbtn').onclick = function () { row.classList.remove('allday'); };
     // 時間を触ったら、その日にチェックを入れる
     Array.prototype.forEach.call(row.querySelectorAll('input[type=time]'), function (t) {
       t.onfocus = function () { box.checked = true; row.classList.add('on'); };
@@ -526,6 +537,14 @@ function renderHopeDays(res) {
   $('h-save').disabled = false;
 }
 function hopeRows() { return Array.prototype.slice.call($('h-days').querySelectorAll('.h-day[data-date]')); }
+// ①：時間を決めて出す / 終日（いつでもOK）
+function setHopeMode(all) {
+  hopeAllDay = all;
+  $('h-mode-time').classList.toggle('on', !all);
+  $('h-mode-all').classList.toggle('on', all);
+  $('h-times').hidden = all;
+  $('h-all-note').hidden = !all;
+}
 // まとめて選ぶ（選んだ日は①の時間にそろえる）
 function quickHope(q) {
   hopeRows().forEach(function (row) {
@@ -533,7 +552,7 @@ function quickHope(q) {
     const on = q === 'all' || (q === 'wd' && !we) || (q === 'we' && we);
     row.querySelector('input[type=checkbox]').checked = on;
     row.classList.toggle('on', on);
-    if (on) { row.querySelector('.h-s').value = $('h-start').value; row.querySelector('.h-e').value = $('h-end').value; }
+    if (on) { row.querySelector('.h-s').value = $('h-start').value; row.querySelector('.h-e').value = $('h-end').value; row.classList.toggle('allday', hopeAllDay); }
   });
 }
 // ①の時間を変えたら、チェックしていない日の時間もそろえる
@@ -550,6 +569,7 @@ function saveHopes() {
   const memo = $('h-memo').value.trim();
   const rows = hopeRows();
   const items = rows.filter(function (r) { return r.classList.contains('on'); }).map(function (r) {
+    if (r.classList.contains('allday')) return { date: r.dataset.date, allDay: true, memo: memo || r.dataset.memo || '' };
     return { date: r.dataset.date, start: r.querySelector('.h-s').value, end: r.querySelector('.h-e').value, memo: memo || r.dataset.memo || '' };
   });
   const removing = rows.filter(function (r) { return r.dataset.had && !r.classList.contains('on'); }).length;
@@ -712,6 +732,8 @@ function start() {
   $('h-close').onclick = function () { $('hope-overlay').hidden = true; };
   $('h-loc').onchange = function () { hopeFocus = ''; fillHopePeriods(); };
   $('h-period').onchange = loadHopeDays;
+  $('h-mode-time').onclick = function () { setHopeMode(false); };
+  $('h-mode-all').onclick = function () { setHopeMode(true); };
   $('h-start').onchange = syncHopeTimes;
   $('h-end').onchange = syncHopeTimes;
   Array.prototype.forEach.call(document.querySelectorAll('.h-quick button'), function (b) { b.onclick = function () { quickHope(b.dataset.q); }; });

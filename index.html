@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/app.css?v=20261217k">
+  <link rel="stylesheet" href="css/app.css?v=20261217l">
 </head>
 <body>
   <!-- ① 名前を選ぶ -->
@@ -201,7 +201,9 @@
       <p class="h-ask">締め切りを過ぎた日にシフトに入りたいときは、管理者に相談してください。</p>
       <div class="h-bulk">
         <div class="h-bulk-title">① 時間を決める</div>
-        <div class="h-times"><input id="h-start" type="time" step="300" value="09:00"><span>〜</span><input id="h-end" type="time" step="300" value="17:00"></div>
+        <div class="h-mode"><button type="button" id="h-mode-time" class="on">時間を決めて出す</button><button type="button" id="h-mode-all">終日（いつでもOK）</button></div>
+        <div class="h-times" id="h-times"><input id="h-start" type="time" step="300" value="09:00"><span>〜</span><input id="h-end" type="time" step="300" value="17:00"></div>
+        <p class="h-all-note" id="h-all-note" hidden>その日はいつでも入れる、という希望になります（時間は管理者が決めます）</p>
         <div class="h-bulk-title">② 入れる日をまとめて選ぶ</div>
         <div class="h-quick"><button type="button" data-q="all">全部の日</button><button type="button" data-q="wd">平日だけ</button><button type="button" data-q="we">土日だけ</button><button type="button" data-q="none">全部外す</button></div>
       </div>
@@ -215,9 +217,9 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="spinner"></div></div>
 
-  <script src="js/common.js?v=20261217k"></script>
-  <script src="js/calendar.js?v=20261217k"></script>
-  <script src="js/qrcode.js?v=20261217k"></script>
-  <script src="js/staff.js?v=20261217k"></script>
+  <script src="js/common.js?v=20261217l"></script>
+  <script src="js/calendar.js?v=20261217l"></script>
+  <script src="js/qrcode.js?v=20261217l"></script>
+  <script src="js/staff.js?v=20261217l"></script>
 </body>
 </html>

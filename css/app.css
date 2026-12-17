@@ -253,3 +253,13 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .h-foot .text-btn { flex: none; }
 .h-ask { font-size: 13px; color: #c45f00; background: #fff4e5; border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; }
 .h-days .h-ask { margin-top: 8px; }
+.h-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.h-mode button { font-size: 14px; padding: 9px 4px; border-radius: 8px; background: #fff; border: 1px solid #c8d6e5; color: #1f4e79; }
+.h-mode button.on { background: #1f4e79; color: #fff; border-color: #1f4e79; font-weight: bold; }
+.h-times[hidden], .h-all-note[hidden] { display: none; }
+.h-all-note { font-size: 13px; color: #1f4e79; margin: 0 0 8px; }
+.h-allbtn { display: none; flex: 1; text-align: left; font-size: 15px; font-weight: bold; color: #2e7d32; background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 8px; padding: 7px 8px; }
+.h-allbtn small { font-weight: normal; font-size: 11px; color: #666; margin-left: 4px; }
+.h-day.allday .h-tm { display: none; }
+.h-day.allday .h-allbtn { display: block; }
+.h-day.allday:not(.on) .h-allbtn { opacity: .35; }
