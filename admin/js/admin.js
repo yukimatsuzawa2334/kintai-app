@@ -338,21 +338,26 @@ function timelineCountHtml(items, range) {
     const at = function (m) {
       return items.filter(function (v) { const sp = shiftSpan(v.s); return sp[0] + v.off <= m && m < sp[1] + v.off; });
     };
+    // 確定のシフトだけ数える（未確定は「+◯」で小さく出す）
     const a = at(h + 15), b = at(h + 45);
-    const names = (a.length <= b.length ? a : b).map(function (v) { return v.s.member; });
+    const low = a.length <= b.length ? a : b;
+    const names = low.filter(function (v) { return v.s.status === '確定'; }).map(function (v) { return v.s.member; });
+    const tents = low.filter(function (v) { return v.s.status !== '確定'; }).map(function (v) { return v.s.member; });
     const n1 = needAt(selectedDay, h + 15), n2 = needAt(selectedDay, h + 45);
     const need = n1 === null && n2 === null ? null : Math.max(n1 === null ? 0 : n1, n2 === null ? 0 : n2);
     const cls = need === null ? (names.length ? '' : ' zero') : names.length < need ? ' c-short' : names.length > need ? ' c-over' : ' c-ok';
     const left = (Math.min(h + 30, range[1]) - range[0]) / total * 100;
-    cells += '<span class="cnt' + cls + '" style="left:' + left + '%" title="' + escapeHtml(names.join('・')) + '">' + names.length + '</span>';
+    const title = (names.length ? '確定：' + names.join('・') : '確定：なし') + (tents.length ? '　未確定：' + tents.join('・') : '');
+    cells += '<span class="cnt' + cls + '" style="left:' + left + '%" title="' + escapeHtml(title) + '">' + names.length +
+      (tents.length ? '<small class="cnt-tent">+' + tents.length + '</small>' : '') + '</span>';
     const nm = normalizeMinute(selectedDay, h);
     const key = nm[0] + '|' + Math.floor(nm[1] / 60);
     const ov = shiftOverrides[key] !== undefined;
     inputs += '<input class="need-in' + (ov ? ' ov' : '') + '" type="number" min="0" inputmode="numeric" data-key="' + key + '" style="left:' + left + '%" value="' + (need === null ? '' : need) + '"' +
       ' title="' + (ov ? 'この日だけ直した人数（空にすると曜日の人数に戻ります）' : '曜日の人数（マスタ管理）。直すと、この日・この時間だけ変わります') + '">';
   }
-  return '<div class="tl-scale tl-count"><span>いる人数</span><div class="ticks">' + cells + '</div></div>' +
-    '<div class="tl-scale tl-need"><span>必要</span><div class="ticks">' + inputs + '</div></div>';
+  return '<div class="tl-scale tl-count"><span title="確定したシフトの人数（+◯ は未確定）">確定人数</span><div class="ticks">' + cells + '</div></div>' +
+    '<div class="tl-scale tl-need"><span>必要人数</span><div class="ticks">' + inputs + '</div></div>';
 }
 
 // 「必要」の欄を直したら、その日・その時間の必要人数として保存する
@@ -371,14 +376,14 @@ function bindNeedInputs() {
   });
 }
 
-// 時間帯の表の目盛り（時間が長いときは2時間おき）
+// 時間帯の表の目盛り（1時間ごと。「5時」は5:00〜6:00のマスの真ん中。下の人数もそのマスの真ん中に出る）
 function timelineScaleHtml(range) {
   const hours = (range[1] - range[0]) / 60;
-  const step = hours > 14 ? 2 : 1;
   let ticks = '';
-  for (let h = range[0] / 60; h <= range[1] / 60; h += step) {
-    const left = (h * 60 - range[0]) / (range[1] - range[0]) * 100;
-    ticks += '<span style="left:' + left + '%">' + (h >= 24 ? '翌' + (h - 24) : h) + '</span>';
+  for (let m = range[0]; m < range[1]; m += 60) {
+    const h = Math.floor(m / 60);
+    const left = (Math.min(m + 30, range[1]) - range[0]) / (range[1] - range[0]) * 100;
+    ticks += '<span class="hr" style="left:' + left + '%">' + (h >= 24 ? '翌' + (h - 24) : h) + '時</span>';
   }
   const grid = 'background-size:' + (100 / hours) + '% 100%';
   window._tlGrid = grid;

@@ -214,6 +214,7 @@ function startDrag(bar, s, range, mode, e0) {
   const total = range[1] - range[0];
   const orig = shiftSpan(s);
   let cur = orig.slice(), moved = false;
+  let target = null;   // 上下に動かして、ほかの人の行に重ねたとき：その人の名前
   let pressTimer = e0.pointerType === 'touch' ? setTimeout(function () {
     pressTimer = null;
     if (!moved) { cleanup(); showMenu(e0.clientX, e0.clientY, barMenuItems(s)); }
@@ -222,24 +223,46 @@ function startDrag(bar, s, range, mode, e0) {
   bar.classList.add('dragging');
 
   function onMove(e) {
-    const dx = e.clientX - e0.clientX;
-    if (!moved && Math.abs(dx) < 4) return;
+    const dx = e.clientX - e0.clientX, dy = e.clientY - e0.clientY;
+    if (!moved && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
     moved = true;
     if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
     const delta = Math.round(dx / width * total / SNAP_MIN) * SNAP_MIN;
     cur = dragSpan(orig, delta, mode);
     bar.style.left = (cur[0] - range[0]) / total * 100 + '%';
     bar.style.width = (cur[1] - cur[0]) / total * 100 + '%';
-    bar.querySelector('.lbl').textContent = shiftTimeText({ start: minutesToTime(cur[0]), end: minutesToTime(cur[1]) });
+    // 真ん中をつかんで上下に動かしたら、重ねた行の人に移す
+    if (mode === 'move') {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const over = el && el.closest ? el.closest('#a-day .tl-row') : null;
+      const t = over ? over.querySelector('.tl-track') : null;
+      const name = t && t.dataset.member !== s.member ? t.dataset.member : null;
+      setTarget(name, t);
+    }
+    const time = shiftTimeText({ start: minutesToTime(cur[0]), end: minutesToTime(cur[1]) });
+    bar.querySelector('.lbl').textContent = target ? '→ ' + target + ' さん ' + time : time;
+  }
+  function setTarget(name, track) {
+    Array.prototype.forEach.call(document.querySelectorAll('#a-day .tl-track.drop-to'), function (x) { x.classList.remove('drop-to'); });
+    target = name;
+    if (name && track) track.classList.add('drop-to');
   }
   function onUp() {
     cleanup();
     if (!moved) { if (Date.now() - lastMenuAt > 700) openShiftDialog(s); return; }
+    if (target) {
+      const to = target;
+      const time = shiftTimeText({ start: minutesToTime(cur[0]), end: minutesToTime(cur[1]) });
+      if (!confirm(s.member + ' さんのシフト（' + time + '）を、' + to + ' さんに移しますか？\n（' + s.member + ' さんと ' + to + ' さんに、お知らせが届きます）')) { loadShifts(); return; }
+      saveDraggedShift(s, cur, to);
+      return;
+    }
     if (cur[0] === orig[0] && cur[1] === orig[1]) return;
     saveDraggedShift(s, cur);
   }
   function cleanup() {
     if (pressTimer) clearTimeout(pressTimer);
+    Array.prototype.forEach.call(document.querySelectorAll('#a-day .tl-track.drop-to'), function (x) { x.classList.remove('drop-to'); });
     bar.classList.remove('dragging');
     bar.removeEventListener('pointermove', onMove);
     bar.removeEventListener('pointerup', onUp);
@@ -263,11 +286,12 @@ function dragSpan(orig, delta, mode) {
 }
 
 // ドラッグで変えた時間を保存する（重なりなどで保存できなければ元に戻す）
-function saveDraggedShift(s, span) {
-  const data = { id: s.id, date: s.date, member: s.member, location: s.location,
+// to：ほかの人に移すときの名前
+function saveDraggedShift(s, span, to) {
+  const data = { id: s.id, date: s.date, member: to || s.member, location: s.location,
     start: minutesToTime(span[0]), end: minutesToTime(span[1]), memo: s.memo, status: s.status };
   saveShiftChecked(data).then(function () {
-    toast(s.member + ' さんを ' + shiftTimeText(data) + ' に変更しました');
+    toast(to ? s.member + ' さんのシフトを ' + to + ' さんに移しました（' + shiftTimeText(data) + '）' : s.member + ' さんを ' + shiftTimeText(data) + ' に変更しました');
     loadShifts();
   }).catch(function (e) { showError(e); loadShifts(); });
 }
