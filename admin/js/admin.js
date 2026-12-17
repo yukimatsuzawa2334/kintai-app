@@ -489,7 +489,7 @@ function renderNetTable(res) {
     const ded = p.deductions.length ? '<div class="ded-lines">' + p.deductions.map(function (d) {
       return '<span>' + escapeHtml(d.item) + '：' + (d.kind === '1回あたり' ? yen(d.unit) + '×' + d.count + '回 = ' : d.changed ? '今月 ' : '') + yen(d.amount) + '</span>';
     }).join('') + '</div><b>' + yen(p.deductionTotal) + '</b>' : '—';
-    const editable = p.canEditDeductions && (p.deductions.length || (p.allowances || []).length || alwItems.some(function (a) { return a.kind === 'その月だけ'; }));
+    const editable = p.canEditDeductions;   // 項目がまだなくても押せる（押すと作り方を案内する）
     const btn = editable ? '<button class="mini btn-edit dm-open" data-i="' + i + '">手当・天引きを入力</button>' : '';
     return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + '</td><td>' + yen(p.gross) + '</td><td>' + alw + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
       yen(p.net) + '</b></td><td>' + escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + (p.published ? '<span class="pub">公開 ' + escapeHtml(p.published) + '</span>' : '—') + '</td><td>' + btn + '</td></tr>';
@@ -517,7 +517,9 @@ function openDeductionMonth(p) {
       '<label>' + (monthly ? 'この月だけの金額（空欄＝' + yen(cur ? cur.usual : it.amount) + '）' : 'この月の金額（空欄＝なし）') +
       '<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (cur && cur.changed ? cur.amount : '') + '"></label></div>';
   });
-  $('dm-alw-rows').innerHTML = alwRows.join('');
+  $('dm-alw-rows').innerHTML = alwRows.join('') + (alwRows.length ? '' :
+    '<p class="note">まだ特別手当の項目がありません。左の「マスタ管理」→「特別手当の項目」で、ボーナスなどの項目を作ってください（種類「その月だけ」＝ここで月ごとに金額を入れる、「毎月」＝スタッフの編集画面で人ごとに付ける）。</p>') +
+    (p.deductions.length ? '' : '<p class="note">' + escapeHtml(p.member) + ' さんには天引きの項目が付いていません（付けるときは、マスタ管理のスタッフの編集画面で選びます）。</p>');
   $('dm-hist').innerHTML = historyHtml(p.history || []);
   $('dm-rows').innerHTML = p.deductions.map(function (d) {
     const once = d.kind === '1回あたり';
