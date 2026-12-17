@@ -402,7 +402,7 @@ function timelineRowHtml(s, i, range, off) {
   const tent = s.status === '未確定';
   return '<div class="tl-row" title="' + escapeHtml((tent ? '未確定' + (s.source === '希望' ? '（本人の希望）' : '') + '　' : '') + (s.memo || '')) + '"><span class="tl-name" data-i="' + i + '">' + escapeHtml(s.member) + tag +
     '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '"><div class="tl-bar' + (tent ? ' tentative' : '') + '" data-i="' + i +
-    '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl">' + shiftTimeText(s) +
+    '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl">' + shiftTimeText(s) + (s.task ? ' ' + escapeHtml(s.task) : '') +
     '</span><span class="h hl"></span><span class="h hr"></span></div></div></div>';
 }
 
@@ -422,6 +422,11 @@ function openShiftDialog(s, date, preset) {
   $('s-start').value = s ? s.start : (preset.start || (window._lastShift ? window._lastShift.start : '09:00'));
   $('s-end').value = s ? s.end : (preset.end || (window._lastShift ? window._lastShift.end : '17:00'));
   $('s-memo').value = s ? s.memo : '';
+  $('s-task').value = s ? s.task || '' : '';
+  // 業務内容の候補：この月に使ったもの
+  const tasks = [];
+  adminShiftList.forEach(function (x) { if (x.task && tasks.indexOf(x.task) < 0) tasks.push(x.task); });
+  $('s-task-list').innerHTML = tasks.map(function (t) { return '<option value="' + escapeHtml(t) + '">'; }).join('');
   $('s-delete').hidden = !s;
   renderTemplateChips();
   $('shift-dialog').hidden = false;
@@ -447,7 +452,7 @@ function saveShift() {
   const done = function () { window._savingShift = false; };
   const data = {
     id: editingShiftId, date: $('s-date').value, member: $('s-member').value, location: $('s-location').value,
-    start: $('s-start').value, end: $('s-end').value, memo: $('s-memo').value, status: $('s-status').value,
+    start: $('s-start').value, end: $('s-end').value, memo: $('s-memo').value, task: $('s-task').value, status: $('s-status').value,
   };
   saveShiftChecked(data).then(function () {
     done();

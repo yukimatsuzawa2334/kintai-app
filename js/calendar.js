@@ -64,7 +64,9 @@ function namesHtml(date, shifts, opts) {
   const shown = list.length > MAX_NAMES_IN_CELL + 1 ? list.slice(0, MAX_NAMES_IN_CELL) : list;
   const rest = list.length - shown.length;
   return '<div class="names" style="border-color:' + (opts.color ? opts.color() : '#1f4e79') + '">' +
-    shown.map(function (s) { return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + '>' + escapeHtml(s.member) + '</span>'; }).join('') +
+    shown.map(function (s) {
+      return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + ' title="' + escapeHtml(s.member + (s.task ? '　' + s.task : '')) + '">' + escapeHtml(s.member) + (s.task ? '<small class="task">' + escapeHtml(s.task) + '</small>' : '') + '</span>';
+    }).join('') +
     (rest ? '<span class="more">他' + rest + '人</span>' : '') + '</div>';
 }
 

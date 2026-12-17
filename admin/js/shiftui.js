@@ -289,7 +289,7 @@ function dragSpan(orig, delta, mode) {
 // to：ほかの人に移すときの名前
 function saveDraggedShift(s, span, to) {
   const data = { id: s.id, date: s.date, member: to || s.member, location: s.location,
-    start: minutesToTime(span[0]), end: minutesToTime(span[1]), memo: s.memo, status: s.status };
+    start: minutesToTime(span[0]), end: minutesToTime(span[1]), memo: s.memo, task: s.task || '', status: s.status };
   saveShiftChecked(data).then(function () {
     toast(to ? s.member + ' さんのシフトを ' + to + ' さんに移しました（' + shiftTimeText(data) + '）' : s.member + ' さんを ' + shiftTimeText(data) + ' に変更しました');
     loadShifts();

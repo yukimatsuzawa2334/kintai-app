@@ -339,3 +339,4 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .need-week th, .need-week td { padding-left: 4px; padding-right: 4px; }
 .need-week .nd-range input[type=time] { width: 106px !important; min-width: 106px; }
 .need-week .nd-day input { width: 42px !important; }
+.names .task { margin-left: 4px; font-size: 10px; color: #1f4e79; background: #e3edf7; border-radius: 3px; padding: 0 3px; font-style: normal; white-space: nowrap; }
