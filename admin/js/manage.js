@@ -14,9 +14,11 @@ function showSection(sec) {
   });
   Array.prototype.forEach.call(document.querySelectorAll('#content > [data-sec]'), function (el) {
     if (el.id === 'forgotten' || el.id === 'reports-card') el.hidden = sec !== 'records' || !el.innerHTML || el.dataset.empty === '1';
-    else if (el.id === 'admin-card') el.hidden = sec !== 'manage' || !(masterData && masterData.admins);
+    else if (el.id === 'admin-card') el.hidden = sec !== 'manage' || !(masterData && masterData.admins) || currentMtab !== 'admins';
+    else if (el.dataset.mtab) el.hidden = sec !== 'manage' || el.dataset.mtab !== currentMtab;
     else el.hidden = el.dataset.sec !== sec;
   });
+  if (sec === 'manage') markMtab();
   $('filter-card').hidden = sec === 'manage';
   if (sec === 'manage') loadMaster();
   if (sec === 'payroll') { loadLaborCost(); if (adminInfo) loadPayroll(); }   // マスタで手当などを変えたあとでも最新で出す
@@ -25,6 +27,33 @@ function showSection(sec) {
 
 Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
   b.onclick = function () { showSection(b.dataset.sec); };
+});
+
+// ---------- マスタ管理の項目タブ（押した項目だけを下に出す） ----------
+
+let currentMtab = 'company';
+try { currentMtab = localStorage.getItem('kintai-mtab') || 'company'; } catch (e) {}
+
+function markMtab() {
+  Array.prototype.forEach.call(document.querySelectorAll('#mtabs button'), function (b) {
+    b.classList.toggle('on', b.dataset.mtab === currentMtab);
+  });
+}
+
+// 項目を切りかえる（管理者の項目が出せない人は会社の情報にもどす）
+function showMtab(key) {
+  if (key === 'admins' && !(masterData && masterData.admins)) key = 'company';
+  currentMtab = key;
+  try { localStorage.setItem('kintai-mtab', key); } catch (e) {}
+  Array.prototype.forEach.call(document.querySelectorAll('#content > [data-mtab]'), function (el) {
+    el.hidden = el.dataset.mtab !== key;
+  });
+  markMtab();
+  window.scrollTo(0, 0);
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('#mtabs button'), function (b) {
+  b.onclick = function () { showMtab(b.dataset.mtab); };
 });
 
 // ---------- 登録データの読みこみ ----------
@@ -485,7 +514,9 @@ let adminPinReset = false;
 
 // 管理者の表
 function renderAdminTable(data) {
-  $('admin-card').hidden = !data.admins || !document.querySelector('#admin-nav [data-sec=manage].on');
+  $('mtab-admins').hidden = !data.admins;
+  if (!data.admins && currentMtab === 'admins' && document.querySelector('#admin-nav [data-sec=manage].on')) showMtab('company');
+  $('admin-card').hidden = !data.admins || currentMtab !== 'admins' || !document.querySelector('#admin-nav [data-sec=manage].on');
   if (!data.admins) return;
   $('adm-body').innerHTML = data.admins.map(function (a, i) {
     return '<tr><td>' + escapeHtml(a.name) + (a.isMe ? '（自分）' : '') + '</td><td>' + (a.all ? '全拠点' : escapeHtml(a.locations.join('・'))) +
@@ -646,6 +677,7 @@ $('staff-show-all').onchange = function () { if (masterData) renderStaffTable(ma
 // 左のメニューの「マスタ管理」に⚠️を出す（電話番号・住所が未入力の人がいるとき）
 function updateNavAlert(count) {
   $('nav-manage-alert').hidden = !count;
+  $('mtab-staff-alert').hidden = !count;
   $('nav-manage-alert').title = count ? '電話番号か住所が未入力のスタッフが ' + count + ' 人います' : '';
 }
 

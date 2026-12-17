@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261217n">
+  <link rel="stylesheet" href="admin.css?v=20261217o">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -127,8 +127,25 @@
           <p class="note">人件費は、その拠点の給与の合計です（天引き前。特別手当（通勤費・ボーナスなど）と、税金・社会保険の会社負担は入りません）。前年実績と目標は、マスタ管理の「人件費の前年実績・目標」で入れます（入れなければ「—」）。昨対比・目標比が100%を超えると赤で出ます。今月は月の途中までの金額です。</p>
         </div>
 
+        <!-- マスタ管理：項目のタブ（押した項目だけ下に出す） -->
+        <div class="card mtab-card" data-sec="manage" hidden>
+          <div class="mtabs" id="mtabs">
+            <button data-mtab="company"><span>🏢</span>会社の情報</button>
+            <button data-mtab="loc"><span>📍</span>拠点</button>
+            <button data-mtab="staff"><span>👥</span>スタッフ<b id="mtab-staff-alert" class="mtab-alert" hidden>⚠️</b></button>
+            <button data-mtab="device"><span>📱</span>打刻用の端末</button>
+            <button data-mtab="need"><span>🧮</span>シフトの必要人数</button>
+            <button data-mtab="hope"><span>🗓</span>シフト希望の締め</button>
+            <button data-mtab="tpl"><span>🕘</span>シフトのテンプレ</button>
+            <button data-mtab="ded"><span>🍚</span>天引きの項目</button>
+            <button data-mtab="labor"><span>📈</span>人件費の前年・目標</button>
+            <button data-mtab="admins" id="mtab-admins" hidden><span>🔑</span>管理者</button>
+            <button data-mtab="pin"><span>🔒</span>自分の暗証番号</button>
+          </div>
+        </div>
+
         <!-- マスタ管理：会社の情報 -->
-        <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="company" hidden>
           <h2>会社の情報（給与明細に入ります）</h2>
           <label>会社名<input id="set-company" type="text" placeholder="例：株式会社〇〇"></label>
           <label>住所・連絡先（明細の会社名の下に入ります。空欄でもOK）<textarea id="set-info" rows="2" placeholder="例：〒000-0000 〇〇県〇〇市… TEL 000-000-0000"></textarea></label>
@@ -143,7 +160,7 @@
         </div>
 
         <!-- 登録：拠点 -->
-        <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="loc" hidden>
           <h2>拠点</h2>
           <table class="table">
             <thead><tr><th>拠点名</th><th>残業代</th><th>深夜手当</th><th>シフト表の時間</th><th></th></tr></thead>
@@ -159,7 +176,7 @@
         </div>
 
         <!-- 登録：スタッフ -->
-        <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="staff" hidden>
           <h2>スタッフ</h2>
           <div id="staff-alert" class="staff-alert" hidden></div>
           <div class="staff-tools">
@@ -177,7 +194,7 @@
         </div>
 
         <!-- マスタ管理：打刻用の端末 -->
-        <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="device" hidden>
           <h2>打刻用の端末（勤務地のタブレットなど）</h2>
           <table class="table">
             <thead><tr><th>端末の名前</th><th>拠点</th><th>登録した人</th><th>登録日</th><th></th></tr></thead>
@@ -188,7 +205,7 @@
         </div>
 
         <!-- マスタ管理：シフトのテンプレ -->
-                <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="need" hidden>
           <h2>シフトの必要人数</h2>
           <div class="pay-tools"><label>拠点<select id="need-loc"></select></label></div>
           <div class="scroll">
@@ -201,7 +218,7 @@
           <p class="note">時間帯ごと・曜日ごとに、何人いてほしいかを入れます（終了は翌日の時刻でもOK：例 18:00〜9:00）。「まとめて入れる」に数を入れて「全曜日」「平日」「土日」を押すと一度に入ります。特定の日だけ変えたいときは、シフトの画面の表の「必要」の欄に直接入れます（その日・その時間だけ変わります）。シフトのカレンダーで、足りない日は赤、ちょうどは緑、多い日は青になります（未確定のシフトもふくめて数えます）。</p>
         </div>
 
-        <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="hope" hidden>
           <h2>シフト希望の締め</h2>
           <div class="pay-tools"><label>拠点<select id="hd-loc"></select></label>
             <label>区切り方<select id="hd-mode"><option value="日にち">日にちで区切る</option><option value="曜日">曜日で区切る（1週間ごと）</option></select></label></div>
@@ -223,7 +240,7 @@
           <p class="note">スタッフはスマホからシフト希望を出せます（カレンダーに「未確定」で入ります）。ここで決めた締め日を過ぎると、その期間の希望は出せなくなります。何も決めていない拠点は、前の日まで出せます。</p>
         </div>
 
-        <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="ded" hidden>
           <h2>天引きの項目（寮費・賄いなど）</h2>
           <table class="table">
             <thead><tr><th>項目</th><th>種類</th><th>金額（円）</th><th></th></tr></thead>
@@ -238,7 +255,7 @@
           <p class="note" id="ded-note">だれから引くかは、スタッフの「編集」で選びます。金額を変えたら「保存」を押してください。</p>
         </div>
 
-        <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="labor" hidden>
           <h2>人件費の前年実績・目標（任意）</h2>
           <div class="pay-tools">
             <label>年<select id="lg-year"></select></label>
@@ -252,7 +269,7 @@
           <p class="note">給料の画面の「拠点ごとの人件費」で、昨対比・目標比に使います。<b>前年実績は、空欄なら、このアプリで計算した前の年の同じ月の人件費が自動で使われます</b>（欄に薄く「自動 ◯◯円」と出ます。アプリを使い始める前の月は出ないので、わかれば手で入れてください）。手で入れた金額があれば、そちらが優先です。目標は手で入れます。わからない月は空欄のままでかまいません。</p>
         </div>
 
-        <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="tpl" hidden>
           <h2>シフトのテンプレ</h2>
           <table class="table">
             <thead><tr><th>名前</th><th>拠点</th><th>時間</th><th></th></tr></thead>
@@ -269,7 +286,7 @@
         </div>
 
         <!-- 登録：管理者（全拠点の管理者だけに表示） -->
-        <div class="card" data-sec="manage" id="admin-card" hidden>
+        <div class="card" data-sec="manage" data-mtab="admins" id="admin-card" hidden>
           <h2>管理者</h2>
           <button id="adm-add-btn" class="primary">＋ 管理者を追加</button>
           <table class="table">
@@ -280,7 +297,7 @@
         </div>
 
         <!-- 登録：自分の暗証番号 -->
-        <div class="card" data-sec="manage" hidden>
+        <div class="card" data-sec="manage" data-mtab="pin" hidden>
           <h2>自分の暗証番号を変える</h2>
           <div class="pin-change">
             <label>今の番号<input id="my-pin-now" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
@@ -457,16 +474,16 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261217n"></script>
-  <script src="../js/calendar.js?v=20261217n"></script>
-  <script src="js/admin.js?v=20261217n"></script>
-  <script src="js/shiftui.js?v=20261217n"></script>
-  <script src="js/manage.js?v=20261217n"></script>
-  <script src="js/payslip.js?v=20261217n"></script>
+  <script src="../js/common.js?v=20261217o"></script>
+  <script src="../js/calendar.js?v=20261217o"></script>
+  <script src="js/admin.js?v=20261217o"></script>
+  <script src="js/shiftui.js?v=20261217o"></script>
+  <script src="js/manage.js?v=20261217o"></script>
+  <script src="js/payslip.js?v=20261217o"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
-      b.addEventListener('click', function () { $('page-title').textContent = b.lastChild.textContent.trim(); });
+      b.addEventListener('click', function () { var t = ''; Array.prototype.forEach.call(b.childNodes, function (n) { if (n.nodeType === 3) t += n.textContent; }); $('page-title').textContent = t.trim(); });
     });
   </script>
 </body>
