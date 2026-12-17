@@ -148,9 +148,14 @@ function submitPin() {
 }
 
 // ログインできたら、打刻の画面へ
+const VIEW_KEY = 'kintai-view';   // 前に開いたときの画面（次に開いたとき、すぐ出すため。自分のスマホだけ）
+function saveView(v) {
+  if (me && me.remember && !isShared()) localStorage.setItem(VIEW_KEY, JSON.stringify({ name: me.name, v: v }));
+}
 function enter(name, pin, remember, v) {
   me = { name: name, pin: pin, remember: remember };
   if (remember) localStorage.setItem(LOGIN_KEY, JSON.stringify({ name: name, pin: pin }));
+  if (!v.stale) saveView(v);
   selectedLocation = null;
   showHome(v);
   switchTab(!isShared() && !v.mobileOk && !(v.problems || []).length ? 'shift' : 'punch');
@@ -164,6 +169,7 @@ function logout() {
   me = null;
   view = null;
   localStorage.removeItem(LOGIN_KEY);
+  localStorage.removeItem(VIEW_KEY);
   closeQr();
   if (keyFromUrl()) history.replaceState(null, '', appUrl());
   showScreen('names-screen');
@@ -179,6 +185,7 @@ function resetIdle() {
 
 function showHome(v) {
   view = v;
+  if (!v.stale) saveView(v);
   $('me-name').textContent = v.name;
   pickLocation();
   renderSeg();
@@ -224,7 +231,7 @@ function renderActions() {
     return;
   }
   $('action-buttons').innerHTML = loc.actions.map(function (a) {
-    return '<button class="act act-' + a + '" data-type="' + a + '">' + a + '</button>';
+    return '<button class="act act-' + a + '" data-type="' + a + '"' + (view.stale ? ' disabled' : '') + '>' + a + '</button>';   // 最新の状態が届くまでは押せない
   }).join('');
   Array.prototype.forEach.call($('action-buttons').querySelectorAll('.act'), function (b) {
     b.onclick = function () { doPunch(loc.name, b.dataset.type); };
@@ -666,9 +673,16 @@ function start() {
   // ログインしたままの人は、そのまま打刻の画面へ
   const saved = JSON.parse(localStorage.getItem(LOGIN_KEY) || 'null');
   if (saved && !isShared()) {
+    // 前に開いたときの画面をすぐ出して、うしろで最新に入れかえる
+    const cached = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null');
+    if (cached && cached.name === saved.name) {
+      cached.v.stale = true;
+      enter(saved.name, saved.pin, true, cached.v);
+    }
     call('memberLogin', saved.name, saved.pin, deviceId()).then(function (v) {
-      enter(saved.name, saved.pin, true, v);
-    }).catch(function () { localStorage.removeItem(LOGIN_KEY); });
+      if (cached && cached.name === saved.name && me && me.name === saved.name) showHome(v);
+      else enter(saved.name, saved.pin, true, v);
+    }).catch(function () { localStorage.removeItem(LOGIN_KEY); localStorage.removeItem(VIEW_KEY); if (me && view && view.stale) logout(); });
   }
 
   // アプリとして動かすための準備（電波が弱いときも画面だけはすぐ出る）

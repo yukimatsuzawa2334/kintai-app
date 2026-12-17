@@ -115,11 +115,16 @@ function loadRecords() {
     renderRecords(res.records);
     renderForgotten(res.forgotten);
     renderReports(res.reports || []);
-    return call('adminPayroll', admin.name, admin.pin, filter);
-  }).then(function (res) {
-    renderPayroll(res);
-    loadShifts();
   }).catch(showError);
+}
+
+// 上の絞りこみを変えたとき：打刻の一覧と、今開いている画面の分を同時に読み直す
+// （給料・シフトは、そのタブを開いたときに読みこむので、ここで全部は読まない）
+function reloadForFilter() {
+  loadRecords();
+  const sec = (document.querySelector('#admin-nav button.on') || {}).dataset;
+  if (sec && sec.sec === 'payroll') loadPayroll();
+  if (sec && sec.sec === 'shifts') loadShifts();
 }
 
 // シフト欄で選んでいる拠点・シフト一覧・日付
@@ -378,7 +383,7 @@ function saveShift() {
     window._lastShift = { start: data.start, end: data.end };
     $('shift-dialog').hidden = true;
     toast('シフトを保存しました');
-    loadRecords();
+    loadShifts();
   }).catch(function (e) { done(); showError(e); });
 }
 
@@ -388,7 +393,7 @@ function deleteShift() {
   call('adminDeleteShift', admin.name, admin.pin, editingShiftId).then(function () {
     $('shift-dialog').hidden = true;
     toast('シフトを削除しました');
-    loadRecords();
+    loadShifts();
   }).catch(showError);
 }
 
@@ -632,9 +637,9 @@ $('admin-pin').onkeydown = function (e) { if (e.key === 'Enter') onAdminLogin();
 $('admin-pin2').onkeydown = function (e) { if (e.key === 'Enter') onAdminLogin(); };
 $('admin-name').onchange = updateAdminLoginMode;
 $('admin-logout-btn').onclick = adminLogout;
-$('f-month').onchange = loadRecords;
-$('f-location').onchange = function () { fillMemberFilter(); loadRecords(); };
-$('f-member').onchange = loadRecords;
+$('f-month').onchange = reloadForFilter;
+$('f-location').onchange = function () { fillMemberFilter(); reloadForFilter(); };
+$('f-member').onchange = reloadForFilter;
 $('add-record-btn').onclick = function () { openDialog(null); };
 $('d-cancel').onclick = function () { $('record-dialog').hidden = true; };
 $('d-save').onclick = saveRecord;
