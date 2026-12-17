@@ -242,6 +242,7 @@ function renderStaffTable(data) {
   Array.prototype.forEach.call($('staff-body').querySelectorAll('.btn-edit'), function (b) {
     b.onclick = function () { openStaffDialog(data.staff[b.dataset.i]); };
   });
+  fitStaffScroll();
 }
 
 // スタッフの追加・変更フォームを開く（s がなければ追加）
@@ -611,3 +612,15 @@ function updateReturnBox() {
   if (!back) Array.prototype.forEach.call(document.querySelectorAll('.rt-check'), function (c) { c.checked = false; });
 }
 $('st-status').onchange = updateReturnBox;
+
+// スタッフの一覧は5人分の高さまで。それより多いときは枠の中でスクロールする
+function fitStaffScroll() {
+  const box = $('staff-scroll');
+  const rows = $('staff-body').rows;
+  box.style.maxHeight = '';
+  if (rows.length <= 5 || !box.offsetHeight) return;
+  let h = box.querySelector('thead').offsetHeight;
+  for (let i = 0; i < 5; i++) h += rows[i].offsetHeight;
+  box.style.maxHeight = (h + 2) + 'px';
+}
+window.addEventListener('resize', function () { if (masterData) fitStaffScroll(); });
