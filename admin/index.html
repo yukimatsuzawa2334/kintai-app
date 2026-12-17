@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261217e">
+  <link rel="stylesheet" href="admin.css?v=20261217f">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -204,12 +204,22 @@
         <div class="card" data-sec="manage" hidden>
           <h2>シフト希望の締め</h2>
           <div class="pay-tools"><label>拠点<select id="hd-loc"></select></label>
-            <span class="presets">よく使う形：<button class="mini btn-edit hd-preset" data-p="1">月1回</button><button class="mini btn-edit hd-preset" data-p="2">2週間ごと（月2回）</button><button class="mini btn-edit hd-preset" data-p="4">1週間ごと（月4回）</button></span></div>
-          <table class="table hd-table">
-            <thead><tr><th>対象の日</th><th>締め</th><th></th></tr></thead>
-            <tbody id="hd-body"></tbody>
-          </table>
-          <div class="row-left"><button id="hd-add" class="tab">＋ 締めを追加</button><button id="hd-save" class="primary">保存する</button></div>
+            <label>区切り方<select id="hd-mode"><option value="日にち">日にちで区切る</option><option value="曜日">曜日で区切る（1週間ごと）</option></select></label></div>
+          <div id="hd-day-box">
+            <div class="presets">よく使う形：<button class="mini btn-edit hd-preset" data-p="1">月1回</button><button class="mini btn-edit hd-preset" data-p="2">2週間ごと（月2回）</button><button class="mini btn-edit hd-preset" data-p="4">1週間ごと（月4回）</button></div>
+            <table class="table hd-table">
+              <thead><tr><th>対象の日</th><th>締め</th><th></th></tr></thead>
+              <tbody id="hd-body"></tbody>
+            </table>
+            <div class="row-left"><button id="hd-add" class="tab">＋ 締めを追加</button></div>
+          </div>
+          <div id="hd-week-box" class="hd-week" hidden>
+            <p>1週間ごと（<select id="hd-wstart"><option value="月">月曜</option><option value="日">日曜</option></select>〜<span id="hd-wend">日曜</span>）の希望を、
+              <select id="hd-wweeks"><option value="1">前の週</option><option value="2">2週前</option><option value="3">3週前</option><option value="4">4週前</option></select> の
+              <select id="hd-wday"><option>月</option><option>火</option><option>水</option><option>木</option><option>金</option><option>土</option><option>日</option></select>曜日に締め</p>
+            <p class="note" id="hd-wsample"></p>
+          </div>
+          <div class="row-left"><button id="hd-save" class="primary">保存する</button></div>
           <p class="note">スタッフはスマホからシフト希望を出せます（カレンダーに「未確定」で入ります）。ここで決めた締め日を過ぎると、その期間の希望は出せなくなります。何も決めていない拠点は、前の日まで出せます。</p>
         </div>
 
@@ -444,12 +454,12 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261217e"></script>
-  <script src="../js/calendar.js?v=20261217e"></script>
-  <script src="js/admin.js?v=20261217e"></script>
-  <script src="js/shiftui.js?v=20261217e"></script>
-  <script src="js/manage.js?v=20261217e"></script>
-  <script src="js/payslip.js?v=20261217e"></script>
+  <script src="../js/common.js?v=20261217f"></script>
+  <script src="../js/calendar.js?v=20261217f"></script>
+  <script src="js/admin.js?v=20261217f"></script>
+  <script src="js/shiftui.js?v=20261217f"></script>
+  <script src="js/manage.js?v=20261217f"></script>
+  <script src="js/payslip.js?v=20261217f"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

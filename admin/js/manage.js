@@ -758,8 +758,35 @@ $('need-save').onclick = function () {
 
 function renderHopeDeadlines(data) {
   fillLocSelect('hd-loc');
-  hdRows((data.hopeDeadlines || {})[$('hd-loc').value] || []);
+  showHopeDeadlines((data.hopeDeadlines || {})[$('hd-loc').value] || []);
 }
+// 拠点の締めを画面に出す（曜日で区切る拠点は、週の設定を出す）
+function showHopeDeadlines(list) {
+  const weekly = list.find(function (d) { return d.mode === '曜日'; });
+  $('hd-mode').value = weekly ? '曜日' : '日にち';
+  hdRows(weekly ? [] : list);
+  const w = weekly || { weekStart: '月', closeWeeks: 1, closeWeekday: '水' };
+  $('hd-wstart').value = w.weekStart;
+  $('hd-wweeks').value = String(w.closeWeeks);
+  $('hd-wday').value = w.closeWeekday;
+  hdModeView();
+}
+function hdModeView() {
+  const weekly = $('hd-mode').value === '曜日';
+  $('hd-day-box').hidden = weekly;
+  $('hd-week-box').hidden = !weekly;
+  $('hd-wend').textContent = $('hd-wstart').value === '月' ? '日曜' : '土曜';
+  // 例：次の週の締め日
+  const days = '日月火水木金土';
+  const startDow = $('hd-wstart').value === '日' ? 0 : 1;
+  const today = new Date();
+  const next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + ((startDow - today.getDay() + 7) % 7 || 7));
+  const close = new Date(next.getFullYear(), next.getMonth(), next.getDate() - 7 * Number($('hd-wweeks').value) + (days.indexOf($('hd-wday').value) - startDow + 7) % 7);
+  const end = new Date(next.getFullYear(), next.getMonth(), next.getDate() + 6);
+  const md = function (d) { return (d.getMonth() + 1) + '/' + d.getDate() + '(' + days[d.getDay()] + ')'; };
+  $('hd-wsample').textContent = '例：' + md(next) + '〜' + md(end) + ' の希望は、' + md(close) + ' まで出せます。';
+}
+['hd-mode', 'hd-wstart', 'hd-wweeks', 'hd-wday'].forEach(function (id) { $(id).onchange = hdModeView; });
 function hdRows(rows) {
   $('hd-body').innerHTML = rows.map(function (r) {
     return '<tr><td><input type="number" min="1" max="31" class="hd-from" value="' + r.fromDay + '"> 日 〜 <input type="number" min="1" max="31" class="hd-to" value="' + r.toDay + '"> 日の希望</td>' +
@@ -775,7 +802,7 @@ function readHdRows() {
     return { fromDay: tr.querySelector('.hd-from').value, toDay: tr.querySelector('.hd-to').value, closeMonth: tr.querySelector('.hd-month').value, closeDay: tr.querySelector('.hd-day').value };
   });
 }
-$('hd-loc').onchange = function () { hdRows((masterData.hopeDeadlines || {})[$('hd-loc').value] || []); };
+$('hd-loc').onchange = function () { showHopeDeadlines((masterData.hopeDeadlines || {})[$('hd-loc').value] || []); };
 $('hd-add').onclick = function () {
   const rows = readHdRows();
   const last = rows[rows.length - 1];
@@ -795,7 +822,9 @@ Array.prototype.forEach.call(document.querySelectorAll('.hd-preset'), function (
 });
 $('hd-save').onclick = function () {
   const loc = $('hd-loc').value;
-  call('adminSaveHopeDeadlines', admin.name, admin.pin, { location: loc, rows: readHdRows() }).then(function (res) {
+  const data = { location: loc, mode: $('hd-mode').value, rows: readHdRows(),
+    week: { weekStart: $('hd-wstart').value, closeWeeks: $('hd-wweeks').value, closeWeekday: $('hd-wday').value } };
+  call('adminSaveHopeDeadlines', admin.name, admin.pin, data).then(function (res) {
     toast(loc + ' のシフト希望の締めを保存しました');
     renderMaster(res);
   }).catch(showError);
