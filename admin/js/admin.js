@@ -128,7 +128,7 @@ let selectedDay = null;
 function loadShifts() {
   if (adminInfo.locations.indexOf(shiftLocation) < 0) shiftLocation = adminInfo.locations[0];
   renderShiftTabs();
-  const filter = { month: $('f-month').value, location: shiftLocation, member: $('f-member').value };
+  const filter = { month: $('f-month').value, location: shiftLocation, member: $('f-member').value, edges: true };
   call('adminShifts', admin.name, admin.pin, filter).then(renderAdminShifts).catch(showError);
 }
 
@@ -184,24 +184,67 @@ function timelineRange(list) {
   return [Math.floor(from / 60) * 60, Math.ceil(to / 60) * 60];
 }
 
+// 日付を n 日ずらす（yyyy-MM-dd）
+function addDays(day, n) {
+  const d = new Date(day + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+
 // 選んだ日の時間帯の表（横が時刻、1行が1人）
+// 拠点に「シフト表の時間」（例：10:00〜06:00）があれば、その時間で表示し、前の日の夜勤や次の日の朝のシフトも入れる
 function renderDayTimeline() {
   $('a-day').hidden = !selectedDay;
   if (!selectedDay) return;
   const d = new Date(selectedDay + 'T00:00:00');
-  const list = adminShiftList.filter(function (s) { return s.date === selectedDay; })
-    .sort(function (a, b) { return shiftSpan(a)[0] - shiftSpan(b)[0]; });
-  const range = timelineRange(list);
+  const view = (adminInfo.locationViews || {})[shiftLocation] || {};
+  const prev = addDays(selectedDay, -1), next = addDays(selectedDay, 1);
+  let range, items;
+  if (view.start && view.end) {
+    const a = toMinutes(view.start);
+    let b = toMinutes(view.end);
+    if (b <= a) b += 1440;
+    range = [a, b];
+    items = adminShiftList.map(function (s) {
+      return { s: s, off: s.date === selectedDay ? 0 : s.date === prev ? -1440 : s.date === next ? 1440 : null };
+    }).filter(function (v) {
+      if (v.off === null) return false;
+      const sp = shiftSpan(v.s);
+      return sp[1] + v.off > range[0] && sp[0] + v.off < range[1];
+    });
+  } else {
+    items = adminShiftList.filter(function (s) { return s.date === selectedDay; }).map(function (s) { return { s: s, off: 0 }; });
+    range = timelineRange(items.map(function (v) { return v.s; }));
+  }
+  items.sort(function (a, b) { return (shiftSpan(a.s)[0] + a.off) - (shiftSpan(b.s)[0] + b.off); });
+  const people = items.reduce(function (list, v) { if (list.indexOf(v.s.member) < 0) list.push(v.s.member); return list; }, []);
+  const windowText = view.start && view.end ? '　' + view.start + '〜' + (toMinutes(view.end) <= toMinutes(view.start) ? '翌' : '') + view.end : '';
   $('a-day').innerHTML = '<h3>' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ') ' +
-    escapeHtml(shiftLocation) + '　' + list.length + '人<button id="a-day-add" class="tab">＋ この日に追加</button></h3>' +
-    (list.length ? '<div class="tl">' + timelineScaleHtml(range) + list.map(function (s, i) {
-      return timelineRowHtml(s, i, range);
-    }).join('') + '</div>' : '<p class="note">この日のシフトはまだありません。</p>');
+    escapeHtml(shiftLocation) + windowText + '　' + people.length + '人<button id="a-day-add" class="tab">＋ この日に追加</button></h3>' +
+    (items.length ? '<div class="tl">' + timelineScaleHtml(range) + timelineCountHtml(items, range) + items.map(function (v, i) {
+      return timelineRowHtml(v.s, i, [range[0] - v.off, range[1] - v.off], v.off);
+    }).join('') + '</div>' : '<p class="note">この時間のシフトはまだありません。</p>');
   $('a-day-add').onclick = function () { openShiftDialog(null, selectedDay); };
   Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-name'), function (el) {
-    el.onclick = function () { openShiftDialog(list[el.dataset.i]); };
+    el.onclick = function () { openShiftDialog(items[el.dataset.i].s); };
   });
-  bindTimeline(list, range);
+  bindTimeline(items, range);
+}
+
+// 1時間ごとの人数（その1時間に少しでも入っている人の数）
+function timelineCountHtml(items, range) {
+  const total = range[1] - range[0];
+  let cells = '';
+  for (let h = range[0]; h < range[1]; h += 60) {
+    const names = [];
+    items.forEach(function (v) {
+      const sp = shiftSpan(v.s);
+      if (sp[0] + v.off < h + 60 && sp[1] + v.off > h && names.indexOf(v.s.member) < 0) names.push(v.s.member);
+    });
+    const left = (Math.min(h + 30, range[1]) - range[0]) / total * 100;
+    cells += '<span class="cnt' + (names.length ? '' : ' zero') + '" style="left:' + left + '%" title="' + escapeHtml(names.join('・')) + '">' + names.length + '</span>';
+  }
+  return '<div class="tl-scale tl-count"><span>人数</span><div class="ticks">' + cells + '</div></div>';
 }
 
 // 時間帯の表の目盛り（時間が長いときは2時間おき）
@@ -219,13 +262,15 @@ function timelineScaleHtml(range) {
 }
 
 // 時間帯の表の1行（1人分のシフトを横の棒で出す）
-function timelineRowHtml(s, i, range) {
+// off：前の日のシフトは -1440、次の日のシフトは 1440（range はそのシフトの日から見た時間）
+function timelineRowHtml(s, i, range, off) {
   const sp = shiftSpan(s);
   const total = range[1] - range[0];
   const left = (sp[0] - range[0]) / total * 100;
   const width = (sp[1] - sp[0]) / total * 100;
   const color = colorOf(shiftLocation, adminInfo.locations);
-  return '<div class="tl-row" title="' + escapeHtml(s.memo || '') + '"><span class="tl-name" data-i="' + i + '">' + escapeHtml(s.member) +
+  const tag = off > 0 ? '<small class="tl-tag">翌日</small>' : off < 0 ? '<small class="tl-tag">前日から</small>' : '';
+  return '<div class="tl-row" title="' + escapeHtml(s.memo || '') + '"><span class="tl-name" data-i="' + i + '">' + escapeHtml(s.member) + tag +
     '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '"><div class="tl-bar" data-i="' + i +
     '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl">' + shiftTimeText(s) +
     '</span><span class="h hl"></span><span class="h hr"></span></div></div></div>';

@@ -255,3 +255,13 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .lc td.over { color: #c62828; font-weight: bold; }
 .lc tr.sum td, .lg tr.sum td { font-weight: bold; border-top: 2px solid #ccd; }
 .lg input { width: 100%; padding: 6px; border: 1px solid #ccd; border-radius: 6px; margin: 0; text-align: right; }
+
+/* シフト表：日をまたぐ表示・1時間ごとの人数 */
+.tl-track { overflow: hidden; }
+.tl-tag { display: block; font-size: 10px; color: #8a6d00; line-height: 1.1; }
+.tl-count .ticks { height: 22px; }
+.tl-count .ticks span.cnt, .tl-count .ticks span.cnt:first-child, .tl-count .ticks span.cnt:last-child { transform: translateX(-50%); font-size: 12px; font-weight: bold; color: #1f4e79; }
+.tl-count .ticks span.zero { color: #c62828; }
+.tl-count > span { font-size: 12px; font-weight: bold; color: #1f4e79; }
+.view-time { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.view-time input { width: 96px; padding: 4px; border: 1px solid #ccd; border-radius: 6px; margin: 0; }

@@ -20,6 +20,7 @@ function showSection(sec) {
   $('filter-card').hidden = sec === 'manage';
   if (sec === 'manage') loadMaster();
   if (sec === 'payroll') loadLaborCost();
+  if (sec === 'shifts' && adminInfo) loadShifts();   // 拠点の設定（シフト表の時間など）を変えたあとでも最新で出す
 }
 
 Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
@@ -147,11 +148,15 @@ function renderLocationTable(data) {
     const ren = can ? '<button class="mini btn-edit" data-ren="' + escapeHtml(l.name) + '">名前を変える</button>' : '';
     const del = !can ? '' : l.inUse ? '<button class="mini btn-del" disabled title="打刻の記録があるので削除できません">削除</button>'
       : '<button class="mini btn-del" data-del="' + escapeHtml(l.name) + '">削除</button>';
+    const view = !can ? (l.viewStart ? l.viewStart + '〜' + (l.viewEnd <= l.viewStart ? '翌' : '') + l.viewEnd : '自動')
+      : '<span class="view-time"><input type="time" class="vt" data-loc="' + escapeHtml(l.name) + '" data-key="viewStart" value="' + (l.viewStart || '') + '">〜' +
+        '<input type="time" class="vt" data-loc="' + escapeHtml(l.name) + '" data-key="viewEnd" value="' + (l.viewEnd || '') + '"></span>';
     return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + sel(l.name, 'overtime', l.overtime, can) + '</td><td>' +
-      sel(l.name, 'night', l.night, can) + '</td><td>' + ren + del + '</td></tr>';
-  }).join('') || '<tr><td colspan="4">拠点がまだありません</td></tr>';
+      sel(l.name, 'night', l.night, can) + '</td><td>' + view + '</td><td>' + ren + del + '</td></tr>';
+  }).join('') || '<tr><td colspan="5">拠点がまだありません</td></tr>';
   $('loc-add').hidden = false;
-  $('loc-note').textContent = '残業代・深夜手当は、選ぶとすぐに保存されます。設定の変更と削除は、自分の担当拠点だけできます。' +
+  $('loc-note').textContent = '「シフト表の時間」は、シフトの画面のカレンダーの下の表で見る時間です（例：10:00〜06:00 なら翌朝6時まで）。空欄なら、その日のシフトに合わせて自動。' +
+    '残業代・深夜手当は、選ぶとすぐに保存されます。設定の変更と削除は、自分の担当拠点だけできます。' +
     '追加した拠点は、自分の担当拠点に入ります。打刻の記録がある拠点は削除できません。';
   bindLocationTable(data);
 }
@@ -166,6 +171,19 @@ function bindLocationTable(data) {
       call('adminSaveLocation', admin.name, admin.pin, next).then(function (d) {
         toast(l.name + ' の設定を保存しました');
         renderMaster(d);
+      }).catch(function (e) { showError(e); loadMaster(); });
+    };
+  });
+  // シフト表の時間（開始・終了の両方が入ったら保存。両方消すと自動）
+  Array.prototype.forEach.call($('loc-body').querySelectorAll('.vt'), function (inp) {
+    inp.onchange = function () {
+      const tr = inp.closest('tr');
+      const vs = tr.querySelector('[data-key="viewStart"]').value, ve = tr.querySelector('[data-key="viewEnd"]').value;
+      if (!!vs !== !!ve) return;   // 片方だけのときは、もう片方が入るまで待つ
+      const l = data.locations.find(function (x) { return x.name === inp.dataset.loc; });
+      call('adminSaveLocation', admin.name, admin.pin, { name: l.name, overtime: l.overtime, night: l.night, viewStart: vs, viewEnd: ve }).then(function (d) {
+        toast(l.name + ' のシフト表の時間を ' + (vs ? vs + '〜' + (ve <= vs ? '翌' : '') + ve : '自動') + ' にしました');
+        return refreshAdminInfo(d);
       }).catch(function (e) { showError(e); loadMaster(); });
     };
   });

@@ -159,20 +159,23 @@ function minutesToTime(m) {
   return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
 }
 
-// 時間帯の表に、右クリックとドラッグの操作を付ける
-function bindTimeline(list, range) {
+// 時間帯の表に、右クリックとドラッグの操作を付ける（items：{ s: シフト, off: 日のずれ（分） }）
+function bindTimeline(items, range) {
   Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-bar'), function (bar) {
-    const s = list[bar.dataset.i];
-    enableDrag(bar, s, range);
+    const v = items[bar.dataset.i];
+    const s = v.s;
+    enableDrag(bar, s, [range[0] - v.off, range[1] - v.off]);
     bar.addEventListener('contextmenu', function (e) { e.preventDefault(); showMenu(e.clientX, e.clientY, barMenuItems(s)); });
   });
   Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-track'), function (track) {
     onMenuGesture(track, function (x, y, e) {
       if (e.target.closest && e.target.closest('.tl-bar')) return;
-      const minute = minuteAt(track, x, range, 30);
+      const raw = minuteAt(track, x, range, 30);
+      const date = raw >= 1440 ? addDays(selectedDay, 1) : raw < 0 ? addDays(selectedDay, -1) : selectedDay;   // 表が翌日にかかるとき
+      const minute = ((raw % 1440) + 1440) % 1440;
       const member = track.dataset.member;
-      showMenu(x, y, [{ label: '＋ ' + minutesToTime(minute) + ' から ' + member + ' さんのシフトを追加', action: function () {
-        openShiftDialog(null, selectedDay, { start: minutesToTime(minute), end: minutesToTime(minute + 8 * 60), member: member });
+      showMenu(x, y, [{ label: '＋ ' + (date === selectedDay ? '' : date === addDays(selectedDay, 1) ? '翌日 ' : '前日 ') + minutesToTime(minute) + ' から ' + member + ' さんのシフトを追加', action: function () {
+        openShiftDialog(null, date, { start: minutesToTime(minute), end: minutesToTime(minute + 8 * 60), member: member });
       } }]);
     });
   });
@@ -190,7 +193,7 @@ function barMenuItems(s) {
 function minuteAt(track, x, range, step) {
   const r = track.getBoundingClientRect();
   const m = range[0] + (x - r.left) / r.width * (range[1] - range[0]);
-  return Math.max(0, Math.min(1439, Math.round(m / step) * step));
+  return Math.round(m / step) * step;
 }
 
 // 棒をドラッグで動かせるようにする（真ん中＝移動、両端＝開始/終了の変更）
