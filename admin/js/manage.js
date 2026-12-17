@@ -137,6 +137,12 @@ $('set-save').onclick = function () {
 
 function renderTemplateTable() {
   const list = adminInfo.templates || [];
+  // 修正中のテンプレが消されていたら、修正をやめる
+  if (editingTpl && !list.some(function (t) { return t.name === editingTpl.name && (t.location || '') === editingTpl.location; })) {
+    editingTpl = null;
+    ['tpl-name', 'tpl-start', 'tpl-end'].forEach(function (id) { $(id).value = ''; });
+    tplFormMode();
+  }
   // 拠点の絞り込み（選んだ拠点のテンプレと、全拠点で使うテンプレを出す）
   const keep = $('tpl-filter').value;
   $('tpl-filter').innerHTML = '<option value="">すべての拠点</option>' + adminInfo.locations.map(function (l) {
@@ -146,8 +152,9 @@ function renderTemplateTable() {
   $('tpl-filter').onchange = renderTemplateTable;
   $('tpl-body').innerHTML = list.map(function (t, i) {
     if (loc && t.location && t.location !== loc) return '';
-    return '<tr><td class="mt-name">' + escapeHtml(t.name) + '</td><td>' + (t.location ? '<b class="al-loc">' + escapeHtml(t.location) + '</b>' : '<b class="al-loc al-all">全拠点</b>') + '</td><td class="mt-time">' + t.start + '〜' +
-      (t.end <= t.start ? '<span class="mt-next">翌</span>' : '') + t.end + '</td><td class="mt-act"><button class="mini btn-del tpl-row-del" data-i="' + i + '">削除</button></td></tr>';
+    const editing = editingTpl && editingTpl.name === t.name && editingTpl.location === t.location;
+    return '<tr' + (editing ? ' class="tpl-editing"' : '') + '><td class="mt-name">' + escapeHtml(t.name) + '</td><td>' + (t.location ? '<b class="al-loc">' + escapeHtml(t.location) + '</b>' : '<b class="al-loc al-all">全拠点</b>') + '</td><td class="mt-time">' + t.start + '〜' +
+      (t.end <= t.start ? '<span class="mt-next">翌</span>' : '') + t.end + '</td><td class="mt-act"><button class="mini btn-edit tpl-row-edit" data-i="' + i + '">修正</button><button class="mini btn-del tpl-row-del" data-i="' + i + '">削除</button></td></tr>';
   }).join('') || '<tr><td colspan="4">' + (loc ? escapeHtml(loc) + ' のテンプレはまだありません' : 'テンプレはまだありません') + '</td></tr>';
   const tplLocKeep = $('tpl-loc').value;
   $('tpl-loc').innerHTML = (masterData && masterData.canEditLocations ? '<option value="">全拠点で使う</option>' : '') +
@@ -155,22 +162,52 @@ function renderTemplateTable() {
   // 下の追加欄の拠点は、絞り込んだ拠点に合わせる（すべてのときは前の選択のまま）
   $('tpl-loc').value = loc || tplLocKeep;
   if ($('tpl-loc').selectedIndex < 0) $('tpl-loc').selectedIndex = 0;
+  if (editingTpl) $('tpl-loc').value = editingTpl.location;
   Array.prototype.forEach.call($('tpl-body').querySelectorAll('.tpl-row-del'), function (b) {
     b.onclick = function () { deleteTemplate(list[b.dataset.i]); };
   });
+  Array.prototype.forEach.call($('tpl-body').querySelectorAll('.tpl-row-edit'), function (b) {
+    b.onclick = function () { startEditTemplate(list[b.dataset.i]); };
+  });
+}
+
+// テンプレの修正：下の欄に今の内容を入れて「変更を保存」にする
+let editingTpl = null;
+function startEditTemplate(t) {
+  editingTpl = { name: t.name, location: t.location || '' };
+  $('tpl-name').value = t.name;
+  $('tpl-start').value = t.start;
+  $('tpl-end').value = t.end;
+  tplFormMode();
+  renderTemplateTable();
+  $('tpl-name').focus();
+}
+function stopEditTemplate() {
+  editingTpl = null;
+  ['tpl-name', 'tpl-start', 'tpl-end'].forEach(function (id) { $(id).value = ''; });
+  tplFormMode();
+  renderTemplateTable();
+}
+function tplFormMode() {
+  $('tpl-add-btn').textContent = editingTpl ? '変更を保存' : '＋ 追加';
+  $('tpl-cancel').hidden = !editingTpl;
+  $('tpl-edit-note').hidden = !editingTpl;
+  if (editingTpl) $('tpl-edit-note').textContent = '「' + editingTpl.name + '」（' + (editingTpl.location || '全拠点') + '）を修正中です。名前・拠点・時間を変えて「変更を保存」を押してください。';
 }
 
 $('tpl-add-btn').onclick = function () {
   const data = { name: $('tpl-name').value.trim(), location: $('tpl-loc').value, start: $('tpl-start').value, end: $('tpl-end').value };
   if (!data.name) return toast('テンプレの名前を入れてください', true);
   if (!data.start || !data.end) return toast('開始と終了の時刻を入れてください', true);
+  if (editingTpl) data.original = editingTpl;
   call('adminSaveTemplate', admin.name, admin.pin, data).then(function (list) {
     adminInfo.templates = list;
-    ['tpl-name', 'tpl-start', 'tpl-end'].forEach(function (id) { $(id).value = ''; });
-    toast('テンプレ「' + data.name + '」を保存しました');
-    renderTemplateTable();
+    toast('テンプレ「' + data.name + '」を' + (editingTpl ? '修正しました' : '保存しました'));
+    if (typeof renderTemplateChips === 'function') renderTemplateChips();
+    stopEditTemplate();
   }).catch(showError);
 };
+$('tpl-cancel').onclick = stopEditTemplate;
 
 // 登録が変わったら、管理者画面の拠点やメンバーの選択肢も新しくする
 function refreshAdminInfo(data) {
