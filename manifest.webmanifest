@@ -2,7 +2,6 @@
   "name": "勤怠",
   "short_name": "勤怠",
   "description": "出勤・退勤の打刻とシフトの確認",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
@@ -10,8 +9,21 @@
   "theme_color": "#1f4e79",
   "lang": "ja",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

@@ -160,3 +160,42 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
   .keypad button { width: 96px; height: 96px; }
   .act { padding: 40px 8px; font-size: 28px; }
 }
+
+/* ---------- シフト：表示の切りかえ・タイムテーブル ---------- */
+.view-seg { margin-bottom: 14px; }
+.view-seg button { min-width: 0; padding: 9px 4px; font-size: 14px; }
+.hint { color: #8a93a3; font-size: 13px; text-align: center; margin: 4px 0 14px; }
+.cal-day.selected { outline: 2px solid #1f4e79; outline-offset: -2px; }
+.tt { background: #fff; border-radius: 14px; padding: 12px 14px 6px; margin-bottom: 14px; }
+.tt h4 { margin: 0 0 8px; font-size: 14px; color: #4a5568; }
+.tt-axis { position: relative; height: 16px; margin-left: 84px; font-size: 10px; color: #8a93a3; }
+.tt-axis span { position: absolute; transform: translateX(-50%); }
+.tt-row { display: flex; align-items: center; height: 38px; border-top: 1px solid #eef0f4; }
+.tt-name { width: 84px; flex: none; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; }
+.tt-row.mine .tt-name { font-weight: bold; color: #1f4e79; }
+.tt-track { position: relative; flex: 1; height: 26px; background: repeating-linear-gradient(90deg, #f4f6f9 0 1px, transparent 1px 100%); }
+.tt-bar { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: #b8c4d4; color: #1f2937; font-size: 11px; line-height: 26px; padding: 0 5px; overflow: hidden; white-space: nowrap; }
+.tt-row.mine .tt-bar { background: #1f4e79; color: #fff; font-weight: bold; }
+.tt-empty { color: #8a93a3; font-size: 14px; padding: 14px 0; text-align: center; }
+.qr-link { display: block; width: 100%; margin: 18px 0 8px; padding: 14px; background: #fff; color: #1f4e79; border: 1px dashed #9fb3c8; border-radius: 14px; font-size: 15px; font-weight: bold; }
+
+/* ---------- 専用QR ---------- */
+.sheet-wrap { position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 30; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.sheet-wrap[hidden] { display: none; }
+.sheet { background: #fff; border-radius: 18px; padding: 20px; width: 100%; max-width: 380px; text-align: center; max-height: 100%; overflow-y: auto; }
+.sheet h3 { margin: 0 0 10px; font-size: 17px; }
+.qr-box { width: 230px; height: 230px; margin: 0 auto 8px; }
+.qr-box svg { width: 100%; height: 100%; }
+.qr-steps { text-align: left; font-size: 14px; line-height: 1.7; padding-left: 22px; margin: 6px 0 4px; }
+.sheet .primary.big { width: 100%; margin-top: 6px; }
+
+/* 上のバー：QR・名前・ログアウトを1行に */
+#home-screen .bar-btn { min-width: 0; white-space: nowrap; flex: none; }
+#home-screen .bar-title { flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+/* タイムテーブル：時刻は名前の下に出す（短いシフトでも読めるように） */
+.tt-axis { margin-left: 96px; white-space: nowrap; }
+.tt-row { height: 46px; }
+.tt-name { width: 96px; line-height: 1.25; }
+.tt-name small { display: block; font-size: 11px; color: #6b7280; font-weight: normal; }
+.tt-row.mine .tt-name small { color: #1f4e79; }
+.tt-bar { padding: 0; }

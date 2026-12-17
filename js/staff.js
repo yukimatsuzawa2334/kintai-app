@@ -18,6 +18,8 @@ let pinBuffer = '';
 let firstPin = null;       // はじめての人：1回目に入れた番号
 let idleTimer = null;
 let shiftMonthValue = null;
+let shiftView = 'cal';     // シフトの見せ方：cal（カレンダー）/ list（一覧）/ day（タイムテーブル）
+let dayValue = null;       // タイムテーブルで見ている日
 
 // ---------- 端末 ----------
 
@@ -151,7 +153,7 @@ function enter(name, pin, remember, v) {
   if (remember) localStorage.setItem(LOGIN_KEY, JSON.stringify({ name: name, pin: pin }));
   selectedLocation = null;
   showHome(v);
-  switchTab('punch');
+  switchTab(!isShared() && !v.mobileOk ? 'shift' : 'punch');
   showScreen('home-screen');
   resetIdle();
 }
@@ -161,6 +163,8 @@ function logout() {
   me = null;
   view = null;
   localStorage.removeItem(LOGIN_KEY);
+  closeQr();
+  if (keyFromUrl()) history.replaceState(null, '', appUrl());
   showScreen('names-screen');
 }
 
@@ -263,7 +267,8 @@ function renderShifts(month, shifts) {
   renderCalendar($('m-calendar'), month, shifts, {
     label: function (s) { return shiftTimeText(s); },
     color: function (s) { return colorOf(s.location, locs); },
-    onShift: function (s) { toast(s.date + ' ' + s.location + ' ' + shiftTimeText(s) + (s.memo ? '（' + s.memo + '）' : '')); },
+    onShift: function (s) { openDay(s.date); },
+    onDay: function (date) { openDay(date); },
   });
   $('m-shift-list').innerHTML = shifts.length ? shifts.map(function (s) {
     const d = new Date(s.date + 'T00:00:00');
@@ -276,6 +281,99 @@ function renderShifts(month, shifts) {
 function moveShiftMonth(diff) {
   const month = shiftMonth(shiftMonthValue, diff);
   call('memberShifts', me.name, me.pin, month).then(function (shifts) { renderShifts(month, shifts); }).catch(showError);
+}
+
+// ---------------------------------------------
+// シフト：カレンダー / 一覧 / タイムテーブル
+// ---------------------------------------------
+function setShiftView(v) {
+  shiftView = v;
+  Array.prototype.forEach.call($('view-seg').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.view === v); });
+  $('month-views').hidden = v === 'day';
+  $('m-calendar').hidden = v !== 'cal';
+  $('cal-hint').hidden = v !== 'cal';
+  $('m-shift-list').hidden = v !== 'list';
+  $('day-view').hidden = v !== 'day';
+  if (v === 'day') loadDay(dayValue || todayText());
+}
+function openDay(date) {
+  dayValue = date;
+  setShiftView('day');
+}
+function moveDay(diff) {
+  const d = new Date(dayValue + 'T00:00:00');
+  d.setDate(d.getDate() + diff);
+  loadDay(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+}
+function loadDay(date) {
+  dayValue = date;
+  const d = new Date(date + 'T00:00:00');
+  $('d-title').textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日月火水木金土'[d.getDay()] + '）' + (date === todayText() ? ' 今日' : '');
+  $('d-body').innerHTML = '<div class="tt tt-empty">読みこみ中…</div>';
+  call('memberDayShifts', me.name, me.pin, date).then(function (r) {
+    if (r.date === dayValue) renderDay(r);
+  }).catch(showError);
+}
+// 時刻（"09:30"）を、その日の0時からの分に。前の日から続くシフトは0時から
+function dayRange_(s, date) {
+  const m = function (t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)); };
+  const overnight = s.end <= s.start;
+  if (s.date !== date) return [0, m(s.end)];                 // 前の日の夜から
+  return [m(s.start), overnight ? 24 * 60 : m(s.end)];      // 夜をまたぐなら24時まで
+}
+function renderDay(r) {
+  if (!r.locations.length) { $('d-body').innerHTML = '<div class="tt tt-empty">所属している拠点がありません</div>'; return; }
+  // 見る範囲：その日のシフトに合わせる（少し広めに・最低8時間）
+  let from = 24 * 60, to = 0;
+  r.shifts.forEach(function (s) { const g = dayRange_(s, r.date); from = Math.min(from, g[0]); to = Math.max(to, g[1]); });
+  if (!r.shifts.length) { from = 9 * 60; to = 18 * 60; }
+  let h0 = Math.floor(from / 60), h1 = Math.ceil(to / 60);
+  if (h1 - h0 < 8) { h1 = Math.min(24, h0 + 8); h0 = Math.max(0, h1 - 8); }
+  const span = (h1 - h0) * 60;
+  const pct = function (min) { return ((min - h0 * 60) / span * 100).toFixed(2) + '%'; };
+  const step = h1 - h0 > 16 ? 4 : h1 - h0 > 10 ? 3 : 2;
+  let axis = '';
+  for (let h = h0; h < h1; h += step) axis += '<span style="left:' + pct(h * 60) + '">' + h + '時</span>';
+
+  $('d-body').innerHTML = r.locations.map(function (loc) {
+    const list = r.shifts.filter(function (s) { return s.location === loc; });
+    const rows = list.length ? list.map(function (s) {
+      const g = dayRange_(s, r.date);
+      const label = s.date !== r.date ? '前日〜' + s.end.replace(/^0/, '') : shiftTimeText(s);
+      return '<div class="tt-row' + (s.mine ? ' mine' : '') + '"><div class="tt-name">' + escapeHtml(s.member) + '<small>' + label + '</small></div>' +
+        '<div class="tt-track"><div class="tt-bar" style="left:' + pct(g[0]) + ';width:calc(' + pct(g[1]) + ' - ' + pct(g[0]) + ')"></div></div></div>';
+    }).join('') : '<div class="tt-empty">この日のシフトはありません</div>';
+    return '<div class="tt"><h4>' + escapeHtml(loc) + '　' + list.length + '人</h4>' + (list.length ? '<div class="tt-axis">' + axis + '</div>' : '') + rows + '</div>';
+  }).join('');
+}
+
+// ---------------------------------------------
+// 専用QR：読み取ると、そのスマホで暗証番号なしでアプリが開く
+// ---------------------------------------------
+function appUrl() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+function openQr(renew) {
+  call('memberIssueKey', me.name, me.pin, !!renew).then(function (key) {
+    if (me.pin.indexOf('k:') === 0) {   // 自分のキーでログインしている人がQRを作り直したら、新しいキーに入れかえる
+      me.pin = 'k:' + key;
+      if (localStorage.getItem(LOGIN_KEY)) localStorage.setItem(LOGIN_KEY, JSON.stringify({ name: me.name, pin: me.pin }));
+    }
+    const qr = qrcode(0, 'M');
+    qr.addData(appUrl() + '?k=' + key);
+    qr.make();
+    $('qr-box').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+    $('qr-who').textContent = me.name;
+    $('qr-overlay').hidden = false;
+    if (renew) toast('QRを作り直しました。前のQRはもう使えません');
+  }).catch(showError);
+}
+function closeQr() {
+  $('qr-overlay').hidden = true;
+  $('qr-box').innerHTML = '';
+}
+// QRから開いたとき（URLに ?k= がついている）
+function keyFromUrl() {
+  const m = /[?&]k=([0-9a-f]{20,})/.exec(location.search);
+  return m ? m[1] : null;
 }
 
 function switchTab(tab) {
@@ -364,6 +462,17 @@ function start() {
   $('setup-back').onclick = function () { showScreen('names-screen'); };
   $('m-prev').onclick = function () { moveShiftMonth(-1); };
   $('m-next').onclick = function () { moveShiftMonth(1); };
+  $('d-prev').onclick = function () { moveDay(-1); };
+  $('d-next').onclick = function () { moveDay(1); };
+  Array.prototype.forEach.call($('view-seg').querySelectorAll('button'), function (b) {
+    b.onclick = function () { setShiftView(b.dataset.view); };
+  });
+  $('qr-open').onclick = function () { openQr(false); };
+  $('qr-open-2').onclick = function () { openQr(false); };
+  $('qr-close').onclick = closeQr;
+  $('qr-renew').onclick = function () {
+    if (confirm('QRを作り直しますか？\n前のQRで入れていたスマホは、もう一度読み取りが必要になります。')) openQr(true);
+  };
   Array.prototype.forEach.call(document.querySelectorAll('.tabbar button'), function (b) {
     b.onclick = function () { switchTab(b.dataset.tab); };
   });
@@ -371,6 +480,20 @@ function start() {
   renderDeviceBadge();
   checkDevice();
   loadNames();
+
+  // QRから開いた人：キーでログインして、このスマホではログインしたままにする
+  const key = keyFromUrl();
+  if (key && !isShared()) {
+    call('memberKeyLogin', key, deviceId()).then(function (r) {
+      enter(r.name, 'k:' + key, true, r.view);
+      toast('ようこそ。ホーム画面に追加すると、次からすぐ開けます');
+    }).catch(function (e) {
+      history.replaceState(null, '', appUrl());   // 使えないキーはURLから消す
+      showError(e);
+    });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+    return;
+  }
 
   // ログインしたままの人は、そのまま打刻の画面へ
   const saved = JSON.parse(localStorage.getItem(LOGIN_KEY) || 'null');

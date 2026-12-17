@@ -56,6 +56,7 @@
   <section id="home-screen" class="screen" hidden>
     <header class="bar">
       <span class="bar-btn"></span>
+      <button id="qr-open" class="bar-btn">📱 QR</button>
       <span class="bar-title"><span id="me-name"></span> さん</span>
       <button id="logout-btn" class="bar-btn right">ログアウト</button>
     </header>
@@ -75,13 +76,32 @@
 
     <!-- シフト -->
     <div class="body tab-body" id="tab-shift" hidden>
-      <div class="cal-nav">
-        <button id="m-prev" class="round">‹</button>
-        <h2 id="m-shift-title">シフト</h2>
-        <button id="m-next" class="round">›</button>
+      <div class="seg view-seg" id="view-seg">
+        <button data-view="cal" class="on">カレンダー</button>
+        <button data-view="list">一覧</button>
+        <button data-view="day">タイムテーブル</button>
       </div>
-      <div id="m-calendar" class="panel"></div>
-      <ul id="m-shift-list" class="list"></ul>
+      <!-- カレンダー・一覧：月ごと -->
+      <div id="month-views">
+        <div class="cal-nav">
+          <button id="m-prev" class="round">‹</button>
+          <h2 id="m-shift-title">シフト</h2>
+          <button id="m-next" class="round">›</button>
+        </div>
+        <div id="m-calendar" class="panel"></div>
+        <p class="hint" id="cal-hint">日付をタップすると、その日のタイムテーブルが見られます</p>
+        <ul id="m-shift-list" class="list" hidden></ul>
+      </div>
+      <!-- タイムテーブル：1日ごと -->
+      <div id="day-view" hidden>
+        <div class="cal-nav">
+          <button id="d-prev" class="round">‹</button>
+          <h2 id="d-title"></h2>
+          <button id="d-next" class="round">›</button>
+        </div>
+        <div id="d-body"></div>
+      </div>
+      <button id="qr-open-2" class="qr-link">📱 自分のスマホでシフトを見る</button>
     </div>
 
     <!-- 勤務 -->
@@ -138,11 +158,28 @@
     <div class="done-loc" id="done-loc"></div>
   </div>
 
+  <!-- 専用QR -->
+  <div id="qr-overlay" class="sheet-wrap" hidden>
+    <div class="sheet">
+      <h3><span id="qr-who"></span> さん専用のQR</h3>
+      <div id="qr-box" class="qr-box"></div>
+      <ol class="qr-steps">
+        <li>自分のスマホのカメラで読み取る</li>
+        <li>開いたページを「ホーム画面に追加」する</li>
+        <li>次からはアイコンをタップするだけで、自分のシフトが見られます</li>
+      </ol>
+      <p class="hint">このQRはあなた専用です。ほかの人には見せないでください。</p>
+      <button id="qr-close" class="primary big">閉じる</button>
+      <button id="qr-renew" class="text-btn">QRを作り直す（前のQRは使えなくなります）</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="spinner"></div></div>
 
   <script src="js/common.js"></script>
   <script src="js/calendar.js"></script>
+  <script src="js/qrcode.js"></script>
   <script src="js/staff.js"></script>
 </body>
 </html>
