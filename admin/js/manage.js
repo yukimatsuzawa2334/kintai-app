@@ -82,10 +82,19 @@ function renderMaster(data) {
 
 // 登録済みの打刻用端末の一覧（登録は、勤務地のタブレットで、スタッフ用アプリの「この端末の設定」から行う）
 function renderDevices(data) {
+  // 拠点の絞り込み（選んだ拠点の端末だけ）
+  const keep = $('dev-loc').value;
+  const names = (data.locations || []).map(function (l) { return l.name; });
+  $('dev-loc').innerHTML = '<option value="">すべての拠点</option>' + names.map(function (n) {
+    return '<option' + (n === keep ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
+  }).join('');
+  const loc = names.indexOf(keep) >= 0 ? keep : '';
+  $('dev-loc').onchange = function () { renderDevices(data); };
   $('dev-body').innerHTML = data.devices.map(function (x, i) {
+    if (loc && x.location !== loc) return '';
     return '<tr><td class="mt-name">📱 ' + escapeHtml(x.name) + '</td><td><b class="al-loc">' + escapeHtml(x.location) + '</b></td><td>' + escapeHtml(x.by || '') + '</td><td class="mt-sub">' +
       escapeHtml(x.createdAt) + '</td><td class="mt-act"><button class="mini btn-del dev-del" data-i="' + i + '">外す</button></td></tr>';
-  }).join('') || '<tr><td colspan="5">まだ登録された端末はありません</td></tr>';
+  }).join('') || '<tr><td colspan="5">' + (loc ? escapeHtml(loc) + ' の端末はまだありません' : 'まだ登録された端末はありません') + '</td></tr>';
   Array.prototype.forEach.call($('dev-body').querySelectorAll('.dev-del'), function (b) {
     b.onclick = function () { removeDevice(data.devices[b.dataset.i]); };
   });
