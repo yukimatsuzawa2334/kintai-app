@@ -132,23 +132,23 @@ function refreshAdminInfo(data) {
 
 // ---------- 拠点 ----------
 
-// 拠点の表（全拠点の管理者は、設定の変更・追加・削除ができる）
+// 拠点の表（拠点の追加はだれでも。設定の変更・削除は自分の担当拠点だけ）
 function renderLocationTable(data) {
-  const can = data.canEditLocations;
-  const sel = function (loc, key, on) {
+  const sel = function (loc, key, on, can) {
     if (!can) return on ? 'あり' : 'なし';
     return '<select class="mini-sel" data-loc="' + escapeHtml(loc) + '" data-key="' + key + '"><option' + (on ? ' selected' : '') +
       '>あり</option><option' + (on ? '' : ' selected') + '>なし</option></select>';
   };
   $('loc-body').innerHTML = data.locations.map(function (l) {
+    const can = l.mine;
     const del = !can ? '' : l.inUse ? '<button class="mini btn-del" disabled title="打刻の記録があるので削除できません">削除</button>'
       : '<button class="mini btn-del" data-del="' + escapeHtml(l.name) + '">削除</button>';
-    return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + sel(l.name, 'overtime', l.overtime) + '</td><td>' +
-      sel(l.name, 'night', l.night) + '</td><td>' + del + '</td></tr>';
+    return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + sel(l.name, 'overtime', l.overtime, can) + '</td><td>' +
+      sel(l.name, 'night', l.night, can) + '</td><td>' + del + '</td></tr>';
   }).join('') || '<tr><td colspan="4">拠点がまだありません</td></tr>';
-  $('loc-add').hidden = !can;
-  $('loc-note').textContent = can ? '残業代・深夜手当は、選ぶとすぐに保存されます。打刻の記録がある拠点は削除できません。'
-    : '拠点の追加と設定の変更は、全拠点を担当する管理者だけができます。';
+  $('loc-add').hidden = false;
+  $('loc-note').textContent = '残業代・深夜手当は、選ぶとすぐに保存されます。設定の変更と削除は、自分の担当拠点だけできます。' +
+    '追加した拠点は、自分の担当拠点に入ります。打刻の記録がある拠点は削除できません。';
   bindLocationTable(data);
 }
 
@@ -248,7 +248,7 @@ function renderPinState(s, locked) {
     : pinReset ? '暗証番号：保存するとリセットされます' : has ? '暗証番号：設定済み' : '暗証番号：まだ（本人が最初のログインで決めます）';
   $('st-pin-reset').hidden = !has || locked;
   $('st-pin-reset').parentNode.classList.toggle('reset', pinReset);
-  $('st-pin-note').textContent = locked ? 'ほかの管理者の拠点にも所属しているため、暗証番号のリセットと状態の変更は全拠点の管理者が行います。'
+  $('st-pin-note').textContent = locked ? '担当拠点のスタッフではないため、暗証番号のリセットと状態の変更はできません。'
     : s ? '本人が暗証番号を忘れたときは「リセット」→「保存する」。次のログインで本人が決め直します。'
     : '登録したら、早めに本人にログインしてもらい、暗証番号を決めてもらってください。';
 }
@@ -513,8 +513,7 @@ function renderDeductionItems(data) {
       '<td><button class="mini btn-edit ded-save" data-i="' + i + '">保存</button><button class="mini btn-del ded-del" data-i="' + i + '">削除</button></td></tr>';
   }).join('') || '<tr><td colspan="4">天引きの項目はまだありません</td></tr>';
   $('ded-add').hidden = !can;
-  $('ded-note').textContent = can ? 'だれから引くかは、スタッフの「編集」で選びます。金額や種類を変えたら「保存」を押してください。'
-    : '天引きの項目の追加・変更は、全拠点を担当する管理者だけができます。';
+  $('ded-note').textContent = 'だれから引くかは、スタッフの「編集」で選びます。金額や種類を変えたら「保存」を押してください。全拠点で共通の項目です。';
   Array.prototype.forEach.call($('ded-body').querySelectorAll('.ded-save'), function (b) {
     b.onclick = function () {
       const d = list[b.dataset.i];
