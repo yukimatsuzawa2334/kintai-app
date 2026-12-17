@@ -55,7 +55,7 @@
   <!-- ③ ログイン後 -->
   <section id="home-screen" class="screen" hidden>
     <header class="bar">
-      <span class="bar-btn"></span>
+      <button id="bell" class="bar-btn bell" title="お知らせ">🔔<b id="bell-count" class="bell-count" hidden></b></button>
       <button id="qr-open" class="bar-btn">📱 QR</button>
       <span class="bar-title"><span id="me-name"></span> さん</span>
       <button id="logout-btn" class="bar-btn right">ログアウト</button>
@@ -63,6 +63,7 @@
 
     <!-- 打刻 -->
     <div class="body tab-body" id="tab-punch">
+      <div id="problems" class="problems" hidden></div>
       <div class="now-card">
         <div class="now-time" id="now-time">--:--</div>
         <div class="now-date" id="now-date"></div>
@@ -89,7 +90,8 @@
           <button id="m-next" class="round">›</button>
         </div>
         <div id="m-calendar" class="panel"></div>
-        <p class="hint" id="cal-hint">日付をタップすると、その日のタイムテーブルが見られます</p>
+        <p class="hint" id="cal-hint">日付をタップすると、その日のタイムテーブルが見られます。<span class="tent-legend">しま模様＝未確定</span>（自分の希望は、タップで直せます）</p>
+        <button id="hope-open" class="primary wide hope-btn">＋ シフト希望を出す</button>
         <ul id="m-shift-list" class="list" hidden></ul>
       </div>
       <!-- タイムテーブル：1日ごと -->
@@ -113,6 +115,9 @@
           <tbody id="month-body"></tbody>
         </table>
       </div>
+      <h2 class="ttl">給与明細</h2>
+      <ul id="slip-list" class="list panel"></ul>
+      <p class="hint">管理者が公開した明細が見られます。開いて「印刷・PDF保存」で保存できます。</p>
     </div>
 
     <nav class="tabbar">
@@ -174,6 +179,34 @@
       <p class="hint">このQRはあなた専用です。ほかの人には見せないでください。</p>
       <button id="qr-close" class="primary big">閉じる</button>
       <button id="qr-renew" class="text-btn">QRを作り直す（前のQRは使えなくなります）</button>
+    </div>
+  </div>
+
+  <!-- お知らせ -->
+  <div id="notice-overlay" class="sheet-wrap" hidden>
+    <div class="sheet left">
+      <h3>🔔 お知らせ</h3>
+      <ul id="notice-list" class="notice-list"></ul>
+      <button id="notice-close" class="primary big">閉じる</button>
+    </div>
+  </div>
+
+  <!-- シフト希望 -->
+  <div id="hope-overlay" class="sheet-wrap" hidden>
+    <div class="sheet left">
+      <h3 id="hope-title">シフト希望を出す</h3>
+      <label class="fl">拠点<select id="h-loc"></select></label>
+      <label class="fl">日付<input id="h-date" type="date"></label>
+      <div class="fl-two">
+        <label class="fl">開始<input id="h-start" type="time" step="300" value="09:00"></label>
+        <label class="fl">終了（翌日でもOK）<input id="h-end" type="time" step="300" value="17:00"></label>
+      </div>
+      <label class="fl">メモ（任意）<input id="h-memo" type="text" maxlength="100" placeholder="例：午前だけでも大丈夫です"></label>
+      <p id="h-deadline" class="hint"></p>
+      <button id="h-save" class="primary big">希望を出す</button>
+      <button id="h-delete" class="danger-btn wide" hidden>この希望を取り消す</button>
+      <button id="h-close" class="text-btn">閉じる</button>
+      <div id="h-periods" class="hope-periods"></div>
     </div>
   </div>
 

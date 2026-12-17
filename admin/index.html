@@ -34,7 +34,7 @@
     <aside class="side">
       <div class="brand">⏱ 勤怠 管理</div>
       <nav class="admin-nav" id="admin-nav">
-        <button data-sec="records" class="on"><span>📋</span>打刻</button>
+        <button data-sec="records" class="on"><span>📋</span>打刻<b id="nav-records-alert" class="nav-alert nav-count" hidden></b></button>
         <button data-sec="shifts"><span>📅</span>シフト</button>
         <button data-sec="payroll"><span>💴</span>給料</button>
         <button data-sec="manage"><span>⚙️</span>マスタ管理<b id="nav-manage-alert" class="nav-alert" hidden>⚠️</b></button>
@@ -57,6 +57,7 @@
       </header>
 
       <div id="content" class="content">
+        <div id="reports-card" class="card warn" data-sec="records" hidden></div>
         <div id="forgotten" class="card warn" data-sec="records" hidden></div>
 
         <div class="card" data-sec="records">
@@ -73,6 +74,10 @@
         <div class="card" data-sec="shifts" hidden>
           <h2>シフト（上の月で表示）</h2>
           <div id="a-shift-tabs" class="tabs shift-tabs"></div>
+          <div class="shift-tools">
+            <span class="legend"><i class="lg-fixed"></i>確定　<i class="lg-tent"></i>未確定（希望など）　｜　必要人数：<b class="need need-short">不足</b><b class="need need-ok">ちょうど</b><b class="need need-over">多い</b></span>
+            <button id="confirm-open" class="primary">✅ 未確定のシフトを確定する</button>
+          </div>
           <p class="note">カレンダーの下に、選んだ日（最初は今日）の時間帯の表が出ます。日付を押すと切りかわります。右クリック（スマホは長押し）で追加・編集。表の棒はドラッグで時間を動かせます（両端をつかむと開始・終了だけ変更）。</p>
           <div id="a-calendar"></div>
           <div id="a-day" class="day-detail" hidden></div>
@@ -97,14 +102,14 @@
         </div>
 
         <div class="card" data-sec="payroll" hidden>
-          <h2>天引きと差引支給額・支払い方法</h2>
+          <h2>特別手当・天引きと差引支給額・支払い方法</h2>
           <div class="scroll">
             <table class="table small pay">
-              <thead><tr><th>名前</th><th>支給合計</th><th>天引き</th><th>差引支給額</th><th>支払い方法</th><th>支払日</th><th></th></tr></thead>
+              <thead><tr><th>名前</th><th>給与</th><th>特別手当</th><th>天引き</th><th>差引支給額</th><th>支払い方法</th><th>支払日</th><th>スマホ</th><th></th></tr></thead>
               <tbody id="net-body"></tbody>
             </table>
           </div>
-          <p class="note" id="net-note-anchor">寮費などの「月額」は毎月満額、賄いなどの「1回あたり」はその月の回数を「天引きを入力」で入れます（月額も、その月だけ金額を直せます）。所得税・社会保険料は含みません。</p>
+          <p class="note" id="net-note-anchor">特別手当の「毎月」（通勤費など）は自動で付きます。ボーナスなど「その月だけ」の手当や、賄いの回数は「手当・天引きを入力」で入れます（毎月の手当・月額の天引きも、その月だけ金額を直せます）。所得税・社会保険料は含みません。「スマホ」は、明細をスマホに公開した日時です（明細の画面で「スマホに公開する」）。</p>
         </div>
 
         <div class="card" data-sec="payroll" hidden>
@@ -119,7 +124,7 @@
               <tbody id="lc-body"></tbody>
             </table>
           </div>
-          <p class="note">人件費は、その拠点の支給額の合計です（天引き前。税金・社会保険の会社負担は入りません）。前年実績と目標は、マスタ管理の「人件費の前年実績・目標」で入れます（入れなければ「—」）。昨対比・目標比が100%を超えると赤で出ます。今月は月の途中までの金額です。</p>
+          <p class="note">人件費は、その拠点の給与の合計です（天引き前。特別手当（通勤費・ボーナスなど）と、税金・社会保険の会社負担は入りません）。前年実績と目標は、マスタ管理の「人件費の前年実績・目標」で入れます（入れなければ「—」）。昨対比・目標比が100%を超えると赤で出ます。今月は月の途中までの金額です。</p>
         </div>
 
         <!-- マスタ管理：会社の情報 -->
@@ -183,6 +188,44 @@
         </div>
 
         <!-- マスタ管理：シフトのテンプレ -->
+        <div class="card" data-sec="manage" hidden>
+          <h2>特別手当の項目（通勤費・ボーナスなど）</h2>
+          <table class="table">
+            <thead><tr><th>項目</th><th>種類</th><th>基本の金額（円）</th><th></th></tr></thead>
+            <tbody id="alw-body"></tbody>
+          </table>
+          <div class="tpl-add ded-add" id="alw-add">
+            <input id="alw-name" type="text" placeholder="項目（例：通勤費）">
+            <select id="alw-kind"><option>毎月</option><option>その月だけ</option></select>
+            <input id="alw-amount" type="number" inputmode="numeric" min="0" placeholder="基本の金額（円）">
+            <button id="alw-add-btn" class="primary">＋ 追加</button>
+          </div>
+          <p class="note">「毎月」（通勤費・資格手当など）は、スタッフの「編集」で付ける人と金額を選ぶと、毎月自動で付きます。「その月だけ」（ボーナス・寸志など）は、給料の画面の「手当・天引きを入力」でその月の金額を入れた人にだけ付きます。全拠点で共通の項目です。</p>
+        </div>
+
+        <div class="card" data-sec="manage" hidden>
+          <h2>シフトの必要人数</h2>
+          <div class="pay-tools"><label>拠点<select id="need-loc"></select></label></div>
+          <table class="table need-table">
+            <thead><tr><th>開始</th><th>終了（翌日でもOK）</th><th>必要な人数</th><th></th></tr></thead>
+            <tbody id="need-body"></tbody>
+          </table>
+          <div class="row-left"><button id="need-add" class="tab">＋ 時間帯を追加</button><button id="need-save" class="primary">保存する</button></div>
+          <p class="note">時間帯ごとに、何人いてほしいかを入れます（毎日共通）。シフトのカレンダーで、足りない日は赤、ちょうどは緑、多い日は青になります（未確定のシフトもふくめて数えます）。</p>
+        </div>
+
+        <div class="card" data-sec="manage" hidden>
+          <h2>シフト希望の締め</h2>
+          <div class="pay-tools"><label>拠点<select id="hd-loc"></select></label>
+            <span class="presets">よく使う形：<button class="mini btn-edit hd-preset" data-p="1">月1回</button><button class="mini btn-edit hd-preset" data-p="2">2週間ごと（月2回）</button><button class="mini btn-edit hd-preset" data-p="4">1週間ごと（月4回）</button></span></div>
+          <table class="table hd-table">
+            <thead><tr><th>対象の日</th><th>締め</th><th></th></tr></thead>
+            <tbody id="hd-body"></tbody>
+          </table>
+          <div class="row-left"><button id="hd-add" class="tab">＋ 締めを追加</button><button id="hd-save" class="primary">保存する</button></div>
+          <p class="note">スタッフはスマホからシフト希望を出せます（カレンダーに「未確定」で入ります）。ここで決めた締め日を過ぎると、その期間の希望は出せなくなります。何も決めていない拠点は、前の日まで出せます。</p>
+        </div>
+
         <div class="card" data-sec="manage" hidden>
           <h2>天引きの項目（寮費・賄いなど）</h2>
           <table class="table">
@@ -259,8 +302,10 @@
       <h2>給与明細を作る</h2>
       <p id="slip-target" class="note"></p>
       <label>備考（明細の備考欄に入ります。全員分のときは全員に同じ文が入ります）<textarea id="slip-note" rows="4"></textarea></label>
+      <p class="note">「スマホに公開する」と、本人のアプリの「勤務」タブで明細が見られるようになり、印刷・保存もできます（本人にお知らせが届きます）。公開したときの金額のまま残るので、あとで打刻を直したら、もう一度公開してください（上書きされます）。</p>
       <div class="row">
         <button id="slip-close" class="tab">閉じる</button>
+        <button id="slip-publish" class="tab">📱 スマホに公開する</button>
         <button id="slip-make" class="primary">PDFを作る</button>
       </div>
     </div>
@@ -301,9 +346,10 @@
   <!-- スタッフの追加・変更フォーム -->
   <div id="ded-dialog" class="dialog" hidden>
     <div class="card">
-      <h2 id="dm-title">天引きを入力</h2>
+      <h2 id="dm-title">手当・天引きを入力</h2>
+      <div id="dm-alw-rows"></div>
       <div id="dm-rows"></div>
-      <p class="note">1回あたりの項目は、この月の回数を入れます。月額の項目は、この月だけ金額を変えたいときに入れます（空欄なら、いつもの金額）。</p>
+      <p class="note">特別手当：「その月だけ」はこの月の金額を、「毎月」はこの月だけ変えたいときに金額を入れます。天引き：1回あたりの項目は回数を、月額の項目はこの月だけ変えたいときに金額を入れます（空欄なら、いつもの金額）。</p>
       <div class="row">
         <button id="dm-close" class="tab">閉じる</button>
         <button id="dm-save" class="primary">保存する</button>
@@ -329,6 +375,7 @@
         <label>支払い方法<select id="st-paymethod"></select></label>
         <label>支払日<select id="st-payday"></select></label>
       </div>
+      <div class="ded-pick"><div class="pc-cap">特別手当（毎月）：チェックした項目が毎月付きます。金額が空欄なら基本の金額</div><div id="st-allowances"></div></div>
       <div class="ded-pick"><div class="pc-cap">天引き（チェックした項目を給料から引きます）</div><div id="st-deductions"></div></div>
       <div class="pin-box">
         <span id="st-pin-state"></span>
@@ -363,6 +410,23 @@
     </div>
   </div>
 
+  <!-- 未確定のシフトをまとめて確定 -->
+  <div id="confirm-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2>未確定のシフトを確定する</h2>
+      <p id="cf-target" class="note"></p>
+      <div class="two">
+        <label>この日から<input id="cf-from" type="date"></label>
+        <label>この日まで<input id="cf-to" type="date"></label>
+      </div>
+      <p class="note">期間の未確定のシフト（スタッフの希望もふくむ）を、すべて確定にします。本人のアプリにお知らせが届きます。</p>
+      <div class="row">
+        <button id="cf-close" class="tab">閉じる</button>
+        <button id="cf-save" class="primary">確定する</button>
+      </div>
+    </div>
+  </div>
+
   <!-- シフトの追加・修正フォーム -->
   <div id="shift-dialog" class="dialog" hidden>
     <div class="card">
@@ -377,6 +441,8 @@
         <label>終了（翌日でもOK）<input id="s-end" type="time" step="300"></label>
       </div>
       <label>メモ<input id="s-memo" type="text"></label>
+      <label>状態<select id="s-status"><option>未確定</option><option>確定</option></select></label>
+      <p class="note" id="s-note">確定にすると、本人のアプリに「確定」で出ます。確定したシフトを直したり消したりすると、本人にお知らせが届きます。</p>
       <div class="row">
         <button id="s-delete" class="btn-del">削除</button>
         <button id="s-close" class="tab">閉じる</button>

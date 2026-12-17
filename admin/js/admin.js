@@ -83,6 +83,8 @@ function onAdminLogin() {
 function showAdmin() {
   showScreen('admin-screen');
   updateNavAlert(adminInfo.missingContact);
+  $('nav-records-alert').hidden = !adminInfo.openReports;
+  $('nav-records-alert').textContent = adminInfo.openReports || '';
   $('admin-label').textContent = adminInfo.name + '（' + adminInfo.locations.join('・') + '）';
   $('f-month').value = adminInfo.month;
   $('f-location').innerHTML = options(adminInfo.locations, 'すべての担当拠点');
@@ -112,6 +114,7 @@ function loadRecords() {
   call('adminRecords', admin.name, admin.pin, filter).then(function (res) {
     renderRecords(res.records);
     renderForgotten(res.forgotten);
+    renderReports(res.reports || []);
     return call('adminPayroll', admin.name, admin.pin, filter);
   }).then(function (res) {
     renderPayroll(res);
@@ -152,11 +155,69 @@ function renderAdminShifts(shifts) {
   renderCalendar($('a-calendar'), $('f-month').value, shifts, {
     namesOnly: true,
     selected: selectedDay,
+    dayExtra: needBadge,
     color: function () { return colorOf(shiftLocation, adminInfo.locations); },
     onDay: function (date) { selectedDay = date; renderAdminShifts(adminShiftList); },
   });
   bindCalendarMenu();
   renderDayTimeline();
+}
+
+// ---------- 必要人数（拠点・時間帯ごと）と、いる人数の比較 ----------
+
+// 今の拠点の必要人数 [{ start, end, count }]
+function currentNeeds() { return ((adminInfo.staffNeeds || {})[shiftLocation]) || []; }
+
+// その日の min 分（0時からの分。24時を超えたら翌日）にいる人の数（前の日・次の日のシフトもふくむ）
+function headcountAt(date, minute) {
+  const prev = addDays(date, -1), next = addDays(date, 1);
+  return adminShiftList.filter(function (s) {
+    const off = s.date === date ? 0 : s.date === prev ? -1440 : s.date === next ? 1440 : null;
+    if (off === null) return false;
+    const sp = shiftSpan(s);
+    return sp[0] + off <= minute && minute < sp[1] + off;
+  }).length;
+}
+
+// その時刻の必要人数（時間帯が重なっていれば多いほう。決まっていなければ null）
+function needAt(minute) {
+  let need = null;
+  currentNeeds().forEach(function (n) {
+    const a = toMinutes(n.start);
+    let b = toMinutes(n.end);
+    if (b <= a) b += 1440;
+    [0, 1440, -1440].forEach(function (off) {
+      if (minute >= a + off && minute < b + off) need = Math.max(need === null ? 0 : need, n.count);
+    });
+  });
+  return need;
+}
+
+// その日の結果：short（足りない）/ ok（ちょうど）/ over（多い）。必要人数を決めていなければ null
+// 30分ごとに（その30分の真ん中の時刻で）数えて比べる
+function dayNeedStatus(date) {
+  const needs = currentNeeds();
+  if (!needs.length) return null;
+  let short = false, over = false;
+  needs.forEach(function (n) {
+    const a = toMinutes(n.start);
+    let b = toMinutes(n.end);
+    if (b <= a) b += 1440;
+    for (let m = a; m < b; m += 30) {
+      const have = headcountAt(date, m + 15);
+      if (have < n.count) short = true;
+      if (have > n.count) over = true;
+    }
+  });
+  return short ? 'short' : over ? 'over' : 'ok';
+}
+
+// カレンダーのマスに付ける色と印
+function needBadge(date) {
+  const st = dayNeedStatus(date);
+  if (!st) return null;
+  const label = { short: '不足', ok: 'OK', over: '多い' }[st];
+  return { cls: 'ns-' + st, html: '<b class="need need-' + st + '">' + label + '</b>' };
 }
 
 // カレンダーで最初に選んでおく日（今月なら今日、ほかの月は1日）
@@ -219,8 +280,9 @@ function renderDayTimeline() {
   items.sort(function (a, b) { return (shiftSpan(a.s)[0] + a.off) - (shiftSpan(b.s)[0] + b.off); });
   const people = items.reduce(function (list, v) { if (list.indexOf(v.s.member) < 0) list.push(v.s.member); return list; }, []);
   const windowText = view.start && view.end ? '　' + view.start + '〜' + (toMinutes(view.end) <= toMinutes(view.start) ? '翌' : '') + view.end : '';
+  const st = dayNeedStatus(selectedDay);
   $('a-day').innerHTML = '<h3>' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ') ' +
-    escapeHtml(shiftLocation) + windowText + '　' + people.length + '人<button id="a-day-add" class="tab">＋ この日に追加</button></h3>' +
+    escapeHtml(shiftLocation) + windowText + '　' + people.length + '人' + (st ? '<b class="need need-' + st + '">' + { short: '必要人数より不足', ok: '必要人数ちょうど', over: '必要人数より多い' }[st] + '</b>' : '') + '<button id="a-day-add" class="tab">＋ この日に追加</button></h3>' +
     (items.length ? '<div class="tl">' + timelineScaleHtml(range) + timelineCountHtml(items, range) + items.map(function (v, i) {
       return timelineRowHtml(v.s, i, [range[0] - v.off, range[1] - v.off], v.off);
     }).join('') + '</div>' : '<p class="note">この時間のシフトはまだありません。</p>');
@@ -231,18 +293,22 @@ function renderDayTimeline() {
   bindTimeline(items, range);
 }
 
-// 1時間ごとの人数（その1時間に少しでも入っている人の数）
+// 1時間ごとの人数（その1時間ずっといる人の数。30分ごとに数えて少ないほう）
+// 必要人数があれば、足りない＝赤・ちょうど＝緑・多い＝青
 function timelineCountHtml(items, range) {
   const total = range[1] - range[0];
   let cells = '';
   for (let h = range[0]; h < range[1]; h += 60) {
-    const names = [];
-    items.forEach(function (v) {
-      const sp = shiftSpan(v.s);
-      if (sp[0] + v.off < h + 60 && sp[1] + v.off > h && names.indexOf(v.s.member) < 0) names.push(v.s.member);
-    });
+    const at = function (m) {
+      return items.filter(function (v) { const sp = shiftSpan(v.s); return sp[0] + v.off <= m && m < sp[1] + v.off; });
+    };
+    const a = at(h + 15), b = at(h + 45);
+    const list = a.length <= b.length ? a : b;
+    const names = list.map(function (v) { return v.s.member; });
+    const need = Math.max(needAt(h + 15) === null ? -1 : needAt(h + 15), needAt(h + 45) === null ? -1 : needAt(h + 45));
+    const cls = need < 0 ? (names.length ? '' : ' zero') : names.length < need ? ' c-short' : names.length > need ? ' c-over' : ' c-ok';
     const left = (Math.min(h + 30, range[1]) - range[0]) / total * 100;
-    cells += '<span class="cnt' + (names.length ? '' : ' zero') + '" style="left:' + left + '%" title="' + escapeHtml(names.join('・')) + '">' + names.length + '</span>';
+    cells += '<span class="cnt' + cls + '" style="left:' + left + '%" title="' + escapeHtml(names.join('・') + (need >= 0 ? '（必要 ' + need + '人）' : '')) + '">' + names.length + '</span>';
   }
   return '<div class="tl-scale tl-count"><span>人数</span><div class="ticks">' + cells + '</div></div>';
 }
@@ -270,8 +336,9 @@ function timelineRowHtml(s, i, range, off) {
   const width = (sp[1] - sp[0]) / total * 100;
   const color = colorOf(shiftLocation, adminInfo.locations);
   const tag = off > 0 ? '<small class="tl-tag">翌日</small>' : off < 0 ? '<small class="tl-tag">前日から</small>' : '';
-  return '<div class="tl-row" title="' + escapeHtml(s.memo || '') + '"><span class="tl-name" data-i="' + i + '">' + escapeHtml(s.member) + tag +
-    '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '"><div class="tl-bar" data-i="' + i +
+  const tent = s.status === '未確定';
+  return '<div class="tl-row" title="' + escapeHtml((tent ? '未確定' + (s.source === '希望' ? '（本人の希望）' : '') + '　' : '') + (s.memo || '')) + '"><span class="tl-name" data-i="' + i + '">' + escapeHtml(s.member) + tag +
+    '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '"><div class="tl-bar' + (tent ? ' tentative' : '') + '" data-i="' + i +
     '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl">' + shiftTimeText(s) +
     '</span><span class="h hl"></span><span class="h hr"></span></div></div></div>';
 }
@@ -282,7 +349,8 @@ let editingShiftId = null;
 function openShiftDialog(s, date, preset) {
   preset = preset || {};
   editingShiftId = s ? s.id : null;
-  $('s-title').textContent = s ? 'シフトを修正' : 'シフトを追加';
+  $('s-title').textContent = s ? (s.source === '希望' ? 'シフト希望を修正（' + s.member + ' さんの希望）' : 'シフトを修正') : 'シフトを追加';
+  $('s-status').value = s ? s.status : '未確定';
   $('s-member').innerHTML = options(membersOf(''));
   $('s-location').innerHTML = options(adminInfo.locations);
   $('s-date').value = s ? s.date : date;
@@ -303,7 +371,7 @@ function saveShift() {
   const done = function () { window._savingShift = false; };
   const data = {
     id: editingShiftId, date: $('s-date').value, member: $('s-member').value, location: $('s-location').value,
-    start: $('s-start').value, end: $('s-end').value, memo: $('s-memo').value,
+    start: $('s-start').value, end: $('s-end').value, memo: $('s-memo').value, status: $('s-status').value,
   };
   call('adminSaveShift', admin.name, admin.pin, data).then(function () {
     done();
@@ -355,15 +423,20 @@ let lastPayroll = null;
 function renderNetTable(res) {
   lastPayroll = res;
   const people = res.people || [];
+  const alwItems = res.allowanceItems || [];
   $('net-body').innerHTML = people.length ? people.map(function (p, i) {
+    const alw = (p.allowances || []).length ? '<div class="ded-lines">' + p.allowances.map(function (a) {
+      return '<span>' + escapeHtml(a.item) + '：' + (a.changed && a.kind === '毎月' ? '今月 ' : '') + yen(a.amount) + '</span>';
+    }).join('') + '</div><b>' + yen(p.allowanceTotal) + '</b>' : '—';
     const ded = p.deductions.length ? '<div class="ded-lines">' + p.deductions.map(function (d) {
       return '<span>' + escapeHtml(d.item) + '：' + (d.kind === '1回あたり' ? yen(d.unit) + '×' + d.count + '回 = ' : d.changed ? '今月 ' : '') + yen(d.amount) + '</span>';
     }).join('') + '</div><b>' + yen(p.deductionTotal) + '</b>' : '—';
-    const btn = p.deductions.length && p.canEditDeductions ? '<button class="mini btn-edit dm-open" data-i="' + i + '">天引きを入力</button>' : '';
-    return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + '</td><td>' + yen(p.gross) + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
-      yen(p.net) + '</b></td><td>' + escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + btn + '</td></tr>';
-  }).join('') + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="3"></td></tr>'
-    : '<tr><td colspan="7">この条件の勤務はありません</td></tr>';
+    const editable = p.canEditDeductions && (p.deductions.length || (p.allowances || []).length || alwItems.some(function (a) { return a.kind === 'その月だけ'; }));
+    const btn = editable ? '<button class="mini btn-edit dm-open" data-i="' + i + '">手当・天引きを入力</button>' : '';
+    return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + '</td><td>' + yen(p.gross) + '</td><td>' + alw + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
+      yen(p.net) + '</b></td><td>' + escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + (p.published ? '<span class="pub">公開 ' + escapeHtml(p.published) + '</span>' : '—') + '</td><td>' + btn + '</td></tr>';
+  }).join('') + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.allowanceTotal || 0) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="4"></td></tr>'
+    : '<tr><td colspan="9">この条件の勤務はありません</td></tr>';
   Array.prototype.forEach.call($('net-body').querySelectorAll('.dm-open'), function (b) {
     b.onclick = function () { openDeductionMonth(people[b.dataset.i]); };
   });
@@ -374,7 +447,19 @@ let dmPerson = null;
 function openDeductionMonth(p) {
   dmPerson = p;
   const month = $('f-month').value;
-  $('dm-title').textContent = p.member + ' さんの天引き（' + month.replace('-', '年') + '月）';
+  $('dm-title').textContent = p.member + ' さんの手当・天引き（' + month.replace('-', '年') + '月）';
+  const items = (lastPayroll && lastPayroll.allowanceItems) || [];
+  const alwRows = items.filter(function (it) {
+    return it.kind === 'その月だけ' || (p.allowances || []).some(function (a) { return a.item === it.name; });
+  }).map(function (it) {
+    const cur = (p.allowances || []).find(function (a) { return a.item === it.name; });
+    const monthly = it.kind === '毎月';
+    return '<div class="dm-row dm-alw" data-item="' + escapeHtml(it.name) + '"><div><b>' + escapeHtml(it.name) + '</b>（特別手当）<br><span class="note">' +
+      (monthly ? '毎月 ' + yen(cur ? cur.usual : it.amount) : 'その月だけ') + '</span></div>' +
+      '<label>' + (monthly ? 'この月だけの金額（空欄＝' + yen(cur ? cur.usual : it.amount) + '）' : 'この月の金額（空欄＝なし）') +
+      '<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (cur && cur.changed ? cur.amount : '') + '"></label></div>';
+  });
+  $('dm-alw-rows').innerHTML = alwRows.join('');
   $('dm-rows').innerHTML = p.deductions.map(function (d) {
     const once = d.kind === '1回あたり';
     return '<div class="dm-row" data-item="' + escapeHtml(d.item) + '" data-kind="' + d.kind + '"><div><b>' + escapeHtml(d.item) + '</b><br><span class="note">' +
@@ -391,11 +476,18 @@ $('dm-save').onclick = function () {
     const v = row.querySelector('.dm-in').value;
     return row.dataset.kind === '1回あたり' ? { item: row.dataset.item, count: v } : { item: row.dataset.item, amount: v };
   });
+  const alwValues = Array.prototype.map.call($('dm-alw-rows').querySelectorAll('.dm-row'), function (row) {
+    return { item: row.dataset.item, amount: row.querySelector('.dm-in').value };
+  });
   const filter = { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value };
-  call('adminSaveDeductionMonth', admin.name, admin.pin, { month: filter.month, member: dmPerson.member, values: values, filter: filter }).then(function (res) {
+  const base = { month: filter.month, member: dmPerson.member, filter: filter };
+  const saveDed = values.length ? call('adminSaveDeductionMonth', admin.name, admin.pin, Object.assign({ values: values }, base)) : Promise.resolve(null);
+  saveDed.then(function (res) {
+    return alwValues.length ? call('adminSaveAllowanceMonth', admin.name, admin.pin, Object.assign({ values: alwValues }, base)) : res;
+  }).then(function (res) {
     $('ded-dialog').hidden = true;
-    toast(dmPerson.member + ' さんの天引きを保存しました');
-    renderPayroll(res);
+    toast(dmPerson.member + ' さんの手当・天引きを保存しました');
+    if (res) renderPayroll(res);
   }).catch(showError);
 };
 
@@ -439,6 +531,30 @@ function bindRowButtons() {
   });
   Array.prototype.forEach.call($('record-body').querySelectorAll('.btn-del'), function (b) {
     b.onclick = function () { cancelRecord(window._records[b.dataset.i]); };
+  });
+}
+
+// スタッフからの打刻忘れの報告
+function renderReports(list) {
+  const nav = document.querySelector('#admin-nav button.on');
+  $('reports-card').dataset.empty = list.length ? '0' : '1';
+  $('reports-card').hidden = !list.length || (nav && nav.dataset.sec !== 'records');
+  $('nav-records-alert').hidden = !list.length;
+  $('nav-records-alert').textContent = list.length;
+  $('nav-records-alert').title = list.length ? 'スタッフから打刻忘れの報告が ' + list.length + ' 件あります' : '';
+  $('reports-card').innerHTML = '<h2>📨 スタッフから打刻忘れの報告があります</h2><ul class="report-list">' + list.map(function (r, i) {
+    return '<li><b>' + escapeHtml(r.member) + '</b>（' + escapeHtml(r.location) + '）' + escapeHtml(r.text) +
+      (r.note ? '<br><span class="note">本人のメモ：' + escapeHtml(r.note) + '</span>' : '') + '<span class="note">　報告 ' + escapeHtml(r.time) + '</span>' +
+      '<button class="mini btn-edit rp-done" data-i="' + i + '">直したので対応済みにする</button></li>';
+  }).join('') + '</ul><p>下の打刻の一覧で「修正」「＋ 打刻を追加」で直してから、「対応済みにする」を押してください（本人にお知らせが届きます）。</p>';
+  Array.prototype.forEach.call($('reports-card').querySelectorAll('.rp-done'), function (b) {
+    b.onclick = function () {
+      const r = list[b.dataset.i];
+      call('adminResolveReport', admin.name, admin.pin, r.id).then(function (rest) {
+        toast(r.member + ' さんの報告を対応済みにしました');
+        renderReports(rest);
+      }).catch(showError);
+    };
   });
 }
 

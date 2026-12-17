@@ -153,7 +153,8 @@ function enter(name, pin, remember, v) {
   if (remember) localStorage.setItem(LOGIN_KEY, JSON.stringify({ name: name, pin: pin }));
   selectedLocation = null;
   showHome(v);
-  switchTab(!isShared() && !v.mobileOk ? 'shift' : 'punch');
+  switchTab(!isShared() && !v.mobileOk && !(v.problems || []).length ? 'shift' : 'punch');
+  if (v.notices && v.notices.unread) toast('🔔 お知らせが ' + v.notices.unread + ' 件あります（左上のベル）');
   showScreen('home-screen');
   resetIdle();
 }
@@ -185,6 +186,9 @@ function showHome(v) {
   renderToday(v.today);
   renderMonth(v.month);
   renderShifts(v.shiftMonth, v.shifts);
+  renderBell(v.notices);
+  renderProblems(v.problems || []);
+  renderSlips(v.payslips || []);
 }
 
 // 最初に選ぶ拠点（勤務中の拠点 → この端末の拠点 → 前に選んだ拠点 → 先頭）
@@ -267,14 +271,15 @@ function renderShifts(month, shifts) {
   renderCalendar($('m-calendar'), month, shifts, {
     label: function (s) { return shiftTimeText(s); },
     color: function (s) { return colorOf(s.location, locs); },
-    onShift: function (s) { openDay(s.date); },
+    onShift: function (s) { if (s.status === '未確定' && s.source === '希望') openHope(s); else openDay(s.date); },
     onDay: function (date) { openDay(date); },
   });
   $('m-shift-list').innerHTML = shifts.length ? shifts.map(function (s) {
     const d = new Date(s.date + 'T00:00:00');
     const past = s.date < todayText() ? ' class="past"' : '';
     return '<li' + past + '><b>' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ')</b>' +
-      shiftTimeText(s) + '<span class="muted">' + escapeHtml(s.location) + (s.memo ? '・' + escapeHtml(s.memo) : '') + '</span></li>';
+      shiftTimeText(s) + (s.status === '未確定' ? ' <span class="tent-legend">未確定' + (s.source === '希望' ? '（希望）' : '') + '</span>' : '') +
+      '<span class="muted">' + escapeHtml(s.location) + (s.memo ? '・' + escapeHtml(s.memo) : '') + '</span></li>';
   }).join('') : '<li class="muted">この月のシフトはまだありません</li>';
 }
 
@@ -341,7 +346,7 @@ function renderDay(r) {
       const g = dayRange_(s, r.date);
       const label = s.date !== r.date ? '前日〜' + s.end.replace(/^0/, '') : shiftTimeText(s);
       return '<div class="tt-row' + (s.mine ? ' mine' : '') + '"><div class="tt-name">' + escapeHtml(s.member) + '<small>' + label + '</small></div>' +
-        '<div class="tt-track"><div class="tt-bar" style="left:' + pct(g[0]) + ';width:calc(' + pct(g[1]) + ' - ' + pct(g[0]) + ')"></div></div></div>';
+        '<div class="tt-track"><div class="tt-bar' + (s.status === '未確定' ? ' tentative' : '') + '" style="left:' + pct(g[0]) + ';width:calc(' + pct(g[1]) + ' - ' + pct(g[0]) + ')"></div></div></div>';
     }).join('') : '<div class="tt-empty">この日のシフトはありません</div>';
     return '<div class="tt"><h4>' + escapeHtml(loc) + '　' + list.length + '人</h4>' + (list.length ? '<div class="tt-axis">' + axis + '</div>' : '') + rows + '</div>';
   }).join('');
@@ -374,6 +379,141 @@ function closeQr() {
 function keyFromUrl() {
   const m = /[?&]k=([0-9a-f]{20,})/.exec(location.search);
   return m ? m[1] : null;
+}
+
+// ---------------------------------------------
+// お知らせ（シフトの変更・確定、明細の公開など）
+// ---------------------------------------------
+function renderBell(n) {
+  const count = n ? n.unread : 0;
+  $('bell-count').hidden = !count;
+  $('bell-count').textContent = count;
+}
+function renderNoticeList(n) {
+  $('notice-list').innerHTML = n.list.length ? n.list.map(function (x) {
+    return '<li' + (x.unread ? ' class="unread"' : '') + '><small>' + escapeHtml(x.time) + (x.unread ? '　● 新着' : '') + '</small>' + escapeHtml(x.text) + '</li>';
+  }).join('') : '<li class="muted">お知らせはありません</li>';
+}
+function openNotices() {
+  renderNoticeList(view.notices || { list: [] });
+  $('notice-overlay').hidden = false;
+  call('memberReadNotices', me.name, me.pin).then(function (n) { view.notices = n; renderBell(n); }).catch(function () {});
+}
+
+// ---------------------------------------------
+// 打刻忘れ：見つかったら知らせて、管理者へ報告してもらう
+// ---------------------------------------------
+function renderProblems(list) {
+  $('problems').hidden = !list.length;
+  $('problems').innerHTML = '<h4>⚠️ 打刻忘れがあります。管理者に報告してください</h4>' + list.map(function (p, i) {
+    return '<div class="pb"><div><b>' + escapeHtml(p.when) + '</b>　' + escapeHtml(p.location) + '<br>' + escapeHtml(p.message) + '</div>' +
+      (p.reported ? '<span class="done-tag">✓ 報告済み</span>' : '<button data-i="' + i + '">管理者に報告</button>') + '</div>';
+  }).join('');
+  Array.prototype.forEach.call($('problems').querySelectorAll('button'), function (b) {
+    b.onclick = function () {
+      const p = list[b.dataset.i];
+      const note = prompt('管理者へのメモ（任意）\n例：退勤は18:00でした', '');
+      if (note === null) return;
+      call('memberReportMissed', me.name, me.pin, { key: p.key, note: note }, deviceId()).then(function (v) {
+        toast('管理者に報告しました');
+        showHome(v);
+      }).catch(showError);
+    };
+  });
+}
+
+// ---------------------------------------------
+// シフト希望（未確定のシフトとしてカレンダーに入る）
+// ---------------------------------------------
+let editingHope = null;
+function tomorrowText() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function openHope(s) {
+  editingHope = s || null;
+  $('hope-title').textContent = s ? 'シフト希望を直す' : 'シフト希望を出す';
+  $('h-loc').innerHTML = view.locations.map(function (l) { return '<option>' + escapeHtml(l.name) + '</option>'; }).join('');
+  $('h-loc').value = s ? s.location : (selectedLocation || (view.locations[0] || {}).name || '');
+  $('h-date').min = tomorrowText();
+  $('h-date').value = s ? s.date : (dayValue && dayValue > todayText() ? dayValue : tomorrowText());
+  if (s) { $('h-start').value = s.start; $('h-end').value = s.end; $('h-memo').value = s.memo || ''; }
+  else $('h-memo').value = '';
+  $('h-save').textContent = s ? '直す' : '希望を出す';
+  $('h-delete').hidden = !s;
+  $('h-deadline').textContent = '';
+  $('h-periods').innerHTML = '';
+  $('hope-overlay').hidden = false;
+  call('memberHopeInfo', me.name, me.pin).then(renderHopePeriods).catch(function () {});
+}
+function mdText(d) { return Number(d.slice(5, 7)) + '/' + Number(d.slice(8)); }
+function renderHopePeriods(info) {
+  window._hopeInfo = info;
+  const lines = info.periods.map(function (p) {
+    return '<div>' + escapeHtml(p.location) + '：<b>' + mdText(p.from) + '〜' + mdText(p.to) + '</b> の希望は <b>' + mdText(p.close) + '</b> まで</div>';
+  });
+  info.noRule.forEach(function (l) { lines.push('<div>' + escapeHtml(l) + '：前の日まで出せます</div>'); });
+  $('h-periods').innerHTML = '<div><b>締め切り</b></div>' + lines.join('');
+  // 新しく出すとき、選んでいる日がもう締め切られていたら、出せるいちばん早い日にする
+  const loc = $('h-loc').value;
+  if (!editingHope && info.noRule.indexOf(loc) < 0) {
+    const open = info.periods.filter(function (p) { return p.location === loc; }).sort(function (a, b) { return a.from.localeCompare(b.from); })[0];
+    const date = $('h-date').value;
+    if (open && !info.periods.some(function (p) { return p.location === loc && date >= p.from && date <= p.to; })) {
+      $('h-date').value = open.from > tomorrowText() ? open.from : tomorrowText();
+    }
+  }
+  updateHopeDeadline();
+}
+function updateHopeDeadline() {
+  const info = window._hopeInfo;
+  if (!info) return;
+  const date = $('h-date').value, loc = $('h-loc').value;
+  const p = info.periods.find(function (x) { return x.location === loc && date >= x.from && date <= x.to; });
+  const noRule = info.noRule.indexOf(loc) >= 0;
+  $('h-deadline').textContent = !date ? '' : p ? 'この日の希望の締め切り：' + mdText(p.close) : noRule ? '' : '⚠️ この日の希望は締め切られています（管理者に相談してください）';
+}
+function saveHope() {
+  const data = { id: editingHope ? editingHope.id : '', date: $('h-date').value, location: $('h-loc').value, start: $('h-start').value, end: $('h-end').value, memo: $('h-memo').value };
+  call('memberSaveHope', me.name, me.pin, data).then(function () {
+    $('hope-overlay').hidden = true;
+    toast(editingHope ? '希望を直しました' : '希望を出しました（未確定）');
+    reloadShifts(data.date.slice(0, 7));
+  }).catch(showError);
+}
+function deleteHope() {
+  if (!confirm('この希望を取り消しますか？')) return;
+  call('memberDeleteHope', me.name, me.pin, editingHope.id).then(function () {
+    $('hope-overlay').hidden = true;
+    toast('希望を取り消しました');
+    reloadShifts(editingHope.date.slice(0, 7));
+  }).catch(showError);
+}
+function reloadShifts(month) {
+  call('memberShifts', me.name, me.pin, month).then(function (shifts) {
+    setShiftView('cal');
+    renderShifts(month, shifts);
+  }).catch(showError);
+}
+
+// ---------------------------------------------
+// 給与明細（管理者が公開した分）
+// ---------------------------------------------
+function renderSlips(list) {
+  $('slip-list').innerHTML = list.length ? list.map(function (p, i) {
+    return '<li data-i="' + i + '"><b>' + p.month.replace('-', '年') + '月分</b>' + yen(p.total) +
+      '<span class="muted">' + escapeHtml(p.payDay) + '　›</span></li>';
+  }).join('') : '<li class="muted">まだ公開された明細はありません</li>';
+  Array.prototype.forEach.call($('slip-list').querySelectorAll('li[data-i]'), function (li) {
+    li.onclick = function () { openSlip(list[li.dataset.i].month); };
+  });
+}
+function openSlip(month) {
+  call('memberPayslip', me.name, me.pin, month).then(function (r) {
+    sessionStorage.setItem('kintai-slip', JSON.stringify(r));
+    location.href = 'payslip.html';
+  }).catch(showError);
 }
 
 function switchTab(tab) {
@@ -490,6 +630,14 @@ function start() {
   $('qr-open').onclick = function () { openQr(false); };
   $('qr-open-2').onclick = function () { openQr(false); };
   $('qr-close').onclick = closeQr;
+  $('bell').onclick = openNotices;
+  $('notice-close').onclick = function () { $('notice-overlay').hidden = true; };
+  $('hope-open').onclick = function () { openHope(null); };
+  $('h-save').onclick = saveHope;
+  $('h-delete').onclick = deleteHope;
+  $('h-close').onclick = function () { $('hope-overlay').hidden = true; };
+  $('h-date').onchange = updateHopeDeadline;
+  $('h-loc').onchange = updateHopeDeadline;
   $('qr-renew').onclick = function () {
     if (confirm('QRを作り直しますか？\n前のQRで入れていたスマホは、もう一度読み取りが必要になります。')) openQr(true);
   };

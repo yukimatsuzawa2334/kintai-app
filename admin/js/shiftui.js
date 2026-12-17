@@ -265,9 +265,30 @@ function dragSpan(orig, delta, mode) {
 // ドラッグで変えた時間を保存する（重なりなどで保存できなければ元に戻す）
 function saveDraggedShift(s, span) {
   const data = { id: s.id, date: s.date, member: s.member, location: s.location,
-    start: minutesToTime(span[0]), end: minutesToTime(span[1]), memo: s.memo };
+    start: minutesToTime(span[0]), end: minutesToTime(span[1]), memo: s.memo, status: s.status };
   call('adminSaveShift', admin.name, admin.pin, data).then(function () {
     toast(s.member + ' さんを ' + shiftTimeText(data) + ' に変更しました');
     loadShifts();
   }).catch(function (e) { showError(e); loadShifts(); });
 }
+
+// ---------------------------------------------
+// 未確定のシフトをまとめて確定する
+// ---------------------------------------------
+$('confirm-open').onclick = function () {
+  const month = $('f-month').value;
+  const tent = adminShiftList.filter(function (s) { return s.status === '未確定' && s.date.slice(0, 7) === month; }).length;
+  $('cf-target').textContent = shiftLocation + '　（この月の未確定：' + tent + '件）';
+  $('cf-from').value = month + '-01';
+  $('cf-to').value = month + '-' + String(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()).padStart(2, '0');
+  $('confirm-dialog').hidden = false;
+};
+$('cf-close').onclick = function () { $('confirm-dialog').hidden = true; };
+$('cf-save').onclick = function () {
+  const data = { location: shiftLocation, from: $('cf-from').value, to: $('cf-to').value };
+  call('adminConfirmShifts', admin.name, admin.pin, data).then(function (r) {
+    $('confirm-dialog').hidden = true;
+    toast(r.count ? r.count + '件のシフトを確定しました（' + r.members + '人にお知らせ）' : '未確定のシフトはありませんでした');
+    loadShifts();
+  }).catch(showError);
+};

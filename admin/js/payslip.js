@@ -24,6 +24,14 @@ $('slip-make').onclick = function () {
     showPdf(res);
   }).catch(showError);
 };
+$('slip-publish').onclick = function () {
+  if (!confirm('この明細を、本人のスマホに公開しますか？\n（本人のアプリにお知らせが届きます。すでに公開している人は上書きされます）')) return;
+  call('adminPublishPayslips', admin.name, admin.pin, slipFilter, $('slip-note').value).then(function (res) {
+    $('slip-dialog').hidden = true;
+    toast('明細をスマホに公開しました');
+    renderPayroll(res);
+  }).catch(showError);
+};
 $('slip-close').onclick = function () { $('slip-dialog').hidden = true; };
 
 // できた PDF を保存できるようにする（ボタンを押すと保存）

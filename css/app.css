@@ -199,3 +199,30 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .tt-name small { display: block; font-size: 11px; color: #6b7280; font-weight: normal; }
 .tt-row.mine .tt-name small { color: #1f4e79; }
 .tt-bar { padding: 0; }
+
+/* お知らせ・打刻忘れ・シフト希望・明細 */
+.bell { position: relative; font-size: 18px; }
+.bell-count { position: absolute; top: 0; right: -4px; background: #e53935; color: #fff; font-size: 11px; border-radius: 9px; padding: 0 5px; line-height: 17px; font-style: normal; }
+.sheet.left { text-align: left; }
+.notice-list { list-style: none; padding: 0; margin: 0 0 12px; max-height: 55vh; overflow-y: auto; }
+.notice-list li { border-bottom: 1px solid #eef0f4; padding: 10px 2px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.notice-list li.unread { background: #fff8e1; }
+.notice-list li small { display: block; color: #888; font-size: 12px; }
+.problems { background: #fff1f0; border: 1px solid #ffb4ab; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
+.problems h4 { margin: 0 0 6px; color: #c62828; font-size: 15px; }
+.problems .pb { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #ffd6d1; font-size: 14px; }
+.problems .pb div { flex: 1; }
+.problems .pb button { background: #c62828; color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: bold; white-space: nowrap; }
+.problems .pb .done-tag { color: #2e7d32; font-weight: bold; font-size: 13px; white-space: nowrap; }
+.chip.tentative { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.4) 0 3px, transparent 3px 6px) !important; outline: 1.5px dashed #e67e22; outline-offset: -1.5px; }
+.tent-mark { background: #e67e22; border-radius: 3px; padding: 0 2px; margin-right: 2px; font-size: 9px; }
+.tent-legend { color: #c45f00; font-weight: bold; }
+.hope-btn { width: 100%; margin: 4px 0 8px; }
+.fl { display: block; font-size: 13px; color: #555; margin-bottom: 10px; }
+.fl input, .fl select { display: block; width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #ccd; border-radius: 10px; margin-top: 4px; background: #fff; }
+.fl-two { display: flex; gap: 10px; } .fl-two .fl { flex: 1; }
+.hope-periods { font-size: 13px; color: #555; margin-top: 10px; border-top: 1px solid #eee; padding-top: 8px; }
+.hope-periods b { color: #1f4e79; }
+.tt-bar.tentative { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.4) 0 4px, transparent 4px 8px); outline: 1.5px dashed #e67e22; }
+#slip-list li { cursor: pointer; }
+#slip-list li b { min-width: 72px; }

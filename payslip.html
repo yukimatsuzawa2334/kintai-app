@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>給与明細</title>
+  <meta name="robots" content="noindex">
+  <style>
+    /* 画面の上のボタン（印刷するときは出さない） */
+    .slip-bar { position: sticky; top: 0; display: flex; gap: 8px; padding: 10px; background: #1f4e79; z-index: 2; }
+    .slip-bar button { flex: 1; font-size: 16px; padding: 12px; border: none; border-radius: 10px; font-weight: bold; }
+    .slip-bar .back { background: #fff; color: #1f4e79; flex: 0 0 auto; }
+    .slip-bar .print { background: #ffb74d; color: #3e2700; }
+    .slip-wrap { max-width: 760px; margin: 0 auto; padding: 16px 12px 40px; overflow-x: auto; }
+    .slip-empty { padding: 40px 16px; text-align: center; font-family: sans-serif; color: #555; }
+    @media print { .slip-bar { display: none; } .slip-wrap { padding: 0; max-width: none; } }
+  </style>
+  <style id="slip-css"></style>
+</head>
+<body>
+  <div class="slip-bar">
+    <button class="back" id="back">‹ 戻る</button>
+    <button class="print" id="print">🖨 印刷・PDF保存</button>
+  </div>
+  <div class="slip-wrap" id="slip"></div>
+  <script>
+    // アプリで開いた明細（公開されたときの内容）を出す。印刷の画面から「PDFに保存」もできる
+    (function () {
+      var data = null;
+      try { data = JSON.parse(sessionStorage.getItem('kintai-slip') || 'null'); } catch (e) { data = null; }
+      if (!data) {
+        document.getElementById('slip').innerHTML = '<div class="slip-empty">明細が見つかりません。アプリに戻って、もう一度開いてください。</div>';
+        document.getElementById('print').hidden = true;
+      } else {
+        document.getElementById('slip-css').textContent = data.css;
+        document.getElementById('slip').innerHTML = data.html;
+        document.title = '給与明細 ' + data.month.replace('-', '年') + '月分';
+      }
+      document.getElementById('back').onclick = function () { location.href = './'; };
+      document.getElementById('print').onclick = function () { window.print(); };
+    })();
+  </script>
+</body>
+</html>

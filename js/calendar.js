@@ -42,26 +42,29 @@ function dayCellHtml(date, d, shifts, opts) {
   const today = date === todayText() ? ' today' : '';
   const selected = date === opts.selected ? ' selected' : '';
   const inner = opts.namesOnly ? namesHtml(date, shifts, opts) : opts.countOnly ? countBadgesHtml(date, shifts, opts) : chipsHtml(date, shifts, opts);
-  return '<div class="cal-day w' + weekday + today + selected + '" data-date="' + date + '"><span class="num">' + d + '</span>' + inner + '</div>';
+  const extra = opts.dayExtra ? opts.dayExtra(date) : null;   // { cls, html }：必要人数の色など
+  return '<div class="cal-day w' + weekday + today + selected + (extra ? ' ' + extra.cls : '') + '" data-date="' + date + '"><span class="num">' + d +
+    (extra ? extra.html : '') + '</span>' + inner + '</div>';
 }
 
 // その日のシフトを1件ずつ表示する（メンバー画面用）
 function chipsHtml(date, shifts, opts) {
   return shifts.map(function (s, i) {
     if (s.date !== date) return '';
-    return '<div class="chip" data-i="' + i + '" style="background:' + opts.color(s) + '">' + escapeHtml(opts.label(s)) + '</div>';
+    const tent = s.status === '未確定';   // 未確定（希望など）は、しま模様と「未」の印
+    return '<div class="chip' + (tent ? ' tentative' : '') + '" data-i="' + i + '" style="background:' + opts.color(s) + '">' + (tent ? '<b class="tent-mark">未</b>' : '') + escapeHtml(opts.label(s)) + '</div>';
   }).join('');
 }
 
 // その日に入っている人の名前を並べる（多いときは「他N人」にまとめる）
 const MAX_NAMES_IN_CELL = 3;
 function namesHtml(date, shifts, opts) {
-  const names = shifts.filter(function (s) { return s.date === date; }).map(function (s) { return s.member; });
-  if (!names.length) return '';
-  const shown = names.length > MAX_NAMES_IN_CELL + 1 ? names.slice(0, MAX_NAMES_IN_CELL) : names;
-  const rest = names.length - shown.length;
+  const list = shifts.filter(function (s) { return s.date === date; });
+  if (!list.length) return '';
+  const shown = list.length > MAX_NAMES_IN_CELL + 1 ? list.slice(0, MAX_NAMES_IN_CELL) : list;
+  const rest = list.length - shown.length;
   return '<div class="names" style="border-color:' + (opts.color ? opts.color() : '#1f4e79') + '">' +
-    shown.map(function (n) { return '<span>' + escapeHtml(n) + '</span>'; }).join('') +
+    shown.map(function (s) { return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + '>' + escapeHtml(s.member) + '</span>'; }).join('') +
     (rest ? '<span class="more">他' + rest + '人</span>' : '') + '</div>';
 }
 

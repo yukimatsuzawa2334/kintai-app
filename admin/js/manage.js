@@ -13,13 +13,13 @@ function showSection(sec) {
     b.classList.toggle('on', b.dataset.sec === sec);
   });
   Array.prototype.forEach.call(document.querySelectorAll('#content > [data-sec]'), function (el) {
-    if (el.id === 'forgotten') el.hidden = sec !== 'records' || !el.innerHTML || el.dataset.empty === '1';
+    if (el.id === 'forgotten' || el.id === 'reports-card') el.hidden = sec !== 'records' || !el.innerHTML || el.dataset.empty === '1';
     else if (el.id === 'admin-card') el.hidden = sec !== 'manage' || !(masterData && masterData.admins);
     else el.hidden = el.dataset.sec !== sec;
   });
   $('filter-card').hidden = sec === 'manage';
   if (sec === 'manage') loadMaster();
-  if (sec === 'payroll') loadLaborCost();
+  if (sec === 'payroll') { loadLaborCost(); if (adminInfo) loadPayroll(); }   // マスタで手当などを変えたあとでも最新で出す
   if (sec === 'shifts' && adminInfo) loadShifts();   // 拠点の設定（シフト表の時間など）を変えたあとでも最新で出す
 }
 
@@ -42,6 +42,9 @@ function renderMaster(data) {
   renderStaffTable(data);
   renderTemplateTable();
   renderDeductionItems(data);
+  renderAllowanceItems(data);
+  renderNeeds(data);
+  renderHopeDeadlines(data);
   loadLaborGoals();
   renderDevices(data);
   renderAdminTable(data);
@@ -289,6 +292,12 @@ function openStaffDialog(s) {
     return '<label class="check"><input type="checkbox" value="' + escapeHtml(d.name) + '"' + (on ? ' checked' : '') + '> ' + escapeHtml(d.name) +
       '（' + d.kind + ' ' + yen(d.amount) + '）</label>';
   }).join('') || '<span class="note">天引きの項目はまだありません（マスタ管理の「天引きの項目」で作れます）</span>';
+  $('st-allowances').innerHTML = (masterData.allowanceItems || []).filter(function (a) { return a.kind === '毎月'; }).map(function (a) {
+    const cur = s ? (s.allowances || []).find(function (x) { return x.item === a.name; }) : null;
+    return '<div class="alw-line"><label class="check"><input type="checkbox" class="alw-on" value="' + escapeHtml(a.name) + '"' + (cur ? ' checked' : '') + '> ' + escapeHtml(a.name) + '</label>' +
+      '<input type="number" min="0" inputmode="numeric" class="alw-amt" placeholder="' + a.amount + '" value="' + (cur && cur.amount !== null ? cur.amount : '') + '"> 円</div>';
+  }).join('') || '<span class="note">毎月の特別手当の項目はまだありません（マスタ管理の「特別手当の項目」で作れます）</span>';
+  Array.prototype.forEach.call($('st-allowances').querySelectorAll('input'), function (c) { c.disabled = locked; });
   ['st-paymethod', 'st-payday'].forEach(function (id) { $(id).disabled = locked; });
   Array.prototype.forEach.call($('st-deductions').querySelectorAll('input'), function (c) { c.disabled = locked; });
   pinReset = false;
@@ -429,9 +438,11 @@ function collectStaff() {
     });
   });
   const deductions = Array.prototype.map.call($('st-deductions').querySelectorAll('input:checked'), function (c) { return c.value; });
+  const allowances = Array.prototype.filter.call($('st-allowances').querySelectorAll('.alw-line'), function (l) { return l.querySelector('.alw-on').checked; })
+    .map(function (l) { return { item: l.querySelector('.alw-on').value, amount: l.querySelector('.alw-amt').value }; });
   return { isNew: !editingStaff, name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
     phone: $('st-phone').value.trim(), address: $('st-address').value.trim(),
-    payMethod: $('st-paymethod').value, payDay: $('st-payday').value, deductions: deductions, assignments: assignments };
+    payMethod: $('st-paymethod').value, payDay: $('st-payday').value, deductions: deductions, allowances: allowances, assignments: assignments };
 }
 
 // スタッフを保存する
@@ -682,3 +693,130 @@ $('lg-save').onclick = function () {
     toast(data.location + ' の ' + data.year + '年の前年実績・目標を保存しました');
   }).catch(showError);
 };
+
+// ---------- 特別手当の項目（通勤費・ボーナスなど） ----------
+
+function renderAllowanceItems(data) {
+  const list = data.allowanceItems || [];
+  $('alw-body').innerHTML = list.map(function (d, i) {
+    return '<tr><td>' + escapeHtml(d.name) + '</td><td><select class="mini-sel alw-kind-in">' + optionsHtml(['毎月', 'その月だけ'], d.kind) +
+      '</select></td><td><input class="ded-row-in alw-row-in" type="number" min="0" value="' + d.amount + '"></td>' +
+      '<td><button class="mini btn-edit alw-save" data-i="' + i + '">保存</button><button class="mini btn-del alw-del" data-i="' + i + '">削除</button></td></tr>';
+  }).join('') || '<tr><td colspan="4">特別手当の項目はまだありません</td></tr>';
+  Array.prototype.forEach.call($('alw-body').querySelectorAll('.alw-save'), function (b) {
+    b.onclick = function () {
+      const tr = b.closest('tr');
+      saveAllowanceItem({ name: list[b.dataset.i].name, kind: tr.querySelector('.alw-kind-in').value, amount: tr.querySelector('.alw-row-in').value });
+    };
+  });
+  Array.prototype.forEach.call($('alw-body').querySelectorAll('.alw-del'), function (b) {
+    b.onclick = function () {
+      const d = list[b.dataset.i];
+      if (!confirm(d.name + ' を削除しますか？\nスタッフの設定と、月ごとに入れた金額からも外れます。')) return;
+      call('adminDeleteAllowanceItem', admin.name, admin.pin, d.name).then(function (res) { toast(d.name + ' を削除しました'); renderMaster(res); }).catch(showError);
+    };
+  });
+}
+function saveAllowanceItem(data) {
+  if (!data.name) return toast('項目の名前を入れてください', true);
+  call('adminSaveAllowanceItem', admin.name, admin.pin, data).then(function (res) {
+    toast(data.name + ' を保存しました');
+    if (data.isNew) { $('alw-name').value = ''; $('alw-amount').value = ''; }
+    renderMaster(res);
+  }).catch(showError);
+}
+$('alw-add-btn').onclick = function () {
+  saveAllowanceItem({ isNew: true, name: $('alw-name').value.trim(), kind: $('alw-kind').value, amount: $('alw-amount').value });
+};
+
+// ---------- シフトの必要人数（拠点・時間帯ごと） ----------
+
+function fillLocSelect(id) {
+  const cur = $(id).value;
+  $(id).innerHTML = optionsHtml(adminInfo.locations, cur && adminInfo.locations.indexOf(cur) >= 0 ? cur : adminInfo.locations[0]);
+}
+function renderNeeds(data) {
+  fillLocSelect('need-loc');
+  needRows((data.staffNeeds || {})[$('need-loc').value] || []);
+}
+function needRows(rows) {
+  $('need-body').innerHTML = rows.map(function (r) {
+    return '<tr><td><input type="time" class="nd-start" value="' + r.start + '"></td><td><input type="time" class="nd-end" value="' + r.end + '"></td>' +
+      '<td><input type="number" min="0" class="nd-count" value="' + r.count + '"> 人</td><td><button class="mini btn-del nd-del">消す</button></td></tr>';
+  }).join('') || '<tr class="nd-empty"><td colspan="4">まだ決めていません（「＋ 時間帯を追加」）</td></tr>';
+  Array.prototype.forEach.call($('need-body').querySelectorAll('.nd-del'), function (b) {
+    b.onclick = function () { b.closest('tr').remove(); };
+  });
+}
+function readNeedRows() {
+  return Array.prototype.map.call($('need-body').querySelectorAll('tr:not(.nd-empty)'), function (tr) {
+    return { start: tr.querySelector('.nd-start').value, end: tr.querySelector('.nd-end').value, count: tr.querySelector('.nd-count').value };
+  });
+}
+$('need-loc').onchange = function () { needRows((masterData.staffNeeds || {})[$('need-loc').value] || []); };
+$('need-add').onclick = function () {
+  const rows = readNeedRows();
+  const last = rows[rows.length - 1];
+  rows.push({ start: last ? last.end : '09:00', end: last ? last.start : '18:00', count: 1 });
+  needRows(rows);
+};
+$('need-save').onclick = function () {
+  const loc = $('need-loc').value;
+  call('adminSaveStaffNeeds', admin.name, admin.pin, { location: loc, rows: readNeedRows() }).then(function (res) {
+    toast(loc + ' の必要人数を保存しました');
+    return refreshAdminInfo(res);
+  }).catch(showError);
+};
+
+// ---------- シフト希望の締め（拠点ごと。月に何回でも） ----------
+
+function renderHopeDeadlines(data) {
+  fillLocSelect('hd-loc');
+  hdRows((data.hopeDeadlines || {})[$('hd-loc').value] || []);
+}
+function hdRows(rows) {
+  $('hd-body').innerHTML = rows.map(function (r) {
+    return '<tr><td><input type="number" min="1" max="31" class="hd-from" value="' + r.fromDay + '"> 日 〜 <input type="number" min="1" max="31" class="hd-to" value="' + r.toDay + '"> 日の希望</td>' +
+      '<td><select class="hd-month">' + optionsHtml(['前月', '当月'], r.closeMonth) + '</select> <input type="number" min="1" max="31" class="hd-day" value="' + r.closeDay + '"> 日に締め</td>' +
+      '<td><button class="mini btn-del hd-del">消す</button></td></tr>';
+  }).join('') || '<tr class="hd-empty"><td colspan="3">締めは決めていません（前の日まで希望を出せます）</td></tr>';
+  Array.prototype.forEach.call($('hd-body').querySelectorAll('.hd-del'), function (b) {
+    b.onclick = function () { b.closest('tr').remove(); };
+  });
+}
+function readHdRows() {
+  return Array.prototype.map.call($('hd-body').querySelectorAll('tr:not(.hd-empty)'), function (tr) {
+    return { fromDay: tr.querySelector('.hd-from').value, toDay: tr.querySelector('.hd-to').value, closeMonth: tr.querySelector('.hd-month').value, closeDay: tr.querySelector('.hd-day').value };
+  });
+}
+$('hd-loc').onchange = function () { hdRows((masterData.hopeDeadlines || {})[$('hd-loc').value] || []); };
+$('hd-add').onclick = function () {
+  const rows = readHdRows();
+  const last = rows[rows.length - 1];
+  const from = last ? Number(last.toDay) + 1 : 1;
+  rows.push({ fromDay: Math.min(from, 31), toDay: 31, closeMonth: '前月', closeDay: 20 });
+  hdRows(rows);
+};
+// よく使う形（あとから日を直せます）
+const HD_PRESETS = {
+  1: [{ fromDay: 1, toDay: 31, closeMonth: '前月', closeDay: 20 }],
+  2: [{ fromDay: 1, toDay: 15, closeMonth: '前月', closeDay: 25 }, { fromDay: 16, toDay: 31, closeMonth: '当月', closeDay: 10 }],
+  4: [{ fromDay: 1, toDay: 7, closeMonth: '前月', closeDay: 25 }, { fromDay: 8, toDay: 14, closeMonth: '当月', closeDay: 1 },
+    { fromDay: 15, toDay: 21, closeMonth: '当月', closeDay: 8 }, { fromDay: 22, toDay: 31, closeMonth: '当月', closeDay: 15 }],
+};
+Array.prototype.forEach.call(document.querySelectorAll('.hd-preset'), function (b) {
+  b.onclick = function () { hdRows(HD_PRESETS[b.dataset.p]); toast('形を入れました。日を確かめて「保存する」を押してください'); };
+});
+$('hd-save').onclick = function () {
+  const loc = $('hd-loc').value;
+  call('adminSaveHopeDeadlines', admin.name, admin.pin, { location: loc, rows: readHdRows() }).then(function (res) {
+    toast(loc + ' のシフト希望の締めを保存しました');
+    renderMaster(res);
+  }).catch(showError);
+};
+
+// 給料の表だけを読み直す
+function loadPayroll() {
+  const filter = { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value };
+  call('adminPayroll', admin.name, admin.pin, filter).then(renderPayroll).catch(showError);
+}
