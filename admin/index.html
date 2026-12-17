@@ -73,18 +73,22 @@
         <div class="card" data-sec="shifts" hidden>
           <h2>シフト（上の月で表示）</h2>
           <div id="a-shift-tabs" class="tabs shift-tabs"></div>
-          <p class="note">日付を押すと時間帯の表が出ます。右クリック（スマホは長押し）で追加・編集。表の棒はドラッグで時間を動かせます（両端をつかむと開始・終了だけ変更）。</p>
+          <p class="note">カレンダーの下に、選んだ日（最初は今日）の時間帯の表が出ます。日付を押すと切りかわります。右クリック（スマホは長押し）で追加・編集。表の棒はドラッグで時間を動かせます（両端をつかむと開始・終了だけ変更）。</p>
           <div id="a-calendar"></div>
           <div id="a-day" class="day-detail" hidden></div>
         </div>
 
         <div class="card" data-sec="payroll" hidden>
           <h2>給料の計算（上の月・拠点・メンバーで絞りこみ）</h2>
-          <button id="payslip-all-btn" class="primary">給与明細PDF（表示中の全員分）</button>
-          <p class="note">1人分だけほしいときは、名前の横の「明細」を押してください。</p>
+          <div class="pay-tools">
+            <input id="pay-search" type="search" placeholder="🔍 名前で探す">
+            <button id="payslip-picked-btn" class="primary" disabled>チェックした人の明細PDF</button>
+            <button id="payslip-all-btn" class="tab">表示中の全員分の明細PDF</button>
+          </div>
+          <p class="note">1人分は名前の横の「明細」。何人かまとめてほしいときは、名前の左にチェックを入れて「チェックした人の明細PDF」を押します（見出しのチェックで、表示中の全員を選べます）。</p>
           <div class="scroll">
             <table class="table small pay">
-              <thead><tr><th>名前</th><th>拠点</th><th>給与</th><th>日数</th><th>勤務</th><th>残業</th><th>深夜</th>
+              <thead><tr><th><label class="pick-all"><input type="checkbox" id="pick-all"> 名前</label></th><th>拠点</th><th>給与</th><th>日数</th><th>勤務</th><th>残業</th><th>深夜</th>
                 <th>基本給</th><th>残業代</th><th>深夜手当</th><th>合計</th></tr></thead>
               <tbody id="pay-body"></tbody>
             </table>
@@ -100,7 +104,22 @@
               <tbody id="net-body"></tbody>
             </table>
           </div>
-          <p class="note">寮費などの「月額」は毎月満額、賄いなどの「1回あたり」はその月の回数を「天引きを入力」で入れます（月額も、その月だけ金額を直せます）。所得税・社会保険料は含みません。</p>
+          <p class="note" id="net-note-anchor">寮費などの「月額」は毎月満額、賄いなどの「1回あたり」はその月の回数を「天引きを入力」で入れます（月額も、その月だけ金額を直せます）。所得税・社会保険料は含みません。</p>
+        </div>
+
+        <div class="card" data-sec="payroll" hidden>
+          <h2>拠点ごとの人件費（月別）</h2>
+          <div class="pay-tools">
+            <label>年<select id="lc-year"></select></label>
+            <label>拠点<select id="lc-loc"></select></label>
+          </div>
+          <div class="scroll">
+            <table class="table small pay lc">
+              <thead><tr><th>月</th><th>人件費</th><th>前年実績</th><th>昨対比</th><th>目標</th><th>目標比</th></tr></thead>
+              <tbody id="lc-body"></tbody>
+            </table>
+          </div>
+          <p class="note">人件費は、その拠点の支給額の合計です（天引き前。税金・社会保険の会社負担は入りません）。前年実績と目標は、マスタ管理の「人件費の前年実績・目標」で入れます（入れなければ「—」）。昨対比・目標比が100%を超えると赤で出ます。今月は月の途中までの金額です。</p>
         </div>
 
         <!-- マスタ管理：会社の情報 -->
@@ -177,6 +196,20 @@
             <button id="ded-add-btn" class="primary">＋ 追加</button>
           </div>
           <p class="note" id="ded-note">だれから引くかは、スタッフの「編集」で選びます。金額を変えたら「保存」を押してください。</p>
+        </div>
+
+        <div class="card" data-sec="manage" hidden>
+          <h2>人件費の前年実績・目標（任意）</h2>
+          <div class="pay-tools">
+            <label>年<select id="lg-year"></select></label>
+            <label>拠点<select id="lg-loc"></select></label>
+          </div>
+          <table class="table small lg">
+            <thead><tr><th>月</th><th>前年実績（円）</th><th>目標（円）</th></tr></thead>
+            <tbody id="lg-body"></tbody>
+          </table>
+          <button id="lg-save" class="primary">保存する</button>
+          <p class="note">給料の画面の「拠点ごとの人件費」で、昨対比・目標比に使います。わからない月は空欄のままでかまいません。</p>
         </div>
 
         <div class="card" data-sec="manage" hidden>

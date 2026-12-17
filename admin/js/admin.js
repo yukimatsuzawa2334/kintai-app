@@ -148,7 +148,7 @@ function renderShiftTabs() {
 // 月のカレンダーに、その日に入っている人の名前を出す
 function renderAdminShifts(shifts) {
   adminShiftList = shifts;
-  if (selectedDay && selectedDay.slice(0, 7) !== $('f-month').value) selectedDay = null;
+  if (!selectedDay || selectedDay.slice(0, 7) !== $('f-month').value) selectedDay = defaultShiftDay($('f-month').value);
   renderCalendar($('a-calendar'), $('f-month').value, shifts, {
     namesOnly: true,
     selected: selectedDay,
@@ -157,6 +157,13 @@ function renderAdminShifts(shifts) {
   });
   bindCalendarMenu();
   renderDayTimeline();
+}
+
+// カレンダーで最初に選んでおく日（今月なら今日、ほかの月は1日）
+function defaultShiftDay(month) {
+  const t = new Date();
+  const today = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+  return today.slice(0, 7) === month ? today : month + '-01';
 }
 
 // 時刻 "09:30" を分にする
@@ -291,7 +298,11 @@ function renderPayroll(res) {
   Array.prototype.forEach.call($('pay-body').querySelectorAll('.slip'), function (b) {
     b.onclick = function () { makePayslip(b.dataset.member); };
   });
+  Array.prototype.forEach.call($('pay-body').querySelectorAll('.pick'), function (c) { c.onchange = updatePicked; });
+  $('pick-all').checked = false;
   renderNetTable(res);
+  filterPayRows();
+  updatePicked();
 }
 
 // 天引きと差引支給額・支払い方法の表（人ごと）
@@ -304,7 +315,7 @@ function renderNetTable(res) {
       return '<span>' + escapeHtml(d.item) + '：' + (d.kind === '1回あたり' ? yen(d.unit) + '×' + d.count + '回 = ' : d.changed ? '今月 ' : '') + yen(d.amount) + '</span>';
     }).join('') + '</div><b>' + yen(p.deductionTotal) + '</b>' : '—';
     const btn = p.deductions.length && p.canEditDeductions ? '<button class="mini btn-edit dm-open" data-i="' + i + '">天引きを入力</button>' : '';
-    return '<tr><td>' + escapeHtml(p.member) + '</td><td>' + yen(p.gross) + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
+    return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + '</td><td>' + yen(p.gross) + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
       yen(p.net) + '</b></td><td>' + escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + btn + '</td></tr>';
   }).join('') + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="3"></td></tr>'
     : '<tr><td colspan="7">この条件の勤務はありません</td></tr>';
@@ -351,7 +362,8 @@ function payRowHtml(r) {
   }).join('') : r.payType === '月給' ? '月給 ' + yen(r.amount) + '<span class="off">時間単価 ' + yen(r.rate) + '</span>' : r.payType + ' ' + yen(r.amount);
   const off = function (on) { return on ? '' : '<span class="off">割増なし</span>'; };
   const slip = r.firstOfMember ? '<button class="mini slip" data-member="' + escapeHtml(r.member) + '">明細</button>' : '';
-  return '<tr><td>' + escapeHtml(r.member) + slip + '</td><td>' + escapeHtml(r.location) + '</td><td>' + pay + '</td><td>' +
+  const pick = r.firstOfMember ? '<input type="checkbox" class="pick" value="' + escapeHtml(r.member) + '">' : '';
+  return '<tr data-member="' + escapeHtml(r.member) + '"><td>' + pick + escapeHtml(r.member) + slip + '</td><td>' + escapeHtml(r.location) + '</td><td>' + pay + '</td><td>' +
     r.days + '日</td><td>' + r.work + '</td><td>' + r.overtimeTime + off(r.overtimeOn) + '</td><td>' + r.nightTime + off(r.nightOn) +
     '</td><td>' + yen(r.base) + '</td><td>' + yen(r.overtimePay) + '</td><td>' + yen(r.nightPay) + '</td><td><b>' + yen(r.total) + '</b></td></tr>';
 }
@@ -359,7 +371,7 @@ function payRowHtml(r) {
 // 掛け持ちの人の小計の行
 function subtotalHtml(member, rows) {
   const sum = rows.filter(function (r) { return r.member === member; }).reduce(function (s, r) { return s + r.total; }, 0);
-  return '<tr class="sub"><td colspan="10">' + escapeHtml(member) + ' さん 小計</td><td>' + yen(sum) + '</td></tr>';
+  return '<tr class="sub" data-member="' + escapeHtml(member) + '"><td colspan="10">' + escapeHtml(member) + ' さん 小計</td><td>' + yen(sum) + '</td></tr>';
 }
 
 // 打刻の一覧を表に出す
@@ -482,3 +494,91 @@ $('s-close').onclick = function () { $('shift-dialog').hidden = true; };
     openAdminLogin();
   });
 })();
+
+// ---------- 給料：名前で探す・チェックした人の明細 ----------
+
+// 検索に合わない人の行を隠す（給料の表と、天引きの表の両方）
+function filterPayRows() {
+  const q = $('pay-search').value.trim().replace(/[\s　]/g, '').toLowerCase();
+  ['pay-body', 'net-body'].forEach(function (id) {
+    Array.prototype.forEach.call($(id).querySelectorAll('tr[data-member]'), function (tr) {
+      tr.hidden = !!q && tr.dataset.member.replace(/[\s　]/g, '').toLowerCase().indexOf(q) < 0;
+    });
+  });
+}
+function pickedMembers() {
+  return Array.prototype.filter.call($('pay-body').querySelectorAll('.pick'), function (c) { return c.checked; })
+    .map(function (c) { return c.value; });
+}
+function updatePicked() {
+  const n = pickedMembers().length;
+  $('payslip-picked-btn').disabled = !n;
+  $('payslip-picked-btn').textContent = 'チェックした人の明細PDF' + (n ? '（' + n + '人）' : '');
+}
+$('pay-search').oninput = filterPayRows;
+$('pick-all').onchange = function () {
+  const on = this.checked;
+  Array.prototype.forEach.call($('pay-body').querySelectorAll('.pick'), function (c) {
+    if (!c.closest('tr').hidden) c.checked = on;   // 検索で隠れている人は選ばない
+  });
+  updatePicked();
+};
+$('payslip-picked-btn').onclick = function () { makePayslip('', pickedMembers()); };
+
+// ---------- 給料：拠点ごとの人件費（月別） ----------
+
+let laborData = null;
+function yearOptions(sel, selected) {
+  const y = new Date().getFullYear();
+  const list = [];
+  for (let i = y - 3; i <= y + 1; i++) list.push(String(i));
+  sel.innerHTML = list.map(function (v) { return '<option' + (v === String(selected) ? ' selected' : '') + '>' + v + '</option>'; }).join('');
+}
+function loadLaborCost() {
+  if (!$('lc-year').options.length) yearOptions($('lc-year'), $('f-month').value.slice(0, 4));
+  const keep = $('lc-loc').value;
+  $('lc-loc').innerHTML = '<option value="">担当拠点の合計</option>' + adminInfo.locations.map(function (l) {
+    return '<option' + (l === keep ? ' selected' : '') + '>' + escapeHtml(l) + '</option>';
+  }).join('');
+  $('lc-body').innerHTML = '<tr><td colspan="6">計算しています…</td></tr>';
+  call('adminLaborCost', admin.name, admin.pin, $('lc-year').value).then(function (res) {
+    laborData = res;
+    renderLaborCost();
+  }).catch(showError);
+}
+function renderLaborCost() {
+  if (!laborData) return;
+  const loc = $('lc-loc').value;
+  const list = laborData.locations.filter(function (l) { return !loc || l.location === loc; });
+  const add = function (a, b) { return a === null ? b : b === null ? a : a + b; };
+  const rows = [];
+  for (let i = 0; i < 12; i++) {
+    let cost = null, last = null, target = null;
+    list.forEach(function (l) { const m = l.months[i]; cost = add(cost, m.cost); last = add(last, m.lastYear); target = add(target, m.target); });
+    rows.push({ label: (i + 1) + '月', cost: cost, last: last, target: target });
+  }
+  const sum = rows.reduce(function (s, r) { return { cost: add(s.cost, r.cost), last: add(s.last, r.last), target: add(s.target, r.target) }; }, { cost: null, last: null, target: null });
+  const money = function (v) { return v === null ? '—' : yen(v); };
+  const ratio = function (a, b) {
+    if (a === null || !b) return '<td>—</td>';
+    const p = Math.round(a / b * 1000) / 10;
+    return '<td class="' + (p > 100 ? 'over' : '') + '">' + p + '%</td>';
+  };
+  const line = function (r, cls) {
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + r.label + '</td><td>' + money(r.cost) + '</td><td>' + money(r.last) + '</td>' +
+      ratio(r.costVsLast === undefined ? r.cost : r.costVsLast, r.lastBase === undefined ? r.last : r.lastBase) + '<td>' + money(r.target) + '</td>' +
+      ratio(r.costVsTarget === undefined ? r.cost : r.costVsTarget, r.targetBase === undefined ? r.target : r.targetBase) + '</tr>';
+  };
+  // 年間の比率は、人件費と前年実績（目標）の両方がある月だけで比べる
+  const both = function (key) {
+    return rows.filter(function (r) { return r.cost !== null && r[key] !== null; })
+      .reduce(function (s, r) { return { cost: s.cost + r.cost, base: s.base + r[key] }; }, { cost: 0, base: 0 });
+  };
+  const bl = both('last'), bt = both('target');
+  $('lc-body').innerHTML = rows.map(function (r) { return line(r); }).join('') + line({
+    label: '年間', cost: sum.cost, last: sum.last, target: sum.target,
+    costVsLast: bl.base ? bl.cost : null, costVsTarget: bt.base ? bt.cost : null, lastBase: bl.base, targetBase: bt.base,
+  }, 'sum') + '<tr><td colspan="6" class="note">年間の昨対比・目標比は、前年実績（目標）を入れた月だけで比べています。</td></tr>';
+}
+$('lc-year').onchange = loadLaborCost;
+$('lc-loc').onchange = renderLaborCost;

@@ -19,6 +19,7 @@ function showSection(sec) {
   });
   $('filter-card').hidden = sec === 'manage';
   if (sec === 'manage') loadMaster();
+  if (sec === 'payroll') loadLaborCost();
 }
 
 Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
@@ -40,6 +41,7 @@ function renderMaster(data) {
   renderStaffTable(data);
   renderTemplateTable();
   renderDeductionItems(data);
+  loadLaborGoals();
   renderDevices(data);
   renderAdminTable(data);
 }
@@ -624,3 +626,41 @@ function fitStaffScroll() {
   box.style.maxHeight = (h + 2) + 'px';
 }
 window.addEventListener('resize', function () { if (masterData) fitStaffScroll(); });
+
+// ---------- 人件費の前年実績・目標 ----------
+
+function loadLaborGoals() {
+  if (!$('lg-year').options.length) yearOptions($('lg-year'), new Date().getFullYear());
+  const keep = $('lg-loc').value;
+  $('lg-loc').innerHTML = adminInfo.locations.map(function (l) {
+    return '<option' + (l === keep ? ' selected' : '') + '>' + escapeHtml(l) + '</option>';
+  }).join('');
+  call('adminLaborGoals', admin.name, admin.pin, $('lg-year').value).then(renderLaborGoals).catch(showError);
+}
+function renderLaborGoals(goals) {
+  const y = $('lg-year').value, loc = $('lg-loc').value;
+  const v = function (x) { return x === null || x === undefined ? '' : x; };
+  let rows = '';
+  for (let m = 1; m <= 12; m++) {
+    const month = y + '-' + ('0' + m).slice(-2);
+    const g = goals.find(function (x) { return x.month === month && x.location === loc; }) || {};
+    rows += '<tr data-month="' + month + '"><td>' + m + '月</td><td><input type="number" min="0" inputmode="numeric" class="lg-last" value="' + v(g.lastYear) +
+      '"></td><td><input type="number" min="0" inputmode="numeric" class="lg-target" value="' + v(g.target) + '"></td></tr>';
+  }
+  $('lg-body').innerHTML = rows;
+  window._laborGoals = goals;
+}
+$('lg-year').onchange = loadLaborGoals;
+$('lg-loc').onchange = function () { renderLaborGoals(window._laborGoals || []); };
+$('lg-save').onclick = function () {
+  const values = Array.prototype.map.call($('lg-body').querySelectorAll('tr'), function (tr) {
+    return { month: tr.dataset.month, lastYear: tr.querySelector('.lg-last').value, target: tr.querySelector('.lg-target').value };
+  });
+  const data = { location: $('lg-loc').value, year: $('lg-year').value, values: values };
+  call('adminSaveLaborGoals', admin.name, admin.pin, data).then(function (goals) {
+    renderLaborGoals(goals);
+    laborData = null;
+    $('lc-year').innerHTML = '';   // 給料の画面を次に開いたとき、読み直す
+    toast(data.location + ' の ' + data.year + '年の前年実績・目標を保存しました');
+  }).catch(showError);
+};

@@ -6,11 +6,13 @@ let pdfUrl = null;
 
 let slipFilter = null;
 
-// 給与明細を作る画面を開く（member が空なら、表示中の全員分）。備考を入れてから作る
-function makePayslip(member) {
-  slipFilter = { month: $('f-month').value, location: $('f-location').value, member: member || $('f-member').value };
+// 給与明細を作る画面を開く（member が空なら、表示中の全員分。members があれば、チェックした人だけ）。備考を入れてから作る
+function makePayslip(member, members) {
+  slipFilter = { month: $('f-month').value, location: $('f-location').value, member: member || $('f-member').value, members: members || [] };
   const m = slipFilter.month;
-  $('slip-target').textContent = m.slice(0, 4) + '年' + Number(m.slice(5)) + '月　' + (slipFilter.member ? slipFilter.member + ' さん' : '表示中の全員') +
+  const who = slipFilter.members.length ? slipFilter.members.join('・') + ' さん（' + slipFilter.members.length + '人）'
+    : slipFilter.member ? slipFilter.member + ' さん' : '表示中の全員';
+  $('slip-target').textContent = m.slice(0, 4) + '年' + Number(m.slice(5)) + '月　' + who +
     (slipFilter.location ? '（' + slipFilter.location + '）' : '');
   $('slip-note').value = (adminInfo.settings && adminInfo.settings.payslipNote) || '';
   $('slip-dialog').hidden = false;
