@@ -486,6 +486,8 @@ $('my-pin-btn').onclick = function () {
   if (pin !== $('my-pin-new2').value) return toast('新しい番号が2回でちがいます。もう一度入れてください', true);
   call('adminChangeOwnPin', admin.name, admin.pin, now, pin).then(function () {
     admin.pin = pin;
+    const saved = savedAdminLogin();
+    if (saved) saveAdminLogin(admin.name, pin, saved.until);   // 保持中なら、新しい番号で覚え直す（期限はそのまま）
     ['my-pin-now', 'my-pin-new', 'my-pin-new2'].forEach(function (id) { $(id).value = ''; });
     toast('暗証番号を変えました。次からは新しい番号でログインしてください');
   }).catch(showError);

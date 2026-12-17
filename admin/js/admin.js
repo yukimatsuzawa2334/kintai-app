@@ -16,6 +16,22 @@ function options(list, firstLabel) {
     list.map(function (v) { return '<option>' + escapeHtml(v) + '</option>'; }).join('');
 }
 
+// ---------- ログインの保持（このパソコンで24時間） ----------
+const ADMIN_KEEP_KEY = 'kintai-admin-login';
+const ADMIN_KEEP_MS = 24 * 60 * 60 * 1000;
+
+// 保存してあるログイン（期限切れなら消して null）
+function savedAdminLogin() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(ADMIN_KEEP_KEY) || 'null'); } catch (e) { saved = null; }
+  if (saved && saved.until > Date.now() && saved.name && saved.pin) return saved;
+  localStorage.removeItem(ADMIN_KEEP_KEY);
+  return null;
+}
+function saveAdminLogin(name, pin, until) {
+  localStorage.setItem(ADMIN_KEEP_KEY, JSON.stringify({ name: name, pin: pin, until: until || Date.now() + ADMIN_KEEP_MS }));
+}
+
 // 管理者ログイン画面を出す
 // 暗証番号がまだ決まっていない管理者の名前
 let adminNeedsPin = [];
@@ -54,6 +70,8 @@ function onAdminLogin() {
   call(first ? 'adminSetFirstPin' : 'adminLogin', name, pin).then(function (info) {
     admin = { name: name, pin: pin };
     adminInfo = info;
+    if ($('admin-keep').checked) saveAdminLogin(name, pin);
+    else localStorage.removeItem(ADMIN_KEEP_KEY);
     $('admin-pin').value = '';
     $('admin-pin2').value = '';
     if (first) toast('暗証番号を決めました。次からはこの番号でログインしてください');
@@ -426,6 +444,7 @@ function cancelRecord(r) {
 
 // 管理者のログアウト
 function adminLogout() {
+  localStorage.removeItem(ADMIN_KEEP_KEY);
   admin = null;
   adminInfo = null;
   masterData = null;   // 前の管理者の登録データを残さない
@@ -449,5 +468,16 @@ $('s-save').onclick = saveShift;
 $('s-delete').onclick = deleteShift;
 $('s-close').onclick = function () { $('shift-dialog').hidden = true; };
 
-// パソコン用の管理画面を開いたら、まずログイン画面
-openAdminLogin();
+// パソコン用の管理画面を開いたら、24時間以内にログインしていればそのまま入る。なければログイン画面
+(function startAdmin() {
+  const saved = savedAdminLogin();
+  if (!saved) return openAdminLogin();
+  call('adminLogin', saved.name, saved.pin).then(function (info) {
+    admin = { name: saved.name, pin: saved.pin };
+    adminInfo = info;
+    showAdmin();
+  }).catch(function () {   // 暗証番号がリセットされた・管理者から外れたなど
+    localStorage.removeItem(ADMIN_KEEP_KEY);
+    openAdminLogin();
+  });
+})();
