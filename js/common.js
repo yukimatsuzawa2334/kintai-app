@@ -2,8 +2,9 @@
 // スタッフ用アプリ・管理者画面で共通の部品
 // =============================================
 
-// サーバー（Google Apps Script）のURL。データはスプレッドシートに保存される
-const API_URL = 'https://script.google.com/macros/s/AKfycbxusshL4Lxsi2WrC4L2IxAYqruJ9ahSegFzI4jtgSrpvZ6LX7tQxu_30mY2vr4tI2oT/exec';
+// サーバー（Cloudflare）のURL。データは Cloudflare のデータベースに保存される
+// （スプレッドシートには毎朝4時にコピーされる。見る用・バックアップ）
+const API_URL = 'https://kintai-api.sumayado-reth.workers.dev/';
 
 // id から画面の部品を取り出す
 function $(id) { return document.getElementById(id); }

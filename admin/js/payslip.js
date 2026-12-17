@@ -36,6 +36,9 @@ $('slip-close').onclick = function () { $('slip-dialog').hidden = true; };
 
 // できた PDF を保存できるようにする（ボタンを押すと保存）
 function showPdf(res) {
+  if (res.html) return showPrintable(res);
+  $('pdf-link').onclick = null;
+  $('pdf-link').textContent = 'PDFを保存する';
   const bin = atob(res.data);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -44,6 +47,24 @@ function showPdf(res) {
   $('pdf-link').href = pdfUrl;
   $('pdf-link').download = res.fileName;
   $('pdf-name').textContent = res.fileName + '（' + res.count + '人分）';
+  $('pdf-dialog').hidden = false;
+}
+
+// 明細を新しいタブで開いて、印刷の画面を出す（印刷の画面で「PDFに保存」を選べばPDFになる）
+function showPrintable(res) {
+  $('pdf-link').removeAttribute('href');
+  $('pdf-link').textContent = '開いて印刷・PDF保存';
+  $('pdf-link').onclick = function (e) {
+    e.preventDefault();
+    const w = window.open('', '_blank');
+    if (!w) return toast('新しいタブを開けませんでした。ポップアップを許可してください', true);
+    const title = res.fileName.replace(/\.pdf$/, '');
+    w.document.open();
+    w.document.write(res.html.replace('<head>', '<head><title>' + escapeHtml(title) + '</title>')
+      .replace('</body>', '<script>window.onload=function(){window.print();}<\/script></body>'));
+    w.document.close();
+  };
+  $('pdf-name').textContent = res.fileName.replace(/\.pdf$/, '') + '（' + res.count + '人分）　印刷の画面で「PDFに保存」を選ぶとPDFになります。';
   $('pdf-dialog').hidden = false;
 }
 
