@@ -1,7 +1,7 @@
 // アプリの画面ファイルを端末にとっておく仕組み（サービスワーカー）
 // - 画面のファイルは「まずネットから最新を取り、だめなら保存してある分」を使う
 // - データ（打刻など）はとっておかない。必ずサーバーに送る
-const CACHE = 'kintai-v2';
+const CACHE = 'kintai-v3';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/common.js', 'js/calendar.js', 'js/staff.js', 'js/qrcode.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', function (e) {

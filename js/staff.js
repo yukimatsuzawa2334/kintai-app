@@ -385,6 +385,16 @@ function switchTab(tab) {
 // ---------- ④ 端末の設定 ----------
 
 let setupAdmin = null;
+let setupAdminList = [];   // [{ name, needsPin }]
+// 選んだ管理者が「はじめて」なら、暗証番号を決める欄にする
+function updateSetupPinMode() {
+  const a = setupAdminList.find(function (x) { return x.name === $('su-admin').value; });
+  const first = !!(a && a.needsPin);
+  $('su-first-note').hidden = !first;
+  $('su-pin2-wrap').hidden = !first;
+  $('su-pin-label').textContent = first ? '新しい暗証番号（4桁）' : '管理者の暗証番号';
+  $('su-login').textContent = first ? '番号を決めて進む' : '確認する';
+}
 
 function openSetup() {
   setupAdmin = null;
@@ -393,19 +403,29 @@ function openSetup() {
   $('setup-login').hidden = false;
   $('setup-form').hidden = true;
   $('su-pin').value = '';
+  $('su-pin2').value = '';
   $('su-admin').innerHTML = '<option value="">読みこみ中…</option>';
+  setupAdminList = [];
+  updateSetupPinMode();
   showScreen('setup-screen');
   call('getAdminNames').then(function (list) {
-    $('su-admin').innerHTML = '<option value="">選んでください</option>' + list.filter(function (a) { return !a.needsPin; }).map(function (a) {
-      return '<option>' + escapeHtml(a.name) + '</option>';
+    setupAdminList = list;
+    $('su-admin').innerHTML = '<option value="">選んでください</option>' + list.map(function (a) {
+      return '<option value="' + escapeHtml(a.name) + '">' + escapeHtml(a.name) + (a.needsPin ? '（はじめて）' : '') + '</option>';
     }).join('');
+    updateSetupPinMode();
   }).catch(showError);
 }
 
+$('su-admin').onchange = updateSetupPinMode;
 $('su-login').onclick = function () {
   const name = $('su-admin').value, pin = $('su-pin').value;
-  if (!name || pin.length !== 4) return toast('管理者名と4桁の暗証番号を入れてください', true);
-  call('adminLogin', name, pin).then(function (info) {
+  if (!name || !/^\d{4}$/.test(pin)) return toast('管理者名と4桁の暗証番号を入れてください', true);
+  const a = setupAdminList.find(function (x) { return x.name === name; });
+  const first = !!(a && a.needsPin);
+  if (first && $('su-pin2').value !== pin) return toast('2回の番号がちがいます。もう一度入れてください', true);
+  call(first ? 'adminSetFirstPin' : 'adminLogin', name, pin).then(function (info) {
+    if (first) { a.needsPin = false; toast('暗証番号を決めました。次からはこの番号を使います'); }
     setupAdmin = { name: name, pin: pin };
     const d = thisDevice();
     $('su-loc').innerHTML = info.locations.map(function (l) { return '<option>' + escapeHtml(l) + '</option>'; }).join('');

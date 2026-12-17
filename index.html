@@ -137,8 +137,11 @@
       <div class="panel" id="setup-login">
         <h3 class="sub">管理者の確認</h3>
         <label>管理者名<select id="su-admin"></select></label>
-        <label>管理者の暗証番号<input id="su-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        <p class="hint" id="su-first-note" hidden>はじめての管理者です。自分で決めた4桁の番号を入れてください。次からはこの番号を使います。</p>
+        <label><span id="su-pin-label">管理者の暗証番号</span><input id="su-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        <label id="su-pin2-wrap" hidden>確認のため、もう一度入れてください<input id="su-pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
         <button id="su-login" class="primary wide">確認する</button>
+        <p class="hint">名前が一覧にないときは、オーナーに管理者として登録してもらってください。</p>
       </div>
       <div class="panel" id="setup-form" hidden>
         <h3 class="sub">打刻用に登録</h3>
