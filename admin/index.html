@@ -37,7 +37,7 @@
         <button data-sec="records" class="on"><span>📋</span>打刻</button>
         <button data-sec="shifts"><span>📅</span>シフト</button>
         <button data-sec="payroll"><span>💴</span>給料</button>
-        <button data-sec="manage"><span>⚙️</span>マスタ管理</button>
+        <button data-sec="manage"><span>⚙️</span>マスタ管理<b id="nav-manage-alert" class="nav-alert" hidden>⚠️</b></button>
       </nav>
       <div class="side-foot">
         <div class="who">管理者</div>
@@ -137,14 +137,19 @@
         <!-- 登録：スタッフ -->
         <div class="card" data-sec="manage" hidden>
           <h2>スタッフ</h2>
-          <button id="staff-add-btn" class="primary">＋ スタッフを追加</button>
+          <div id="staff-alert" class="staff-alert" hidden></div>
+          <div class="staff-tools">
+            <button id="staff-add-btn" class="primary">＋ スタッフを追加</button>
+            <input id="staff-search" type="search" placeholder="🔍 名前・電話番号・住所で探す（休業・退職の人も出ます）">
+            <label class="check"><input id="staff-show-all" type="checkbox"> 休業・退職の人も表示</label>
+          </div>
           <div class="scroll">
             <table class="table">
               <thead><tr><th>名前</th><th>状態</th><th>働く拠点と給料</th><th></th></tr></thead>
               <tbody id="staff-body"></tbody>
             </table>
           </div>
-          <p class="note">退職にすると、ログイン画面に出なくなります（打刻の記録は残ります）。名前は打刻の記録とつながっているので、登録後は変えられません。</p>
+          <p class="note">ふだんは「在籍」の人だけ表示します。「休業」「退職」にするとログイン画面とこの一覧に出なくなります（打刻の記録は残ります）。来シーズンまた働く人は「休業」にしておき、戻ってきたら検索して「在籍」に戻します。名前は打刻の記録とつながっているので、登録後は変えられません。</p>
         </div>
 
         <!-- マスタ管理：打刻用の端末 -->
@@ -276,8 +281,16 @@
   <div id="staff-dialog" class="dialog" hidden>
     <div class="card">
       <h2 id="st-title">スタッフを追加</h2>
-      <label>名前（ログイン画面に出ます）<input id="st-name" type="text"></label>
-      <label>状態<select id="st-status"><option>在籍</option><option>退職</option></select></label>
+      <label>名前（フルネーム）<span class="req">必須</span>　ログイン画面に出ます<input id="st-name" type="text" placeholder="例：山田 太郎"></label>
+      <label>電話番号<span class="req">必須</span>　わからなければ、あとから入力<input id="st-phone" type="tel" placeholder="例：090-1234-5678"></label>
+      <label>住所<span class="req">必須</span>　わからなければ、あとから入力<input id="st-address" type="text" placeholder="例：〒000-0000 〇〇県〇〇市…"></label>
+      <label>状態<select id="st-status"><option>在籍</option><option>休業</option><option>退職</option></select></label>
+      <div id="st-return" class="return-box" hidden>
+        <div class="pc-cap">✅ 復帰の確認（本人に聞いて、すべてチェックしてください）</div>
+        <label class="check"><input type="checkbox" class="rt-check"> 電話番号が変わっていないか確認した（変わっていたら上で直す）</label>
+        <label class="check"><input type="checkbox" class="rt-check"> 住所が変わっていないか確認した（変わっていたら上で直す）</label>
+        <label class="check"><input type="checkbox" class="rt-check"> 働く拠点と給料・天引き・支払い方法を確認した</label>
+      </div>
       <label class="check"><input id="st-mobile" type="checkbox"> 自分のスマホからの打刻を許可する（ふだんは勤務地のタブレットだけ）</label>
       <div class="two">
         <label>支払い方法<select id="st-paymethod"></select></label>

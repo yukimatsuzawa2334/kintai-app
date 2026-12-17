@@ -31,7 +31,7 @@ button:disabled { opacity: .5; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .toast { z-index: 110; }
 .center { text-align: center; margin: 12px 0 0; }
-input[type=month], input[type=datetime-local], input[type=text], .filters select, .dialog select { display: block; width: 100%; margin-top: 6px; padding: 10px; font-size: 16px; border: 1px solid #ccd; border-radius: 8px; background: #fff; }
+input[type=month], input[type=datetime-local], input[type=text], input[type=tel], .filters select, .dialog select { display: block; width: 100%; margin-top: 6px; padding: 10px; font-size: 16px; border: 1px solid #ccd; border-radius: 8px; background: #fff; }
 .filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .filters label { margin-bottom: 10px; font-size: 13px; }
 .scroll { overflow-x: auto; margin-top: 12px; }
@@ -226,3 +226,17 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .net-minus { color: #c62828; }
 .ded-lines span { display: block; font-size: 12px; color: #4a5568; }
 .pay-default { color: #8a93a3; font-size: 11px; display: block; }
+
+/* スタッフ：検索・未入力の⚠️・復帰の確認 */
+.staff-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; }
+.staff-tools input[type=search] { flex: 1 1 260px; margin: 0; padding: 8px 10px; border: 1px solid #ccd; border-radius: 6px; font-size: 14px; }
+.staff-tools .check { margin: 0; }
+.staff-alert { border: 2px solid #e6a700; color: #7a5200; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-weight: bold; }
+.contact-line { display: block; font-size: 12px; color: #4a5568; }
+.contact-missing { display: block; font-size: 12px; color: #b45309; font-weight: bold; }
+.status-off { color: #8a93a3; }
+.st-badge { display: inline-block; font-size: 11px; border: 1px solid #ccd; border-radius: 10px; padding: 0 6px; margin-left: 6px; color: #666; }
+.req { font-size: 11px; color: #c62828; border: 1px solid #c62828; border-radius: 4px; padding: 0 4px; margin-left: 6px; }
+.return-box { border: 2px solid #2e7d32; border-radius: 8px; padding: 8px 12px; margin: 6px 0 10px; }
+.return-box .check { margin: 4px 0; }
+.nav-alert { margin-left: 6px; font-weight: normal; }

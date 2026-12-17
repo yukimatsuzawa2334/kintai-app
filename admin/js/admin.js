@@ -82,6 +82,7 @@ function onAdminLogin() {
 // 管理者画面を表示する
 function showAdmin() {
   showScreen('admin-screen');
+  updateNavAlert(adminInfo.missingContact);
   $('admin-label').textContent = adminInfo.name + '（' + adminInfo.locations.join('・') + '）';
   $('f-month').value = adminInfo.month;
   $('f-location').innerHTML = options(adminInfo.locations, 'すべての担当拠点');

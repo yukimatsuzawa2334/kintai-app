@@ -123,6 +123,7 @@ function refreshAdminInfo(data) {
   return call('adminLogin', admin.name, admin.pin).then(function (info) {
     const month = $('f-month').value;
     adminInfo = info;
+    updateNavAlert(info.missingContact);
     $('admin-label').textContent = info.name + '（' + info.locations.join('・') + '）';
     $('f-location').innerHTML = options(info.locations, 'すべての担当拠点');
     fillMemberFilter();
@@ -203,7 +204,24 @@ $('loc-add-btn').onclick = function () {
 
 // スタッフの表
 function renderStaffTable(data) {
-  $('staff-body').innerHTML = data.staff.map(function (s, i) {
+  const missing = function (s) { return s.status !== '退職' && (!s.phone || !s.address); };
+  const missList = data.staff.filter(missing);
+  $('staff-alert').hidden = !missList.length;
+  $('staff-alert').textContent = '⚠️ 電話番号か住所が未入力のスタッフが ' + missList.length + ' 人います：' +
+    missList.map(function (s) { return s.name; }).join('、') + '。「編集」から入力してください。';
+  updateNavAlert(data.staff.filter(function (s) { return missing(s) && s.status !== '退職'; }).length);
+  const q = $('staff-search').value.trim().toLowerCase().replace(/[\s　\-－ー]/g, '');
+  const showAll = $('staff-show-all').checked;
+  const hits = function (s) {
+    return [s.name, s.phone, s.address].some(function (t) { return String(t || '').toLowerCase().replace(/[\s　\-－ー]/g, '').indexOf(q) >= 0; });
+  };
+  const shown = data.staff.map(function (s, i) { return { s: s, i: i }; }).filter(function (x) {
+    return q ? hits(x.s) : (showAll || x.s.status === '在籍');
+  });
+  const hidden = data.staff.filter(function (s) { return s.status !== '在籍'; }).length;
+  $('staff-show-all').parentNode.lastChild.textContent = ' 休業・退職の人も表示（' + hidden + '人）';
+  $('staff-body').innerHTML = shown.map(function (x) {
+    const s = x.s, i = x.i;
     const lines = s.assignments.map(function (a) {
       const mine = adminInfo.locations.indexOf(a.location) >= 0;
       return '<span class="assign-line' + (mine ? '' : ' other') + '">' + escapeHtml(a.location) + '　' + a.payType + ' ' + yen(a.amount) +
@@ -214,9 +232,13 @@ function renderStaffTable(data) {
     }).join('') || '<span class="assign-line other">所属なし</span>';
     const extra = (s.payMethod || s.payDay ? '<span class="assign-line change">支払い：' + escapeHtml([s.payMethod, s.payDay].filter(Boolean).join('・')) + '</span>' : '') +
       (s.deductions.length ? '<span class="assign-line change">天引き：' + escapeHtml(s.deductions.join('・')) + '</span>' : '');
-    return '<tr class="' + (s.status === '退職' ? 'retired' : '') + '"><td>' + escapeHtml(s.name) + (s.mobile ? '<span class="mobile-ok">スマホ打刻OK</span>' : '') + '</td><td>' + s.status + '</td><td>' + lines + extra +
+    const contact = (s.phone ? '<span class="contact-line">📞 ' + escapeHtml(s.phone) + '</span>' : '') +
+      (s.address ? '<span class="contact-line">🏠 ' + escapeHtml(s.address) + '</span>' : '') +
+      (missing(s) ? '<span class="contact-missing">⚠️ ' + [!s.phone ? '電話番号' : '', !s.address ? '住所' : ''].filter(Boolean).join('・') + 'が未入力</span>' : '');
+    return '<tr class="' + (s.status === '在籍' ? '' : 'retired') + '"><td>' + escapeHtml(s.name) + (s.mobile ? '<span class="mobile-ok">スマホ打刻OK</span>' : '') + contact +
+      '</td><td>' + s.status + '</td><td>' + lines + extra +
       '</td><td><button class="mini btn-edit" data-i="' + i + '">編集</button></td></tr>';
-  }).join('') || '<tr><td colspan="4">スタッフがまだいません</td></tr>';
+  }).join('') || '<tr><td colspan="4">' + (q ? '「' + escapeHtml($('staff-search').value.trim()) + '」に合うスタッフはいません' : data.staff.length ? '在籍のスタッフはいません（「休業・退職の人も表示」で見られます）' : 'スタッフがまだいません') + '</td></tr>';
   Array.prototype.forEach.call($('staff-body').querySelectorAll('.btn-edit'), function (b) {
     b.onclick = function () { openStaffDialog(data.staff[b.dataset.i]); };
   });
@@ -229,9 +251,14 @@ function openStaffDialog(s) {
   $('st-name').value = s ? s.name : '';
   $('st-name').disabled = !!s;
   $('st-status').value = s ? s.status : '在籍';
+  $('st-phone').value = s ? s.phone : '';
+  $('st-address').value = s ? s.address : '';
+  updateReturnBox();
   $('st-mobile').checked = !!(s && s.mobile);
   const locked = s && !s.canEditBasics;
   $('st-status').disabled = locked;
+  $('st-phone').disabled = locked;
+  $('st-address').disabled = locked;
   $('st-mobile').disabled = locked;
   const st = masterData.settings || {};
   $('st-paymethod').innerHTML = '<option value="">基本のまま（' + escapeHtml(st.payMethod || masterData.defaultPayMethod) + '）</option>' + optionsHtml(masterData.payMethods, s ? s.payMethod : '');
@@ -382,6 +409,7 @@ function collectStaff() {
   });
   const deductions = Array.prototype.map.call($('st-deductions').querySelectorAll('input:checked'), function (c) { return c.value; });
   return { isNew: !editingStaff, name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
+    phone: $('st-phone').value.trim(), address: $('st-address').value.trim(),
     payMethod: $('st-paymethod').value, payDay: $('st-payday').value, deductions: deductions, assignments: assignments };
 }
 
@@ -389,6 +417,12 @@ function collectStaff() {
 $('st-save').onclick = function () {
   if (window._savingStaff) return;
   const data = collectStaff();
+  if (!data.name) return toast('名前（フルネーム）を入れてください', true);
+  if (!$('st-return').hidden && Array.prototype.some.call(document.querySelectorAll('.rt-check'), function (c) { return !c.checked; })) {
+    return toast('復帰の確認の項目を、すべてチェックしてください', true);
+  }
+  const blank = [!data.phone ? '電話番号' : '', !data.address ? '住所' : ''].filter(Boolean);
+  if (blank.length && data.status !== '退職' && !confirm(blank.join('と') + 'が未入力です。\nあとで必ず入力してください（マスタ管理に⚠️が出ます）。\nこのまま保存しますか？')) return;
   if (!data.assignments.length && !confirm('働く拠点が選ばれていません。このまま保存しますか？（ログインしても打刻できません）')) return;
   window._savingStaff = true;
   call('adminSaveStaff', admin.name, admin.pin, data).then(function (d) {
@@ -558,3 +592,22 @@ function saveDeductionItem(data) {
 $('ded-add-btn').onclick = function () {
   saveDeductionItem({ isNew: true, name: $('ded-name').value.trim(), kind: $('ded-kind').value, amount: $('ded-amount').value });
 };
+
+// ---------- スタッフの検索・未入力の知らせ・復帰の確認 ----------
+
+$('staff-search').oninput = function () { if (masterData) renderStaffTable(masterData); };
+$('staff-show-all').onchange = function () { if (masterData) renderStaffTable(masterData); };
+
+// 左のメニューの「マスタ管理」に⚠️を出す（電話番号・住所が未入力の人がいるとき）
+function updateNavAlert(count) {
+  $('nav-manage-alert').hidden = !count;
+  $('nav-manage-alert').title = count ? '電話番号か住所が未入力のスタッフが ' + count + ' 人います' : '';
+}
+
+// 休業・退職から在籍に戻すときだけ、確認のチェック項目を出す
+function updateReturnBox() {
+  const back = !!editingStaff && editingStaff.status !== '在籍' && $('st-status').value === '在籍';
+  $('st-return').hidden = !back;
+  if (!back) Array.prototype.forEach.call(document.querySelectorAll('.rt-check'), function (c) { c.checked = false; });
+}
+$('st-status').onchange = updateReturnBox;
