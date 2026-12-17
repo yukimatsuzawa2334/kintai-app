@@ -41,7 +41,7 @@ function dayCellHtml(date, d, shifts, opts) {
   const weekday = new Date(date + 'T00:00:00').getDay();
   const today = date === todayText() ? ' today' : '';
   const selected = date === opts.selected ? ' selected' : '';
-  const inner = opts.namesOnly ? namesHtml(date, shifts, opts) : opts.countOnly ? countBadgesHtml(date, shifts, opts) : chipsHtml(date, shifts, opts);
+  const inner = opts.namesOnly ? namesHtml(date, shifts, opts) + leavesHtml(date, opts) : opts.countOnly ? countBadgesHtml(date, shifts, opts) : chipsHtml(date, shifts, opts);
   const extra = opts.dayExtra ? opts.dayExtra(date) : null;   // { cls, html }：必要人数の色など
   return '<div class="cal-day w' + weekday + today + selected + (extra ? ' ' + extra.cls : '') + '" data-date="' + date + '"><span class="num">' + d +
     (extra ? extra.html : '') + '</span>' + inner + '</div>';
@@ -49,7 +49,10 @@ function dayCellHtml(date, d, shifts, opts) {
 
 // その日のシフトを1件ずつ表示する（メンバー画面用）
 function chipsHtml(date, shifts, opts) {
-  return shifts.map(function (s, i) {
+  const leaves = (opts.leaves || []).filter(function (l) { return l.date === date; }).map(function (l) {
+    return '<div class="chip leave-chip" title="' + escapeHtml(l.memo || '') + '">🌴休暇</div>';
+  }).join('');
+  return leaves + shifts.map(function (s, i) {
     if (s.date !== date) return '';
     const tent = s.status === '未確定';   // 未確定（希望など）は、しま模様と「未」の印
     return '<div class="chip' + (tent ? ' tentative' : '') + '" data-i="' + i + '" style="background:' + opts.color(s) + '">' + (tent ? '<b class="tent-mark">未</b>' : '') + escapeHtml(opts.label(s)) + '</div>';
@@ -68,6 +71,15 @@ function namesHtml(date, shifts, opts) {
       return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + ' title="' + escapeHtml(s.member + (s.task ? '　' + s.task : '')) + '">' + escapeHtml(s.member) + (s.task ? '<small class="task">' + escapeHtml(s.task) + '</small>' : '') + '</span>';
     }).join('') +
     (rest ? '<span class="more">他' + rest + '人</span>' : '') + '</div>';
+}
+// その日の休暇（管理者のカレンダー用。人数には数えない）
+function leavesHtml(date, opts) {
+  const list = (opts.leaves || []).filter(function (l) { return l.date === date; });
+  if (!list.length) return '';
+  const shown = list.length > 2 ? list.slice(0, 1) : list;
+  return '<div class="leaves">' + shown.map(function (l) {
+    return '<span title="' + escapeHtml(l.member + ' 休暇' + (l.memo ? '（' + l.memo + '）' : '')) + '">🌴' + escapeHtml(l.member) + '</span>';
+  }).join('') + (list.length > shown.length ? '<span class="more">休暇 他' + (list.length - shown.length) + '人</span>' : '') + '</div>';
 }
 
 // その日の人数を、拠点の色ごとに数字で表示する（管理者画面用）
@@ -93,7 +105,7 @@ function todayText() {
 
 // カレンダーのマスとシフトを押したときの処理をつなぐ
 function bindCalendar(el, shifts, opts) {
-  Array.prototype.forEach.call(el.querySelectorAll('.chip'), function (c) {
+  Array.prototype.forEach.call(el.querySelectorAll('.chip[data-i]'), function (c) {
     c.onclick = function (e) { e.stopPropagation(); if (opts.onShift) opts.onShift(shifts[c.dataset.i]); };
   });
   Array.prototype.forEach.call(el.querySelectorAll('.cal-day[data-date]'), function (c) {

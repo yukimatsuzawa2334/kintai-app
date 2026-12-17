@@ -130,6 +130,7 @@ function reloadForFilter() {
 // シフト欄で選んでいる拠点・シフト一覧・日付
 let shiftLocation = null;
 let adminShiftList = [];
+let adminLeaveList = [];   // その月の休暇（人数には数えない）
 let selectedDay = null;
 
 // シフトを読みこむ（月は上の絞りこみ、拠点はシフト欄のタブ）
@@ -140,6 +141,7 @@ function loadShifts() {
   call('adminShifts', admin.name, admin.pin, filter).then(function (res) {
     shiftNeeds = res.needs || [];
     shiftOverrides = res.overrides || {};
+    adminLeaveList = res.leaves || [];
     renderAdminShifts(res.shifts);
   }).catch(showError);
 }
@@ -163,6 +165,7 @@ function renderAdminShifts(shifts) {
   if (!selectedDay || selectedDay.slice(0, 7) !== $('f-month').value) selectedDay = defaultShiftDay($('f-month').value);
   renderCalendar($('a-calendar'), $('f-month').value, shifts, {
     namesOnly: true,
+    leaves: adminLeaveList,
     selected: selectedDay,
     dayExtra: needBadge,
     color: function () { return colorOf(shiftLocation, adminInfo.locations); },
@@ -304,12 +307,17 @@ function renderDayTimeline() {
   const windowText = view.start && view.end ? '　' + view.start + '〜' + (toMinutes(view.end) <= toMinutes(view.start) ? '翌' : '') + view.end : '';
   const st = dayNeedStatus(selectedDay);
   $('a-day').innerHTML = '<h3>' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ') ' +
-    escapeHtml(shiftLocation) + windowText + '　' + people.length + '人' + (st ? '<b class="need need-' + st + '">' + { short: '必要人数より不足', ok: '必要人数ちょうど', over: '必要人数より多い' }[st] + '</b>' : '') + '<button id="a-day-add" class="tab">＋ この日に追加</button></h3>' +
+    escapeHtml(shiftLocation) + windowText + '　' + people.length + '人' + (st ? '<b class="need need-' + st + '">' + { short: '必要人数より不足', ok: '必要人数ちょうど', over: '必要人数より多い' }[st] + '</b>' : '') + '<button id="a-day-add" class="tab">＋ この日に追加</button><button id="a-day-leave" class="tab leave-btn">🌴 休暇を入れる</button></h3>' +
+    dayLeavesHtml(selectedDay) +
     '<div class="tl">' + timelineScaleHtml(range) + timelineCountHtml(items, range) + items.map(function (v, i) {
       return timelineRowHtml(v.s, i, [range[0] - v.off, range[1] - v.off], v.off);
     }).join('') + emptyRowsHtml(people) + '</div>' +
     (items.length ? '' : '<p class="note">この時間のシフトはまだありません。名前の行で右クリック（スマホは長押し）すると追加できます。</p>');
   $('a-day-add').onclick = function () { openShiftDialog(null, selectedDay); };
+  $('a-day-leave').onclick = function () { openLeaveDialog(null, selectedDay); };
+  Array.prototype.forEach.call($('a-day').querySelectorAll('.day-leave'), function (el) {
+    el.onclick = function () { openLeaveDialog(adminLeaveList.find(function (l) { return l.id === el.dataset.id; })); };
+  });
   Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-name'), function (el) {
     el.onclick = function () {
       if (el.dataset.i !== undefined) openShiftDialog(items[el.dataset.i].s);
@@ -428,6 +436,7 @@ function openShiftDialog(s, date, preset) {
   adminShiftList.forEach(function (x) { if (x.task && tasks.indexOf(x.task) < 0) tasks.push(x.task); });
   $('s-task-list').innerHTML = tasks.map(function (t) { return '<option value="' + escapeHtml(t) + '">'; }).join('');
   $('s-delete').hidden = !s;
+  $('s-to-leave').hidden = !!s;
   renderTemplateChips();
   $('shift-dialog').hidden = false;
 }
@@ -725,6 +734,67 @@ $('d-save').onclick = saveRecord;
 $('s-save').onclick = saveShift;
 $('s-delete').onclick = deleteShift;
 $('s-close').onclick = function () { $('shift-dialog').hidden = true; };
+$('s-to-leave').onclick = function () {
+  $('shift-dialog').hidden = true;
+  openLeaveDialog(null, $('s-date').value, $('s-member').value);
+};
+
+// ---------- 休暇（人ごと・日ごと。備考は自由記入。シフトの人数には数えない） ----------
+
+let editingLeave = null;
+
+// 時間帯の表の上に出す、その日の休暇の人
+function dayLeavesHtml(date) {
+  const list = adminLeaveList.filter(function (l) { return l.date === date; });
+  if (!list.length) return '';
+  return '<div class="day-leaves">🌴 休暇：' + list.map(function (l) {
+    return '<button class="day-leave" data-id="' + escapeHtml(l.id) + '" title="押すと直せます">' + escapeHtml(l.member) + (l.memo ? '<small>（' + escapeHtml(l.memo) + '）</small>' : '') + '</button>';
+  }).join('') + '</div>';
+}
+
+// 休暇の入力画面を開く（l があれば直す。なければ追加）
+function openLeaveDialog(l, date, member) {
+  editingLeave = l || null;
+  $('lv-title').textContent = l ? '休暇を直す' : '休暇を入れる';
+  $('lv-member').innerHTML = options(membersOf(''));
+  $('lv-member').value = l ? l.member : (member || $('f-member').value || $('lv-member').value);
+  $('lv-from').value = l ? l.date : (date || selectedDay || '');
+  $('lv-to').value = l ? l.date : (date || selectedDay || '');
+  $('lv-to-wrap').hidden = !!l;
+  $('lv-memo').value = l ? l.memo : '';
+  $('lv-delete').hidden = !l;
+  $('leave-dialog').hidden = false;
+}
+
+// 休暇を保存する。その日にシフトがあれば、確かめてから入れる
+function saveLeave() {
+  const data = { member: $('lv-member').value, from: $('lv-from').value, to: editingLeave ? $('lv-from').value : $('lv-to').value, memo: $('lv-memo').value };
+  if (editingLeave) data.id = editingLeave.id;
+  if (!data.member) return toast('メンバーを選んでください', true);
+  if (!data.from) return toast('日付を入れてください', true);
+  const send = function (d) { return call('adminSaveLeave', admin.name, admin.pin, d); };
+  send(data).catch(function (e) {
+    const mark = '【シフトあり】';
+    if (String(e.message).indexOf(mark) !== 0) throw e;
+    if (!confirm('⚠️ ' + e.message.slice(mark.length) + '\n\nシフトはそのまま残ります。それでも休暇を入れますか？')) throw new Error('休暇は入れませんでした');
+    return send(Object.assign({}, data, { force: true }));
+  }).then(function (r) {
+    $('leave-dialog').hidden = true;
+    toast(editingLeave ? '休暇を直しました' : (r.added ? data.member + ' さんの休暇を ' + r.added + '日入れました' : '休暇の備考を直しました'));
+    loadShifts();
+  }).catch(showError);
+}
+$('lv-save').onclick = saveLeave;
+$('lv-close').onclick = function () { $('leave-dialog').hidden = true; };
+$('lv-delete').onclick = function () {
+  if (!editingLeave || !confirm(editingLeave.member + ' さんの ' + editingLeave.date.slice(5).replace('-', '/') + ' の休暇を消しますか？')) return;
+  call('adminDeleteLeave', admin.name, admin.pin, editingLeave.id).then(function () {
+    $('leave-dialog').hidden = true;
+    toast('休暇を消しました');
+    loadShifts();
+  }).catch(showError);
+};
+$('lv-from').addEventListener('change', function () { if (!$('lv-to').value || $('lv-to').value < $('lv-from').value) $('lv-to').value = $('lv-from').value; });
 
 // パソコン用の管理画面を開いたら、24時間以内にログインしていればそのまま入る。なければログイン画面
 (function startAdmin() {

@@ -263,3 +263,8 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .h-day.allday .h-tm { display: none; }
 .h-day.allday .h-allbtn { display: block; }
 .h-day.allday:not(.on) .h-allbtn { opacity: .35; }
+
+/* 休暇 */
+.leave-chip { background: #4caf50; }
+.leave-li b { margin-right: 6px; }
+.leave-li { color: #2f6b3a; }

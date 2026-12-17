@@ -192,7 +192,7 @@ function showHome(v) {
   renderActions();
   renderToday(v.today);
   renderMonth(v.month);
-  renderShifts(v.shiftMonth, v.shifts);
+  renderShifts(v.shiftMonth, v.shifts, v.leaves || []);
   renderBell(v.notices);
   renderProblems(v.problems || []);
   renderSlips(v.payslips || []);
@@ -271,17 +271,28 @@ function renderMonth(month) {
   }).join('') + '<tr class="total"><td>合計</td><td></td><td>' + month.total + '</td></tr>';
 }
 
-function renderShifts(month, shifts) {
+function renderShifts(month, shifts, leaves) {
   shiftMonthValue = month;
+  leaves = leaves || [];
   const locs = view.locations.map(function (l) { return l.name; });
   $('m-shift-title').textContent = month.replace('-', '年') + '月';
   renderCalendar($('m-calendar'), month, shifts, {
     label: function (s) { return shiftTimeText(s) + (s.task ? ' ' + s.task : ''); },
     color: function (s) { return colorOf(s.location, locs); },
+    leaves: leaves,
     onShift: function (s) { if (s.status === '未確定' && s.source === '希望') openHope(s); else openDay(s.date); },
     onDay: function (date) { openDay(date); },
   });
-  $('m-shift-list').innerHTML = shifts.length ? shifts.map(function (s) {
+  // 一覧：シフトと休暇を日付順に並べる
+  const rows = shifts.map(function (s) { return { date: s.date, s: s }; }).concat(leaves.map(function (l) { return { date: l.date, l: l }; }))
+    .sort(function (a, b) { return a.date.localeCompare(b.date); });
+  $('m-shift-list').innerHTML = rows.length ? rows.map(function (row) {
+    if (row.l) {
+      const ld = new Date(row.date + 'T00:00:00');
+      return '<li class="leave-li' + (row.date < todayText() ? ' past' : '') + '"><b>' + (ld.getMonth() + 1) + '/' + ld.getDate() + '(' + '日月火水木金土'[ld.getDay()] + ')</b>🌴 休暇' +
+        (row.l.memo ? '<span class="muted">' + escapeHtml(row.l.memo) + '</span>' : '') + '</li>';
+    }
+    const s = row.s;
     const d = new Date(s.date + 'T00:00:00');
     const past = s.date < todayText() ? ' class="past"' : '';
     return '<li' + past + '><b>' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ')</b>' +
@@ -290,9 +301,16 @@ function renderShifts(month, shifts) {
   }).join('') : '<li class="muted">この月のシフトはまだありません</li>';
 }
 
+// その月のシフトと休暇（休暇が読めなくてもシフトは出す）
+function loadMonthShifts(month) {
+  return Promise.all([
+    call('memberShifts', me.name, me.pin, month),
+    call('memberLeaves', me.name, me.pin, month).catch(function () { return []; }),
+  ]);
+}
 function moveShiftMonth(diff) {
   const month = shiftMonth(shiftMonthValue, diff);
-  call('memberShifts', me.name, me.pin, month).then(function (shifts) { renderShifts(month, shifts); }).catch(showError);
+  loadMonthShifts(month).then(function (r) { renderShifts(month, r[0], r[1]); }).catch(showError);
 }
 
 // ---------------------------------------------
@@ -586,9 +604,9 @@ function saveHopes() {
   }).catch(showError);
 }
 function reloadShifts(month) {
-  call('memberShifts', me.name, me.pin, month).then(function (shifts) {
+  loadMonthShifts(month).then(function (r) {
     setShiftView('cal');
-    renderShifts(month, shifts);
+    renderShifts(month, r[0], r[1]);
   }).catch(showError);
 }
 

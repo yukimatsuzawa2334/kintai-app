@@ -89,6 +89,10 @@ function dayMenuItems(date) {
   list.forEach(function (s) {
     items.push({ label: '✎ ' + s.member + '　' + shiftTimeText(s), action: function () { openShiftDialog(s); } });
   });
+  items.push('-', { label: '🌴 ' + label + ' に休暇を入れる', action: function () { openLeaveDialog(null, date); } });
+  adminLeaveList.filter(function (l) { return l.date === date; }).forEach(function (l) {
+    items.push({ label: '✎ 休暇：' + l.member + (l.memo ? '（' + l.memo + '）' : ''), action: function () { openLeaveDialog(l); } });
+  });
   items.push('-', { label: '🕒 この日の時間帯の表を見る', action: function () { selectedDay = date; renderAdminShifts(adminShiftList); } });
   return items;
 }

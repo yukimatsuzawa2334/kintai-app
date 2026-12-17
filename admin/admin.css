@@ -408,3 +408,14 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .tpl-edit-bar { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .tpl-edit-note { margin: 0; flex: 1; font-size: 13px; color: #9a6200; font-weight: bold; }
 .tpl-edit-bar .tab:not([hidden]) { padding: 6px 12px; font-size: 13px; }
+
+/* 休暇（カレンダー・時間帯の表・入力） */
+.leaves span { display: block; font-size: 11px; line-height: 1.3; color: #2f6b3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leaves .more { color: #2f6b3a; font-weight: bold; }
+.day-leaves { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 10px; background: #eef7ee; border-radius: 8px; font-size: 13px; color: #2f6b3a; font-weight: bold; }
+.day-leave { background: #fff; border: 1px solid #b9dcbc; color: #2f6b3a; font-size: 13px; padding: 3px 10px; border-radius: 999px; }
+.day-leave small { font-weight: normal; color: #4a5568; }
+.leave-btn { margin-left: 6px; }
+#s-to-leave { display: block; margin: 8px 0 0; padding: 0; color: #2f6b3a; }
+.leave-chip { background: #4caf50 !important; }
+#lv-memo { display: block; width: 100%; margin-top: 6px; padding: 10px; font-size: 16px; border: 1px solid #ccd; border-radius: 8px; box-sizing: border-box; }

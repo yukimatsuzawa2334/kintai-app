@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261217v">
+  <link rel="stylesheet" href="admin.css?v=20261217w">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -468,6 +468,7 @@
       <datalist id="s-task-list"></datalist>
       <label>メモ<input id="s-memo" type="text"></label>
       <label>状態<select id="s-status"><option>未確定</option><option>確定</option></select></label>
+      <button id="s-to-leave" class="link" type="button">🌴 シフトではなく「休暇」を入れる</button>
       <p class="note" id="s-note">確定にすると、本人のアプリに「確定」で出ます。確定したシフトを直したり消したりすると、本人にお知らせが届きます。</p>
       <div class="row">
         <button id="s-delete" class="btn-del">削除</button>
@@ -477,15 +478,34 @@
     </div>
   </div>
 
+  <!-- 休暇の入力（人ごと・日ごと。備考は自由記入） -->
+  <div id="leave-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2 id="lv-title">休暇を入れる</h2>
+      <label>メンバー<select id="lv-member"></select></label>
+      <div class="two">
+        <label>日付（から）<input id="lv-from" type="date"></label>
+        <label id="lv-to-wrap">まで（1日だけなら同じ日）<input id="lv-to" type="date"></label>
+      </div>
+      <label>備考（自由記入・任意）<textarea id="lv-memo" rows="2" maxlength="100" placeholder="例：有給、通院、帰省、冠婚葬祭 など"></textarea></label>
+      <p class="note">休暇はカレンダーに🌴で出ます。シフトの人数には数えません。本人のアプリにも出て、お知らせが届きます。休暇の日にシフトを入れようとすると、確認が出ます。</p>
+      <div class="row">
+        <button id="lv-delete" class="btn-del">削除</button>
+        <button id="lv-close" class="tab">閉じる</button>
+        <button id="lv-save" class="primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261217v"></script>
-  <script src="../js/calendar.js?v=20261217v"></script>
-  <script src="js/admin.js?v=20261217v"></script>
-  <script src="js/shiftui.js?v=20261217v"></script>
-  <script src="js/manage.js?v=20261217v"></script>
-  <script src="js/payslip.js?v=20261217v"></script>
+  <script src="../js/common.js?v=20261217w"></script>
+  <script src="../js/calendar.js?v=20261217w"></script>
+  <script src="js/admin.js?v=20261217w"></script>
+  <script src="js/shiftui.js?v=20261217w"></script>
+  <script src="js/manage.js?v=20261217w"></script>
+  <script src="js/payslip.js?v=20261217w"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
