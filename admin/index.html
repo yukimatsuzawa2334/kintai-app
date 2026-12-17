@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261217l">
+  <link rel="stylesheet" href="admin.css?v=20261217m">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -193,12 +193,12 @@
           <div class="pay-tools"><label>拠点<select id="need-loc"></select></label></div>
           <div class="scroll">
           <table class="table need-table need-week">
-            <thead><tr><th>開始</th><th>終了（翌日でもOK）</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th class="sat">土</th><th class="sun">日</th><th>まとめて入れる</th><th></th></tr></thead>
+            <thead><tr><th>時間帯／まとめて入れる</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th class="sat">土</th><th class="sun">日</th><th></th></tr></thead>
             <tbody id="need-body"></tbody>
           </table>
           </div>
           <div class="row-left"><button id="need-add" class="tab">＋ 時間帯を追加</button><button id="need-save" class="primary">保存する</button></div>
-          <p class="note">時間帯ごと・曜日ごとに、何人いてほしいかを入れます。「まとめて入れる」に数を入れて「全曜日」「平日」「土日」を押すと一度に入ります。特定の日だけ変えたいときは、シフトの画面の表の「必要」の欄に直接入れます（その日・その時間だけ変わります）。シフトのカレンダーで、足りない日は赤、ちょうどは緑、多い日は青になります（未確定のシフトもふくめて数えます）。</p>
+          <p class="note">時間帯ごと・曜日ごとに、何人いてほしいかを入れます（終了は翌日の時刻でもOK：例 18:00〜9:00）。「まとめて入れる」に数を入れて「全曜日」「平日」「土日」を押すと一度に入ります。特定の日だけ変えたいときは、シフトの画面の表の「必要」の欄に直接入れます（その日・その時間だけ変わります）。シフトのカレンダーで、足りない日は赤、ちょうどは緑、多い日は青になります（未確定のシフトもふくめて数えます）。</p>
         </div>
 
         <div class="card" data-sec="manage" hidden>
@@ -455,12 +455,12 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261217l"></script>
-  <script src="../js/calendar.js?v=20261217l"></script>
-  <script src="js/admin.js?v=20261217l"></script>
-  <script src="js/shiftui.js?v=20261217l"></script>
-  <script src="js/manage.js?v=20261217l"></script>
-  <script src="js/payslip.js?v=20261217l"></script>
+  <script src="../js/common.js?v=20261217m"></script>
+  <script src="../js/calendar.js?v=20261217m"></script>
+  <script src="js/admin.js?v=20261217m"></script>
+  <script src="js/shiftui.js?v=20261217m"></script>
+  <script src="js/manage.js?v=20261217m"></script>
+  <script src="js/payslip.js?v=20261217m"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

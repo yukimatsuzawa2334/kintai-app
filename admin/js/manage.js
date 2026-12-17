@@ -725,11 +725,11 @@ function renderNeeds(data) {
 const NEED_DAYS = [1, 2, 3, 4, 5, 6, 0];
 function needRows(rows) {
   $('need-body').innerHTML = rows.map(function (r) {
-    return '<tr><td><input type="time" class="nd-start" value="' + r.start + '"></td><td><input type="time" class="nd-end" value="' + r.end + '"></td>' +
-      NEED_DAYS.map(function (w) { return '<td><input type="number" min="0" class="nd-w" data-w="' + w + '" value="' + r.counts[w] + '"></td>'; }).join('') +
-      '<td class="nd-bulk"><input type="number" min="0" class="nd-all" placeholder="人数"> <button class="mini btn-edit" data-set="all">全曜日</button><button class="mini btn-edit" data-set="weekday">平日</button><button class="mini btn-edit" data-set="weekend">土日</button></td>' +
-      '<td><button class="mini btn-del nd-del">消す</button></td></tr>';
-  }).join('') || '<tr class="nd-empty"><td colspan="11">まだ決めていません（「＋ 時間帯を追加」）</td></tr>';
+    return '<tr><td class="nd-time"><div class="nd-range"><input type="time" class="nd-start" value="' + r.start + '"><span>〜</span><input type="time" class="nd-end" value="' + r.end + '"></div>' +
+      '<div class="nd-bulk"><input type="number" min="0" class="nd-all" placeholder="人数"><span>人を</span><button class="mini btn-edit" data-set="all">全曜日</button><button class="mini btn-edit" data-set="weekday">平日</button><button class="mini btn-edit" data-set="weekend">土日</button></div></td>' +
+      NEED_DAYS.map(function (w) { return '<td class="nd-day"><input type="number" min="0" class="nd-w" data-w="' + w + '" value="' + r.counts[w] + '"></td>'; }).join('') +
+      '<td class="nd-x"><button class="mini btn-del nd-del">消す</button></td></tr>';
+  }).join('') || '<tr class="nd-empty"><td colspan="9">まだ決めていません（「＋ 時間帯を追加」）</td></tr>';
   Array.prototype.forEach.call($('need-body').querySelectorAll('.nd-del'), function (b) {
     b.onclick = function () { b.closest('tr').remove(); };
   });
