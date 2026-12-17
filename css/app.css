@@ -1,0 +1,162 @@
+/* =============================================
+   スタッフ用アプリ（スマホ・タブレット）の見た目
+   ============================================= */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background: #f2f4f8; color: #1d2433;
+  -webkit-user-select: none; user-select: none; overscroll-behavior: none;
+}
+input, select, textarea { -webkit-user-select: text; user-select: text; }
+button { font-family: inherit; cursor: pointer; border: none; }
+button:disabled { opacity: .5; }
+[hidden] { display: none !important; }
+.muted { color: #8a93a3; }
+.small { font-size: 13px; line-height: 1.6; }
+
+.screen { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.body { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 16px 16px 24px; }
+.center { display: flex; flex-direction: column; align-items: center; }
+.ttl { font-size: 17px; margin: 4px 0 12px; }
+.sub { font-size: 15px; margin: 20px 0 8px; color: #4a5568; }
+
+/* ---------- 名前の画面 ---------- */
+.hero {
+  background: linear-gradient(160deg, #1f4e79, #2c6aa0); color: #fff; text-align: center;
+  padding: calc(env(safe-area-inset-top) + 28px) 16px 26px; border-radius: 0 0 28px 28px;
+}
+.hero-time { font-size: 64px; font-weight: 700; letter-spacing: 2px; font-variant-numeric: tabular-nums; line-height: 1; }
+.hero-date { font-size: 17px; margin-top: 8px; opacity: .9; }
+.device-badge { display: inline-block; margin-top: 12px; background: rgba(255,255,255,.18); padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: bold; }
+.name-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.name-btn {
+  background: #fff; color: #1d2433; font-size: 19px; font-weight: bold; padding: 22px 8px; border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(31,78,121,.08); transition: transform .08s;
+}
+.name-btn:active { transform: scale(.96); background: #e8f0fa; }
+.name-btn small { display: block; font-size: 12px; color: #2e7d32; margin-top: 4px; }
+.foot { text-align: center; padding: 8px 0 calc(env(safe-area-inset-bottom) + 14px); }
+.text-btn { background: none; color: #8a93a3; font-size: 14px; padding: 8px 12px; }
+
+/* ---------- 上のバー ---------- */
+.bar {
+  display: flex; align-items: center; justify-content: space-between; background: #1f4e79; color: #fff;
+  padding: calc(env(safe-area-inset-top) + 10px) 10px 10px; position: sticky; top: 0; z-index: 5;
+}
+.bar-title { font-weight: bold; font-size: 17px; }
+.bar-btn { background: none; color: #fff; font-size: 15px; padding: 6px 8px; min-width: 80px; text-align: left; }
+.bar-btn.right { text-align: right; }
+
+/* ---------- 暗証番号 ---------- */
+.pin-guide { text-align: center; font-size: 17px; margin: 20px 0 18px; white-space: pre-line; line-height: 1.6; }
+.pin-dots { display: flex; gap: 18px; margin-bottom: 30px; }
+.pin-dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #1f4e79; }
+.pin-dots i.on { background: #1f4e79; }
+.pin-dots.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.keypad { display: grid; grid-template-columns: repeat(3, 84px); gap: 16px 24px; }
+.keypad button {
+  width: 84px; height: 84px; border-radius: 50%; background: #fff; font-size: 30px; font-weight: 500; color: #1d2433;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+}
+.keypad button:active { background: #dbe6f3; }
+.keypad .del { background: none; box-shadow: none; font-size: 26px; }
+.remember { margin-top: 28px; font-size: 14px; color: #4a5568; display: flex; gap: 8px; align-items: center; }
+.remember input { width: 20px; height: 20px; }
+
+/* ---------- 打刻 ---------- */
+#home-screen .body { padding-bottom: calc(env(safe-area-inset-bottom) + 90px); }
+.now-card { text-align: center; margin: 4px 0 14px; }
+.now-time { font-size: 52px; font-weight: 700; font-variant-numeric: tabular-nums; color: #1f4e79; line-height: 1.1; }
+.now-date { color: #4a5568; font-size: 15px; }
+.seg { display: flex; gap: 6px; background: #e3e8ef; padding: 4px; border-radius: 14px; margin-bottom: 6px; overflow-x: auto; }
+.seg:empty { display: none; }
+.seg button { flex: 1; min-width: 96px; background: none; padding: 10px 6px; border-radius: 10px; font-size: 15px; font-weight: bold; color: #4a5568; }
+.seg button small { display: block; font-size: 11px; font-weight: normal; }
+.seg button.on { background: #fff; color: #1f4e79; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.state { text-align: center; font-size: 16px; margin: 12px 0; }
+.st { padding: 3px 10px; border-radius: 12px; font-size: 14px; background: #e3e8ef; }
+.st-勤務中 { background: #e3f4e5; color: #2e7d32; }
+.st-休憩中 { background: #fff1e0; color: #c25e00; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.act { padding: 30px 8px; font-size: 24px; font-weight: bold; color: #fff; border-radius: 18px; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.act:only-child { grid-column: 1 / -1; padding: 38px 8px; font-size: 28px; }
+.act:active { transform: scale(.97); }
+.act-出勤 { background: #2e7d32; }
+.act-退勤 { background: #c62828; }
+.act-休憩開始, .act-休憩終了 { background: #ef6c00; }
+.notice { grid-column: 1 / -1; background: #fff4e5; border: 1px solid #ffcc80; border-radius: 14px; padding: 16px; margin: 0; font-size: 15px; line-height: 1.7; text-align: center; }
+
+.list { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 14px; overflow: hidden; }
+.list li { display: flex; gap: 12px; align-items: baseline; padding: 13px 16px; border-bottom: 1px solid #eef0f4; font-size: 15px; }
+.list li:last-child { border-bottom: none; }
+.list li .muted { margin-left: auto; font-size: 13px; }
+.list li.past { opacity: .45; }
+
+/* ---------- シフト・勤務 ---------- */
+.panel { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 14px; }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.cal-nav h2 { margin: 0; font-size: 18px; }
+.round { width: 40px; height: 40px; border-radius: 50%; background: #fff; font-size: 22px; color: #1f4e79; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-head { text-align: center; font-size: 12px; padding: 4px 0; color: #4a5568; }
+.cal-day { min-height: 58px; background: #f7f9fb; border-radius: 6px; padding: 2px; overflow: hidden; }
+.cal-day.empty { background: none; }
+.cal-day.today { outline: 2px solid #1f4e79; }
+.cal-day .num { font-size: 12px; display: block; }
+.w0 .num, .cal-head.w0 { color: #c62828; }
+.w6 .num, .cal-head.w6 { color: #1565c0; }
+.chip { color: #fff; font-size: 10px; line-height: 1.25; border-radius: 4px; padding: 2px 3px; margin-top: 2px; word-break: break-all; }
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th, .table td { text-align: left; padding: 10px 6px; border-bottom: 1px solid #eef0f4; }
+.table th { font-size: 13px; color: #8a93a3; font-weight: normal; }
+.table .total td { font-weight: bold; border-bottom: none; }
+
+/* ---------- 下のタブ ---------- */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgba(255,255,255,.96);
+  border-top: 1px solid #e3e8ef; padding-bottom: env(safe-area-inset-bottom); z-index: 5; backdrop-filter: blur(8px);
+}
+.tabbar button { flex: 1; background: none; padding: 8px 0 10px; font-size: 12px; color: #8a93a3; }
+.tabbar button span { display: block; font-size: 22px; filter: grayscale(1); opacity: .6; }
+.tabbar button.on { color: #1f4e79; font-weight: bold; }
+.tabbar button.on span { filter: none; opacity: 1; }
+
+/* ---------- 端末の設定 ---------- */
+.setup-status { font-weight: bold; margin: 0 0 6px; }
+label { display: block; font-size: 14px; margin-bottom: 12px; color: #4a5568; }
+label input, label select { display: block; width: 100%; margin-top: 6px; padding: 12px; font-size: 17px; border: 1px solid #d5dbe5; border-radius: 10px; background: #fff; }
+.primary { background: #1f4e79; color: #fff; font-size: 17px; padding: 14px; border-radius: 12px; font-weight: bold; }
+.danger-btn { background: #fdecea; color: #c62828; font-size: 16px; padding: 12px; border-radius: 12px; margin-top: 10px; }
+.wide { width: 100%; }
+
+/* ---------- 打刻できた表示・お知らせ・読みこみ中 ---------- */
+.done {
+  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; background: #2e7d32; animation: pop .25s ease-out;
+}
+.done-退勤 { background: #c62828; }
+.done-休憩開始, .done-休憩終了 { background: #ef6c00; }
+.done-mark { width: 110px; height: 110px; border-radius: 50%; border: 5px solid #fff; font-size: 64px; line-height: 100px; text-align: center; }
+.done-type { font-size: 26px; font-weight: bold; margin-top: 22px; }
+.done-time { font-size: 40px; font-weight: bold; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.done-loc { font-size: 18px; margin-top: 6px; opacity: .9; }
+@keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px); transform: translateX(-50%); z-index: 60;
+  background: #1d2433; color: #fff; padding: 12px 18px; border-radius: 12px; max-width: 90%; font-size: 15px; text-align: center;
+}
+.toast.error { background: #c62828; }
+.loading { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(242,244,248,.5); }
+.spinner { width: 44px; height: 44px; border: 4px solid #cfd8e3; border-top-color: #1f4e79; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* タブレット（横に広い画面）では、少しゆったり */
+@media (min-width: 700px) {
+  .name-btn { font-size: 22px; padding: 30px 8px; }
+  .keypad { grid-template-columns: repeat(3, 96px); }
+  .keypad button { width: 96px; height: 96px; }
+  .act { padding: 40px 8px; font-size: 28px; }
+}

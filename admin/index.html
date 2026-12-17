@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>勤怠 管理画面</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- 管理者ログイン画面 -->
+  <section id="admin-login-screen" class="card login-card" hidden>
+    <div class="brand-big">勤怠 管理</div>
+    <h2>管理者ログイン</h2>
+    <label>管理者名
+      <select id="admin-name"><option value="">読みこみ中…</option></select>
+    </label>
+    <p id="admin-first-note" class="first-note" hidden>はじめてのログインです。<br>自分だけの暗証番号（4桁の数字）を決めてください。次からはこの番号でログインします。</p>
+    <label><span id="admin-pin-label">管理者の暗証番号（4桁）</span>
+      <input id="admin-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+    </label>
+    <label id="admin-pin2-wrap" hidden>確認のため、もう一度入れてください
+      <input id="admin-pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+    </label>
+    <button id="admin-login-btn" class="primary wide">ログイン</button>
+    <p class="note center">スタッフの打刻は、スマホ・タブレット用の「勤怠」アプリで行います。</p>
+  </section>
+
+
+  <!-- 管理者画面（左：メニュー、右：内容） -->
+  <div id="admin-screen" class="layout" hidden>
+    <aside class="side">
+      <div class="brand">⏱ 勤怠 管理</div>
+      <nav class="admin-nav" id="admin-nav">
+        <button data-sec="records" class="on"><span>📋</span>打刻</button>
+        <button data-sec="shifts"><span>📅</span>シフト</button>
+        <button data-sec="payroll"><span>💴</span>給料</button>
+        <button data-sec="manage"><span>⚙️</span>マスタ管理</button>
+      </nav>
+      <div class="side-foot">
+        <div class="who">管理者</div>
+        <div id="admin-label" class="who-name"></div>
+        <button id="admin-logout-btn" class="side-logout">ログアウト</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main-head">
+        <h1 id="page-title">打刻</h1>
+        <div class="filters" id="filter-card">
+          <label>月<input id="f-month" type="month"></label>
+          <label>拠点<select id="f-location"></select></label>
+          <label>メンバー<select id="f-member"></select></label>
+        </div>
+      </header>
+
+      <div id="content" class="content">
+        <div id="forgotten" class="card warn" data-sec="records" hidden></div>
+
+        <div class="card" data-sec="records">
+          <h2>打刻の一覧</h2>
+          <button id="add-record-btn" class="primary">＋ 打刻を追加</button>
+          <div class="scroll">
+            <table class="table small">
+              <thead><tr><th>日付</th><th>時刻</th><th>名前</th><th>拠点</th><th>種類</th><th></th></tr></thead>
+              <tbody id="record-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" data-sec="shifts" hidden>
+          <h2>シフト（上の月で表示）</h2>
+          <div id="a-shift-tabs" class="tabs shift-tabs"></div>
+          <p class="note">日付を押すと時間帯の表が出ます。右クリック（スマホは長押し）で追加・編集。表の棒はドラッグで時間を動かせます（両端をつかむと開始・終了だけ変更）。</p>
+          <div id="a-calendar"></div>
+          <div id="a-day" class="day-detail" hidden></div>
+        </div>
+
+        <div class="card" data-sec="payroll" hidden>
+          <h2>給料の計算（上の月・拠点・メンバーで絞りこみ）</h2>
+          <button id="payslip-all-btn" class="primary">給与明細PDF（表示中の全員分）</button>
+          <p class="note">1人分だけほしいときは、名前の横の「明細」を押してください。</p>
+          <div class="scroll">
+            <table class="table small pay">
+              <thead><tr><th>名前</th><th>拠点</th><th>給与</th><th>日数</th><th>勤務</th><th>残業</th><th>深夜</th>
+                <th>基本給</th><th>残業代</th><th>深夜手当</th><th>合計</th></tr></thead>
+              <tbody id="pay-body"></tbody>
+            </table>
+          </div>
+          <p class="note">残業は拠点ごとに1日8時間を超えた分、深夜は22時〜翌5時。割増は25%（重なると50%）。月給の人の残業は「月給÷所定労働時間×125%」。退勤していない勤務は計算に入りません。</p>
+        </div>
+
+        <!-- マスタ管理：会社の情報 -->
+        <div class="card" data-sec="manage" hidden>
+          <h2>会社の情報（給与明細に入ります）</h2>
+          <label>会社名<input id="set-company" type="text" placeholder="例：株式会社〇〇"></label>
+          <label>住所・連絡先（明細の会社名の下に入ります。空欄でもOK）<textarea id="set-info" rows="2" placeholder="例：〒000-0000 〇〇県〇〇市… TEL 000-000-0000"></textarea></label>
+          <label>給与明細の備考（いつもの文。明細を作るときに変えられます）<textarea id="set-note" rows="2" placeholder="例：お疲れさまでした。不明点は管理者までご連絡ください。"></textarea></label>
+          <button id="set-save" class="primary">保存する</button>
+          <p id="set-msg" class="note" hidden>会社の情報の変更は、全拠点を担当する管理者だけができます。</p>
+        </div>
+
+        <!-- 登録：拠点 -->
+        <div class="card" data-sec="manage" hidden>
+          <h2>拠点</h2>
+          <table class="table">
+            <thead><tr><th>拠点名</th><th>残業代</th><th>深夜手当</th><th></th></tr></thead>
+            <tbody id="loc-body"></tbody>
+          </table>
+          <div id="loc-add" class="loc-add" hidden>
+            <input id="loc-name" type="text" placeholder="新しい拠点の名前">
+            <label class="check"><input id="loc-ot" type="checkbox" checked> 残業代あり</label>
+            <label class="check"><input id="loc-night" type="checkbox" checked> 深夜手当あり</label>
+            <button id="loc-add-btn" class="primary">＋ 拠点を追加</button>
+          </div>
+          <p id="loc-note" class="note"></p>
+        </div>
+
+        <!-- 登録：スタッフ -->
+        <div class="card" data-sec="manage" hidden>
+          <h2>スタッフ</h2>
+          <button id="staff-add-btn" class="primary">＋ スタッフを追加</button>
+          <div class="scroll">
+            <table class="table">
+              <thead><tr><th>名前</th><th>状態</th><th>働く拠点と給料</th><th></th></tr></thead>
+              <tbody id="staff-body"></tbody>
+            </table>
+          </div>
+          <p class="note">退職にすると、ログイン画面に出なくなります（打刻の記録は残ります）。名前は打刻の記録とつながっているので、登録後は変えられません。</p>
+        </div>
+
+        <!-- マスタ管理：打刻用の端末 -->
+        <div class="card" data-sec="manage" hidden>
+          <h2>打刻用の端末（勤務地のタブレットなど）</h2>
+          <table class="table">
+            <thead><tr><th>端末の名前</th><th>拠点</th><th>登録した人</th><th>登録日</th><th></th></tr></thead>
+            <tbody id="dev-body"></tbody>
+          </table>
+          <p class="note">新しく登録するときは、そのタブレットで「勤怠」アプリを開き、名前の画面の下にある「⚙ この端末の設定」から管理者の暗証番号で登録します。<br>
+            スタッフは、登録した端末からだけ、その拠点の打刻ができます（スマホ打刻を許可した人を除く）。</p>
+        </div>
+
+        <!-- マスタ管理：シフトのテンプレ -->
+        <div class="card" data-sec="manage" hidden>
+          <h2>シフトのテンプレ</h2>
+          <table class="table">
+            <thead><tr><th>名前</th><th>拠点</th><th>時間</th><th></th></tr></thead>
+            <tbody id="tpl-body"></tbody>
+          </table>
+          <div class="tpl-add">
+            <input id="tpl-name" type="text" placeholder="名前（例：早番）">
+            <select id="tpl-loc"></select>
+            <input id="tpl-start" type="time">
+            <input id="tpl-end" type="time">
+            <button id="tpl-add-btn" class="primary">＋ 追加</button>
+          </div>
+          <p class="note">終了が開始より前なら、翌日に終わるシフトになります（夜勤など）。同じ名前・拠点で追加すると上書きされます。</p>
+        </div>
+
+        <!-- 登録：管理者（全拠点の管理者だけに表示） -->
+        <div class="card" data-sec="manage" id="admin-card" hidden>
+          <h2>管理者</h2>
+          <button id="adm-add-btn" class="primary">＋ 管理者を追加</button>
+          <table class="table">
+            <thead><tr><th>名前</th><th>担当拠点</th><th>暗証番号</th><th></th></tr></thead>
+            <tbody id="adm-body"></tbody>
+          </table>
+          <p class="note">新しい管理者の暗証番号は、本人が最初のログインで決めます。全拠点の管理者は、最低1人必要です。</p>
+        </div>
+
+        <!-- 登録：自分の暗証番号 -->
+        <div class="card" data-sec="manage" hidden>
+          <h2>自分の暗証番号を変える</h2>
+          <div class="pin-change">
+            <label>今の番号<input id="my-pin-now" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+            <label>新しい番号<input id="my-pin-new" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>
+            <label>新しい番号（確認）<input id="my-pin-new2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password"></label>
+          </div>
+          <button id="my-pin-btn" class="primary">変更する</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 給与明細を作る（備考を入れる） -->
+  <div id="slip-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2>給与明細を作る</h2>
+      <p id="slip-target" class="note"></p>
+      <label>備考（明細の備考欄に入ります。全員分のときは全員に同じ文が入ります）<textarea id="slip-note" rows="4"></textarea></label>
+      <div class="row">
+        <button id="slip-close" class="tab">閉じる</button>
+        <button id="slip-make" class="primary">PDFを作る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 給与明細のダウンロード -->
+  <div id="pdf-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2>給与明細ができました</h2>
+      <p id="pdf-name" class="note"></p>
+      <a id="pdf-link" class="primary wide btn-link" download>PDFを保存する</a>
+      <div class="row">
+        <button id="pdf-close" class="tab">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理者の追加・変更フォーム -->
+  <div id="adm-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2 id="adm-title">管理者を追加</h2>
+      <label>名前（管理者ログインの画面に出ます）<input id="adm-name" type="text"></label>
+      <h3 class="sub-h">担当する拠点</h3>
+      <label class="check"><input id="adm-all" type="checkbox"> 全拠点（拠点・管理者の登録もできます）</label>
+      <div id="adm-locs" class="adm-locs"></div>
+      <div class="pin-box">
+        <span id="adm-pin-state"></span>
+        <button id="adm-pin-reset" class="tab" type="button">暗証番号をリセット</button>
+      </div>
+      <div class="row">
+        <button id="adm-delete" class="btn-del" type="button">削除</button>
+        <button id="adm-close" class="tab">閉じる</button>
+        <button id="adm-save" class="primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- スタッフの追加・変更フォーム -->
+  <div id="staff-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2 id="st-title">スタッフを追加</h2>
+      <label>名前（ログイン画面に出ます）<input id="st-name" type="text"></label>
+      <label>状態<select id="st-status"><option>在籍</option><option>退職</option></select></label>
+      <label class="check"><input id="st-mobile" type="checkbox"> 自分のスマホからの打刻を許可する（ふだんは勤務地のタブレットだけ）</label>
+      <div class="pin-box">
+        <span id="st-pin-state"></span>
+        <button id="st-pin-reset" class="tab" type="button">暗証番号をリセット</button>
+      </div>
+      <p id="st-pin-note" class="note"></p>
+      <h3 class="sub-h">働く拠点と給料</h3>
+      <div id="st-assign"></div>
+      <div class="row">
+        <button id="st-close" class="tab">閉じる</button>
+        <button id="st-save" class="primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 打刻の追加・修正フォーム -->
+  <div id="record-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2 id="dialog-title">打刻を修正</h2>
+      <label>メンバー<select id="d-member"></select></label>
+      <label>拠点<select id="d-location"></select></label>
+      <label>日時<input id="d-time" type="datetime-local"></label>
+      <label>種類<select id="d-type">
+        <option>出勤</option><option>休憩開始</option><option>休憩終了</option><option>退勤</option>
+      </select></label>
+      <label>メモ（修正の理由など）<input id="d-memo" type="text"></label>
+      <div class="row">
+        <button id="d-cancel" class="tab">閉じる</button>
+        <button id="d-save" class="primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- シフトの追加・修正フォーム -->
+  <div id="shift-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2 id="s-title">シフトを追加</h2>
+      <label>日付<input id="s-date" type="date"></label>
+      <label>メンバー<select id="s-member"></select></label>
+      <label>拠点<select id="s-location"></select></label>
+      <div class="tpl-head">テンプレから選ぶ<button id="s-save-tpl" class="link" type="button">今の時間をテンプレに保存</button></div>
+      <div id="s-templates" class="tpls"></div>
+      <div class="two">
+        <label>開始<input id="s-start" type="time" step="300"></label>
+        <label>終了（翌日でもOK）<input id="s-end" type="time" step="300"></label>
+      </div>
+      <label>メモ<input id="s-memo" type="text"></label>
+      <div class="row">
+        <button id="s-delete" class="btn-del">削除</button>
+        <button id="s-close" class="tab">閉じる</button>
+        <button id="s-save" class="primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
+
+  <script src="../js/common.js"></script>
+  <script src="../js/calendar.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/shiftui.js"></script>
+  <script src="js/manage.js"></script>
+  <script src="js/payslip.js"></script>
+  <script>
+    // 見出しを、選んだメニューの名前にする
+    Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
+      b.addEventListener('click', function () { $('page-title').textContent = b.lastChild.textContent.trim(); });
+    });
+  </script>
+</body>
+</html>

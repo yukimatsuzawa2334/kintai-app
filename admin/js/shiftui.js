@@ -1,0 +1,270 @@
+// =============================================
+// シフト画面の操作：右クリックメニュー・テンプレ・ドラッグ&ドロップ
+// =============================================
+
+const SNAP_MIN = 15;        // ドラッグで動かすときの刻み（分）
+const LONG_PRESS_MS = 550;  // スマホで長押しとみなす時間
+let lastMenuAt = 0;
+
+// ---------- 右クリックメニュー ----------
+
+// メニューを出す（items: [{label, action, danger}] / '-' は区切り線）
+function showMenu(x, y, items) {
+  hideMenu();
+  lastMenuAt = Date.now();
+  const menu = document.createElement('div');
+  menu.className = 'ctx-menu';
+  menu.id = 'ctx-menu';
+  items.forEach(function (it) {
+    if (it === '-') { menu.appendChild(document.createElement('hr')); return; }
+    const b = document.createElement('button');
+    b.textContent = it.label;
+    if (it.danger) b.className = 'danger';
+    b.onclick = function () { hideMenu(); it.action(); };
+    menu.appendChild(b);
+  });
+  document.body.appendChild(menu);
+  placeMenu(menu, x, y);
+}
+
+// メニューが画面からはみ出さないように置く
+function placeMenu(menu, x, y) {
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  menu.style.left = Math.max(4, Math.min(x, window.innerWidth - w - 4)) + 'px';
+  menu.style.top = Math.max(4, Math.min(y, window.innerHeight - h - 4)) + 'px';
+}
+
+// メニューを閉じる
+function hideMenu() {
+  const m = $('ctx-menu');
+  if (m) m.remove();
+}
+
+// 右クリック（パソコン）と長押し（スマホ）の両方で handler を呼ぶ
+function onMenuGesture(el, handler) {
+  el.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    if (Date.now() - lastMenuAt < 700) return;
+    handler(e.clientX, e.clientY, e);
+  });
+  let timer = null, sx = 0, sy = 0;
+  el.addEventListener('touchstart', function (e) {
+    const t = e.touches[0];
+    sx = t.clientX; sy = t.clientY;
+    timer = setTimeout(function () { timer = null; handler(sx, sy, e); }, LONG_PRESS_MS);
+  }, { passive: true });
+  el.addEventListener('touchmove', function (e) {
+    const t = e.touches[0];
+    if (timer && Math.hypot(t.clientX - sx, t.clientY - sy) > 8) { clearTimeout(timer); timer = null; }
+  }, { passive: true });
+  el.addEventListener('touchend', function () { if (timer) { clearTimeout(timer); timer = null; } });
+}
+
+document.addEventListener('click', function (e) {
+  if (Date.now() - lastMenuAt < 700) return; // 長押しの直後の「クリック」では閉じない
+  if (!e.target.closest('#ctx-menu')) hideMenu();
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideMenu(); });
+window.addEventListener('scroll', hideMenu, true);
+
+// ---------- カレンダーの右クリック ----------
+
+// カレンダーの日付マスに右クリックメニューを付ける
+function bindCalendarMenu() {
+  Array.prototype.forEach.call($('a-calendar').querySelectorAll('.cal-day[data-date]'), function (cell) {
+    onMenuGesture(cell, function (x, y) { showMenu(x, y, dayMenuItems(cell.dataset.date)); });
+  });
+}
+
+// 日付マスのメニューの中身（追加・テンプレで追加・その日のシフトの編集）
+function dayMenuItems(date) {
+  const d = new Date(date + 'T00:00:00');
+  const label = (d.getMonth() + 1) + '/' + d.getDate();
+  const items = [{ label: '＋ ' + label + ' にシフトを追加', action: function () { openShiftDialog(null, date); } }];
+  usableTemplates(shiftLocation).forEach(function (t) {
+    items.push({ label: '　' + t.name + '（' + shiftTimeText(t) + '）で追加', action: function () { openShiftDialog(null, date, t); } });
+  });
+  const list = adminShiftList.filter(function (s) { return s.date === date; });
+  if (list.length) items.push('-');
+  list.forEach(function (s) {
+    items.push({ label: '✎ ' + s.member + '　' + shiftTimeText(s), action: function () { openShiftDialog(s); } });
+  });
+  items.push('-', { label: '🕒 この日の時間帯の表を見る', action: function () { selectedDay = date; renderAdminShifts(adminShiftList); } });
+  return items;
+}
+
+// ---------- テンプレ ----------
+
+// その拠点で使えるテンプレ（全拠点用＋その拠点用）
+function usableTemplates(location) {
+  return (adminInfo.templates || []).filter(function (t) { return !t.location || t.location === location; });
+}
+
+// 追加フォームにテンプレのボタンを並べる
+function renderTemplateChips() {
+  const loc = $('s-location').value;
+  const list = usableTemplates(loc);
+  $('s-templates').innerHTML = (list.length ? list.map(function (t, i) {
+    const on = $('s-start').value === t.start && $('s-end').value === t.end ? ' on' : '';
+    return '<span class="tpl' + on + '" data-i="' + i + '">' + escapeHtml(t.name) + '<small>' + shiftTimeText(t) + '</small>' +
+      '<b class="tpl-del" data-i="' + i + '" title="テンプレを削除">×</b></span>';
+  }).join('') : '<span class="note">テンプレはまだありません</span>');
+  Array.prototype.forEach.call($('s-templates').querySelectorAll('.tpl'), function (el) {
+    el.onclick = function (e) {
+      const t = list[el.dataset.i];
+      if (e.target.classList.contains('tpl-del')) return deleteTemplate(t);
+      $('s-start').value = t.start;
+      $('s-end').value = t.end;
+      renderTemplateChips();
+    };
+  });
+}
+
+// 今の開始・終了をテンプレとして保存する
+function saveTemplate() {
+  const start = $('s-start').value, end = $('s-end').value;
+  if (!start || !end) return toast('先に開始と終了を入れてください', true);
+  const name = prompt('テンプレの名前（例：早番）\n' + $('s-location').value + ' 用として保存します', '');
+  if (!name) return;
+  const data = { name: name.trim(), location: $('s-location').value, start: start, end: end };
+  call('adminSaveTemplate', admin.name, admin.pin, data).then(function (list) {
+    adminInfo.templates = list;
+    renderTemplateChips();
+    if (typeof renderTemplateTable === 'function') renderTemplateTable();
+    toast('テンプレ「' + data.name + '」を保存しました');
+  }).catch(showError);
+}
+
+// テンプレを削除する（確認してから）
+function deleteTemplate(t) {
+  if (!confirm('テンプレ「' + t.name + '」を削除しますか？（登録済みのシフトは消えません）')) return;
+  call('adminDeleteTemplate', admin.name, admin.pin, { name: t.name, location: t.location }).then(function (list) {
+    adminInfo.templates = list;
+    renderTemplateChips();
+    if (typeof renderTemplateTable === 'function') renderTemplateTable();
+    toast('テンプレを削除しました');
+  }).catch(showError);
+}
+
+$('s-save-tpl').onclick = saveTemplate;
+$('s-location').addEventListener('change', renderTemplateChips);
+$('s-start').addEventListener('input', renderTemplateChips);
+$('s-end').addEventListener('input', renderTemplateChips);
+
+// ---------- 時間帯の表（右クリック・ドラッグ&ドロップ） ----------
+
+// 分を "09:30" の形にする（24時を超えたら翌日の時刻）
+function minutesToTime(m) {
+  const v = ((m % 1440) + 1440) % 1440;
+  return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
+}
+
+// 時間帯の表に、右クリックとドラッグの操作を付ける
+function bindTimeline(list, range) {
+  Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-bar'), function (bar) {
+    const s = list[bar.dataset.i];
+    enableDrag(bar, s, range);
+    bar.addEventListener('contextmenu', function (e) { e.preventDefault(); showMenu(e.clientX, e.clientY, barMenuItems(s)); });
+  });
+  Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-track'), function (track) {
+    onMenuGesture(track, function (x, y, e) {
+      if (e.target.closest && e.target.closest('.tl-bar')) return;
+      const minute = minuteAt(track, x, range, 30);
+      const member = track.dataset.member;
+      showMenu(x, y, [{ label: '＋ ' + minutesToTime(minute) + ' から ' + member + ' さんのシフトを追加', action: function () {
+        openShiftDialog(null, selectedDay, { start: minutesToTime(minute), end: minutesToTime(minute + 8 * 60), member: member });
+      } }]);
+    });
+  });
+}
+
+// 棒の右クリックメニュー（編集・削除）
+function barMenuItems(s) {
+  return [
+    { label: '✎ 編集する（' + s.member + '　' + shiftTimeText(s) + '）', action: function () { openShiftDialog(s); } },
+    { label: '🗑 削除する', danger: true, action: function () { editingShiftId = s.id; deleteShift(); } },
+  ];
+}
+
+// 表の上の横位置 x が何時何分か（step 分ごとに丸める）
+function minuteAt(track, x, range, step) {
+  const r = track.getBoundingClientRect();
+  const m = range[0] + (x - r.left) / r.width * (range[1] - range[0]);
+  return Math.max(0, Math.min(1439, Math.round(m / step) * step));
+}
+
+// 棒をドラッグで動かせるようにする（真ん中＝移動、両端＝開始/終了の変更）
+function enableDrag(bar, s, range) {
+  bar.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const r = bar.getBoundingClientRect();
+    const mode = e.clientX - r.left < 10 ? 'start' : r.right - e.clientX < 10 ? 'end' : 'move';
+    startDrag(bar, s, range, mode, e);
+  });
+}
+
+// ドラッグ中の動きと、離したときの保存
+function startDrag(bar, s, range, mode, e0) {
+  const track = bar.parentNode;
+  const width = track.getBoundingClientRect().width;
+  const total = range[1] - range[0];
+  const orig = shiftSpan(s);
+  let cur = orig.slice(), moved = false;
+  let pressTimer = e0.pointerType === 'touch' ? setTimeout(function () {
+    pressTimer = null;
+    if (!moved) { cleanup(); showMenu(e0.clientX, e0.clientY, barMenuItems(s)); }
+  }, LONG_PRESS_MS) : null;
+  bar.setPointerCapture(e0.pointerId);
+  bar.classList.add('dragging');
+
+  function onMove(e) {
+    const dx = e.clientX - e0.clientX;
+    if (!moved && Math.abs(dx) < 4) return;
+    moved = true;
+    if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+    const delta = Math.round(dx / width * total / SNAP_MIN) * SNAP_MIN;
+    cur = dragSpan(orig, delta, mode);
+    bar.style.left = (cur[0] - range[0]) / total * 100 + '%';
+    bar.style.width = (cur[1] - cur[0]) / total * 100 + '%';
+    bar.querySelector('.lbl').textContent = shiftTimeText({ start: minutesToTime(cur[0]), end: minutesToTime(cur[1]) });
+  }
+  function onUp() {
+    cleanup();
+    if (!moved) { if (Date.now() - lastMenuAt > 700) openShiftDialog(s); return; }
+    if (cur[0] === orig[0] && cur[1] === orig[1]) return;
+    saveDraggedShift(s, cur);
+  }
+  function cleanup() {
+    if (pressTimer) clearTimeout(pressTimer);
+    bar.classList.remove('dragging');
+    bar.removeEventListener('pointermove', onMove);
+    bar.removeEventListener('pointerup', onUp);
+    bar.removeEventListener('pointercancel', cleanup);
+  }
+  bar.addEventListener('pointermove', onMove);
+  bar.addEventListener('pointerup', onUp);
+  bar.addEventListener('pointercancel', cleanup);
+}
+
+// ドラッグした量から、新しい開始・終了（分）を出す
+function dragSpan(orig, delta, mode) {
+  let a = orig[0], b = orig[1];
+  if (mode === 'move') { a += delta; b += delta; }
+  if (mode === 'start') a = Math.min(a + delta, b - SNAP_MIN);
+  if (mode === 'end') b = Math.max(b + delta, a + SNAP_MIN);
+  if (a < 0) { b -= a; a = 0; }
+  if (a > 1439) { b -= a - 1439; a = 1439; }
+  if (b - a >= 1440) b = a + 1440 - SNAP_MIN;
+  return [a, b];
+}
+
+// ドラッグで変えた時間を保存する（重なりなどで保存できなければ元に戻す）
+function saveDraggedShift(s, span) {
+  const data = { id: s.id, date: s.date, member: s.member, location: s.location,
+    start: minutesToTime(span[0]), end: minutesToTime(span[1]), memo: s.memo };
+  call('adminSaveShift', admin.name, admin.pin, data).then(function () {
+    toast(s.member + ' さんを ' + shiftTimeText(data) + ' に変更しました');
+    loadShifts();
+  }).catch(function (e) { showError(e); loadShifts(); });
+}

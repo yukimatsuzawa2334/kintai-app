@@ -1,0 +1,403 @@
+// ログイン中の管理者と、担当拠点・メンバーの情報
+let admin = null;
+let adminInfo = null;
+let editingId = null;
+
+// 画面を切りかえる（指定した画面だけ表示）
+function showScreen(id) {
+  ['admin-login-screen', 'admin-screen'].forEach(function (s) {
+    $(s).hidden = s !== id;
+  });
+}
+
+// 選択肢（option）の HTML を作る
+function options(list, firstLabel) {
+  return (firstLabel ? '<option value="">' + firstLabel + '</option>' : '') +
+    list.map(function (v) { return '<option>' + escapeHtml(v) + '</option>'; }).join('');
+}
+
+// 管理者ログイン画面を出す
+// 暗証番号がまだ決まっていない管理者の名前
+let adminNeedsPin = [];
+
+function openAdminLogin() {
+  showScreen('admin-login-screen');
+  call('getAdminNames').then(function (list) {
+    adminNeedsPin = list.filter(function (a) { return a.needsPin; }).map(function (a) { return a.name; });
+    $('admin-name').innerHTML = '<option value="">管理者名を選んでください</option>' + list.map(function (a) {
+      return '<option value="' + escapeHtml(a.name) + '">' + escapeHtml(a.name) + (a.needsPin ? '（はじめて）' : '') + '</option>';
+    }).join('');
+    updateAdminLoginMode();
+  }).catch(showError);
+}
+
+// 選んだ管理者が「はじめて」なら、暗証番号を決める表示にする
+function updateAdminLoginMode() {
+  const first = adminNeedsPin.indexOf($('admin-name').value) >= 0;
+  $('admin-first-note').hidden = !first;
+  $('admin-pin2-wrap').hidden = !first;
+  $('admin-pin-label').textContent = first ? '新しい暗証番号（4桁の数字）' : '管理者の暗証番号（4桁）';
+  $('admin-login-btn').textContent = first ? '暗証番号を決めてログイン' : 'ログイン';
+}
+
+// 管理者ログインボタンを押したとき
+function onAdminLogin() {
+  const name = $('admin-name').value;
+  const pin = $('admin-pin').value;
+  const first = adminNeedsPin.indexOf(name) >= 0;
+  if (first) {
+    if (!/^\d{4}$/.test(pin)) return toast('暗証番号は4桁の数字にしてください', true);
+    if (pin !== $('admin-pin2').value) return toast('2回入れた番号がちがいます。もう一度入れてください', true);
+  } else if (!name || pin.length !== 4) {
+    return toast('管理者名と4桁の暗証番号を入れてください', true);
+  }
+  call(first ? 'adminSetFirstPin' : 'adminLogin', name, pin).then(function (info) {
+    admin = { name: name, pin: pin };
+    adminInfo = info;
+    $('admin-pin').value = '';
+    $('admin-pin2').value = '';
+    if (first) toast('暗証番号を決めました。次からはこの番号でログインしてください');
+    showAdmin();
+  }).catch(showError);
+}
+
+// 管理者画面を表示する
+function showAdmin() {
+  showScreen('admin-screen');
+  $('admin-label').textContent = adminInfo.name + '（' + adminInfo.locations.join('・') + '）';
+  $('f-month').value = adminInfo.month;
+  $('f-location').innerHTML = options(adminInfo.locations, 'すべての担当拠点');
+  fillMemberFilter();
+  showSection('records');
+  loadRecords();
+}
+
+// 拠点に合わせて、メンバーの選択肢を作る
+function fillMemberFilter() {
+  $('f-member').innerHTML = options(membersOf($('f-location').value), 'すべてのメンバー');
+}
+
+// 拠点（空なら全担当拠点）で働くメンバーの名前一覧
+function membersOf(location) {
+  const locs = location ? [location] : adminInfo.locations;
+  const names = [];
+  locs.forEach(function (l) {
+    (adminInfo.members[l] || []).forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
+  });
+  return names;
+}
+
+// 打刻の一覧を読みこむ
+function loadRecords() {
+  const filter = { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value };
+  call('adminRecords', admin.name, admin.pin, filter).then(function (res) {
+    renderRecords(res.records);
+    renderForgotten(res.forgotten);
+    return call('adminPayroll', admin.name, admin.pin, filter);
+  }).then(function (res) {
+    renderPayroll(res);
+    loadShifts();
+  }).catch(showError);
+}
+
+// シフト欄で選んでいる拠点・シフト一覧・日付
+let shiftLocation = null;
+let adminShiftList = [];
+let selectedDay = null;
+
+// シフトを読みこむ（月は上の絞りこみ、拠点はシフト欄のタブ）
+function loadShifts() {
+  if (adminInfo.locations.indexOf(shiftLocation) < 0) shiftLocation = adminInfo.locations[0];
+  renderShiftTabs();
+  const filter = { month: $('f-month').value, location: shiftLocation, member: $('f-member').value };
+  call('adminShifts', admin.name, admin.pin, filter).then(renderAdminShifts).catch(showError);
+}
+
+// 拠点のタブを並べる
+function renderShiftTabs() {
+  $('a-shift-tabs').innerHTML = adminInfo.locations.map(function (l) {
+    const on = l === shiftLocation;
+    const color = colorOf(l, adminInfo.locations);
+    return '<button class="tab' + (on ? ' active' : '') + '" data-loc="' + escapeHtml(l) + '" style="' +
+      (on ? 'background:' + color + ';' : 'border-bottom-color:' + color + ';') + '">' + escapeHtml(l) + '</button>';
+  }).join('');
+  Array.prototype.forEach.call($('a-shift-tabs').querySelectorAll('.tab'), function (b) {
+    b.onclick = function () { shiftLocation = b.dataset.loc; loadShifts(); };
+  });
+}
+
+// 月のカレンダーに、その日に入っている人の名前を出す
+function renderAdminShifts(shifts) {
+  adminShiftList = shifts;
+  if (selectedDay && selectedDay.slice(0, 7) !== $('f-month').value) selectedDay = null;
+  renderCalendar($('a-calendar'), $('f-month').value, shifts, {
+    namesOnly: true,
+    selected: selectedDay,
+    color: function () { return colorOf(shiftLocation, adminInfo.locations); },
+    onDay: function (date) { selectedDay = date; renderAdminShifts(adminShiftList); },
+  });
+  bindCalendarMenu();
+  renderDayTimeline();
+}
+
+// 時刻 "09:30" を分にする
+function toMinutes(t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)); }
+
+// シフトの開始・終了（分）。終了が開始より前なら翌日まで
+function shiftSpan(s) {
+  const a = toMinutes(s.start);
+  let b = toMinutes(s.end);
+  if (b <= a) b += 1440;
+  return [a, b];
+}
+
+// 表の時間の範囲（その日のシフトがすべて入るように、前後を1時間単位でそろえる）
+function timelineRange(list) {
+  let from = 9 * 60, to = 18 * 60;
+  list.forEach(function (s) { const sp = shiftSpan(s); from = Math.min(from, sp[0]); to = Math.max(to, sp[1]); });
+  return [Math.floor(from / 60) * 60, Math.ceil(to / 60) * 60];
+}
+
+// 選んだ日の時間帯の表（横が時刻、1行が1人）
+function renderDayTimeline() {
+  $('a-day').hidden = !selectedDay;
+  if (!selectedDay) return;
+  const d = new Date(selectedDay + 'T00:00:00');
+  const list = adminShiftList.filter(function (s) { return s.date === selectedDay; })
+    .sort(function (a, b) { return shiftSpan(a)[0] - shiftSpan(b)[0]; });
+  const range = timelineRange(list);
+  $('a-day').innerHTML = '<h3>' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ') ' +
+    escapeHtml(shiftLocation) + '　' + list.length + '人<button id="a-day-add" class="tab">＋ この日に追加</button></h3>' +
+    (list.length ? '<div class="tl">' + timelineScaleHtml(range) + list.map(function (s, i) {
+      return timelineRowHtml(s, i, range);
+    }).join('') + '</div>' : '<p class="note">この日のシフトはまだありません。</p>');
+  $('a-day-add').onclick = function () { openShiftDialog(null, selectedDay); };
+  Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-name'), function (el) {
+    el.onclick = function () { openShiftDialog(list[el.dataset.i]); };
+  });
+  bindTimeline(list, range);
+}
+
+// 時間帯の表の目盛り（時間が長いときは2時間おき）
+function timelineScaleHtml(range) {
+  const hours = (range[1] - range[0]) / 60;
+  const step = hours > 14 ? 2 : 1;
+  let ticks = '';
+  for (let h = range[0] / 60; h <= range[1] / 60; h += step) {
+    const left = (h * 60 - range[0]) / (range[1] - range[0]) * 100;
+    ticks += '<span style="left:' + left + '%">' + (h >= 24 ? '翌' + (h - 24) : h) + '</span>';
+  }
+  const grid = 'background-size:' + (100 / hours) + '% 100%';
+  window._tlGrid = grid;
+  return '<div class="tl-scale"><span></span><div class="ticks">' + ticks + '</div></div>';
+}
+
+// 時間帯の表の1行（1人分のシフトを横の棒で出す）
+function timelineRowHtml(s, i, range) {
+  const sp = shiftSpan(s);
+  const total = range[1] - range[0];
+  const left = (sp[0] - range[0]) / total * 100;
+  const width = (sp[1] - sp[0]) / total * 100;
+  const color = colorOf(shiftLocation, adminInfo.locations);
+  return '<div class="tl-row" title="' + escapeHtml(s.memo || '') + '"><span class="tl-name" data-i="' + i + '">' + escapeHtml(s.member) +
+    '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '"><div class="tl-bar" data-i="' + i +
+    '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl">' + shiftTimeText(s) +
+    '</span><span class="h hl"></span><span class="h hr"></span></div></div></div>';
+}
+
+// シフトの追加・修正フォームを開く（s がなければ追加）
+let editingShiftId = null;
+// preset: テンプレや表から渡される初期値（start / end / member）
+function openShiftDialog(s, date, preset) {
+  preset = preset || {};
+  editingShiftId = s ? s.id : null;
+  $('s-title').textContent = s ? 'シフトを修正' : 'シフトを追加';
+  $('s-member').innerHTML = options(membersOf(''));
+  $('s-location').innerHTML = options(adminInfo.locations);
+  $('s-date').value = s ? s.date : date;
+  $('s-member').value = s ? s.member : (preset.member || $('f-member').value || $('s-member').value);
+  $('s-location').value = s ? s.location : (shiftLocation || $('s-location').value);
+  $('s-start').value = s ? s.start : (preset.start || (window._lastShift ? window._lastShift.start : '09:00'));
+  $('s-end').value = s ? s.end : (preset.end || (window._lastShift ? window._lastShift.end : '17:00'));
+  $('s-memo').value = s ? s.memo : '';
+  $('s-delete').hidden = !s;
+  renderTemplateChips();
+  $('shift-dialog').hidden = false;
+}
+
+// シフトを保存する
+function saveShift() {
+  if (window._savingShift) return;
+  window._savingShift = true;
+  const done = function () { window._savingShift = false; };
+  const data = {
+    id: editingShiftId, date: $('s-date').value, member: $('s-member').value, location: $('s-location').value,
+    start: $('s-start').value, end: $('s-end').value, memo: $('s-memo').value,
+  };
+  call('adminSaveShift', admin.name, admin.pin, data).then(function () {
+    done();
+    window._lastShift = { start: data.start, end: data.end };
+    $('shift-dialog').hidden = true;
+    toast('シフトを保存しました');
+    loadRecords();
+  }).catch(function (e) { done(); showError(e); });
+}
+
+// シフトを削除する（確認してから）
+function deleteShift() {
+  if (!confirm('このシフトを削除しますか？')) return;
+  call('adminDeleteShift', admin.name, admin.pin, editingShiftId).then(function () {
+    $('shift-dialog').hidden = true;
+    toast('シフトを削除しました');
+    loadRecords();
+  }).catch(showError);
+}
+
+// 金額を「12,345円」の形にする
+
+// 給料の計算結果を表に出す（掛け持ちの人は小計も出す）
+function renderPayroll(res) {
+  const counts = {};
+  res.rows.forEach(function (r) { counts[r.member] = (counts[r.member] || 0) + 1; });
+  let html = '';
+  res.rows.forEach(function (r, i) {
+    r.firstOfMember = i === 0 || res.rows[i - 1].member !== r.member;
+    html += payRowHtml(r);
+    const next = res.rows[i + 1];
+    if (counts[r.member] > 1 && (!next || next.member !== r.member)) html += subtotalHtml(r.member, res.rows);
+  });
+  html += '<tr class="grand"><td colspan="10">合計</td><td>' + yen(res.total) + '</td></tr>';
+  $('pay-body').innerHTML = res.rows.length ? html : '<tr><td colspan="11">この条件の勤務はありません</td></tr>';
+  $('payslip-all-btn').disabled = !res.rows.length;
+  Array.prototype.forEach.call($('pay-body').querySelectorAll('.slip'), function (b) {
+    b.onclick = function () { makePayslip(b.dataset.member); };
+  });
+}
+
+// 給料の表の1行
+function payRowHtml(r) {
+  const md = function (d) { return Number(d.slice(5, 7)) + '/' + Number(d.slice(8)); };
+  const pay = r.periods && r.periods.length > 1 ? r.periods.map(function (p, i) {
+    return '<span class="pay-period">' + p.payType + ' ' + yen(p.amount) + '（' + (i === 0 ? '〜' + md(p.to) : i === r.periods.length - 1 ? md(p.from) + '〜' : md(p.from) + '〜' + md(p.to)) + '）</span>';
+  }).join('') : r.payType === '月給' ? '月給 ' + yen(r.amount) + '<span class="off">時間単価 ' + yen(r.rate) + '</span>' : '時給 ' + yen(r.amount);
+  const off = function (on) { return on ? '' : '<span class="off">割増なし</span>'; };
+  const slip = r.firstOfMember ? '<button class="mini slip" data-member="' + escapeHtml(r.member) + '">明細</button>' : '';
+  return '<tr><td>' + escapeHtml(r.member) + slip + '</td><td>' + escapeHtml(r.location) + '</td><td>' + pay + '</td><td>' +
+    r.days + '日</td><td>' + r.work + '</td><td>' + r.overtimeTime + off(r.overtimeOn) + '</td><td>' + r.nightTime + off(r.nightOn) +
+    '</td><td>' + yen(r.base) + '</td><td>' + yen(r.overtimePay) + '</td><td>' + yen(r.nightPay) + '</td><td><b>' + yen(r.total) + '</b></td></tr>';
+}
+
+// 掛け持ちの人の小計の行
+function subtotalHtml(member, rows) {
+  const sum = rows.filter(function (r) { return r.member === member; }).reduce(function (s, r) { return s + r.total; }, 0);
+  return '<tr class="sub"><td colspan="10">' + escapeHtml(member) + ' さん 小計</td><td>' + yen(sum) + '</td></tr>';
+}
+
+// 打刻の一覧を表に出す
+function renderRecords(list) {
+  window._records = list;
+  $('record-body').innerHTML = list.length ? list.map(function (r, i) {
+    const edited = r.method !== '打刻' ? '<span class="edited">' + escapeHtml(r.method + '（' + r.by + '）') + '</span>' : '';
+    return '<tr><td>' + r.date + '</td><td>' + r.time + edited + '</td><td>' + escapeHtml(r.member) + '</td><td>' +
+      escapeHtml(r.location) + '</td><td>' + r.type + '</td><td>' +
+      '<button class="mini btn-edit" data-i="' + i + '">修正</button>' +
+      '<button class="mini btn-del" data-i="' + i + '">取消</button></td></tr>';
+  }).join('') : '<tr><td colspan="6">この条件の打刻はありません</td></tr>';
+  bindRowButtons();
+}
+
+// 表の「修正」「取消」ボタンに処理をつなぐ
+function bindRowButtons() {
+  Array.prototype.forEach.call($('record-body').querySelectorAll('.btn-edit'), function (b) {
+    b.onclick = function () { openDialog(window._records[b.dataset.i]); };
+  });
+  Array.prototype.forEach.call($('record-body').querySelectorAll('.btn-del'), function (b) {
+    b.onclick = function () { cancelRecord(window._records[b.dataset.i]); };
+  });
+}
+
+// 退勤の押し忘れがあれば、上に知らせる
+function renderForgotten(list) {
+  const nav = document.querySelector('#admin-nav button.on');
+  $('forgotten').dataset.empty = list.length ? '0' : '1';
+  $('forgotten').hidden = !list.length || (nav && nav.dataset.sec !== 'records');
+  $('forgotten').innerHTML = '<h2>⚠️ 確認が必要な打刻があります</h2><ul>' + list.map(function (f) {
+    return '<li>' + f.start + '　' + escapeHtml(f.member) + '（' + escapeHtml(f.location) + '）：' + escapeHtml(f.message) + '</li>';
+  }).join('') + '</ul><p>このままだと勤務時間が正しく計算されません。「修正」「取消」「＋ 打刻を追加」で直してください。</p>';
+}
+
+// 追加・修正のフォームを開く（r がなければ追加）
+function openDialog(r) {
+  editingId = r ? r.id : null;
+  $('dialog-title').textContent = r ? '打刻を修正' : '打刻を追加';
+  $('d-member').innerHTML = options(membersOf(''));
+  $('d-location').innerHTML = options(adminInfo.locations);
+  $('d-member').value = r ? r.member : ($('f-member').value || $('d-member').value);
+  $('d-location').value = r ? r.location : ($('f-location').value || $('d-location').value);
+  $('d-time').value = r ? r.input : nowInput();
+  $('d-type').value = r ? r.type : '退勤';
+  $('d-memo').value = r ? (r.memo || '') : '';
+  $('record-dialog').hidden = false;
+}
+
+// 今の日時を、日時入力欄の形（2026-12-16T21:00）にする
+function nowInput() {
+  const d = new Date();
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+// フォームの内容を保存する
+function saveRecord() {
+  if (window._saving) return;
+  window._saving = true;
+  $('d-save').disabled = true;
+  const done = function () { window._saving = false; $('d-save').disabled = false; };
+  const data = {
+    id: editingId, member: $('d-member').value, location: $('d-location').value,
+    input: $('d-time').value, type: $('d-type').value, memo: $('d-memo').value,
+  };
+  call('adminSaveRecord', admin.name, admin.pin, data).then(function () {
+    done();
+    $('record-dialog').hidden = true;
+    toast(editingId ? '修正しました' : '追加しました');
+    loadRecords();
+  }).catch(function (e) { done(); showError(e); });
+}
+
+// 打刻を取り消す（確認してから）
+function cancelRecord(r) {
+  if (!confirm(r.date + ' ' + r.time + ' ' + r.member + '（' + r.location + '）の「' + r.type + '」を取り消しますか？')) return;
+  call('adminCancelRecord', admin.name, admin.pin, r.id).then(function () {
+    toast('取り消しました');
+    loadRecords();
+  }).catch(showError);
+}
+
+// 管理者のログアウト
+function adminLogout() {
+  admin = null;
+  adminInfo = null;
+  masterData = null;   // 前の管理者の登録データを残さない
+  ['record-dialog', 'shift-dialog', 'staff-dialog', 'adm-dialog', 'pdf-dialog', 'slip-dialog'].forEach(function (id) { $(id).hidden = true; });
+  openAdminLogin();
+}
+
+// 管理者まわりのボタンに処理をつなぐ
+$('admin-login-btn').onclick = onAdminLogin;
+$('admin-pin').onkeydown = function (e) { if (e.key === 'Enter') onAdminLogin(); };
+$('admin-pin2').onkeydown = function (e) { if (e.key === 'Enter') onAdminLogin(); };
+$('admin-name').onchange = updateAdminLoginMode;
+$('admin-logout-btn').onclick = adminLogout;
+$('f-month').onchange = loadRecords;
+$('f-location').onchange = function () { fillMemberFilter(); loadRecords(); };
+$('f-member').onchange = loadRecords;
+$('add-record-btn').onclick = function () { openDialog(null); };
+$('d-cancel').onclick = function () { $('record-dialog').hidden = true; };
+$('d-save').onclick = saveRecord;
+$('s-save').onclick = saveShift;
+$('s-delete').onclick = deleteShift;
+$('s-close').onclick = function () { $('shift-dialog').hidden = true; };
+
+// パソコン用の管理画面を開いたら、まずログイン画面
+openAdminLogin();

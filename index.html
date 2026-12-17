@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>勤怠</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1f4e79">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="勤怠">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- ① 名前を選ぶ -->
+  <section id="names-screen" class="screen">
+    <header class="hero">
+      <div class="hero-time" id="big-time">--:--</div>
+      <div class="hero-date" id="big-date"></div>
+      <div id="device-badge" class="device-badge" hidden></div>
+    </header>
+    <div class="body">
+      <h2 class="ttl">自分の名前をタップ</h2>
+      <div id="name-grid" class="name-grid"><p class="muted">読みこみ中…</p></div>
+    </div>
+    <footer class="foot">
+      <button id="to-setup" class="text-btn">⚙ この端末の設定</button>
+    </footer>
+  </section>
+
+  <!-- ② 暗証番号 -->
+  <section id="pin-screen" class="screen" hidden>
+    <header class="bar">
+      <button id="pin-back" class="bar-btn">‹ 戻る</button>
+      <span id="pin-who" class="bar-title"></span>
+      <span class="bar-btn"></span>
+    </header>
+    <div class="body center">
+      <p id="pin-guide" class="pin-guide">暗証番号を入れてください</p>
+      <div id="pin-dots" class="pin-dots"><i></i><i></i><i></i><i></i></div>
+      <div class="keypad" id="keypad">
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+        <span></span><button data-k="0">0</button><button data-k="del" class="del">⌫</button>
+      </div>
+      <label id="remember-wrap" class="remember"><input id="remember" type="checkbox" checked> このスマホでログインしたままにする</label>
+    </div>
+  </section>
+
+  <!-- ③ ログイン後 -->
+  <section id="home-screen" class="screen" hidden>
+    <header class="bar">
+      <span class="bar-btn"></span>
+      <span class="bar-title"><span id="me-name"></span> さん</span>
+      <button id="logout-btn" class="bar-btn right">ログアウト</button>
+    </header>
+
+    <!-- 打刻 -->
+    <div class="body tab-body" id="tab-punch">
+      <div class="now-card">
+        <div class="now-time" id="now-time">--:--</div>
+        <div class="now-date" id="now-date"></div>
+      </div>
+      <div id="loc-seg" class="seg"></div>
+      <p id="state-text" class="state"></p>
+      <div id="action-buttons" class="actions"></div>
+      <h3 class="sub">今日の打刻</h3>
+      <ul id="today-list" class="list"></ul>
+    </div>
+
+    <!-- シフト -->
+    <div class="body tab-body" id="tab-shift" hidden>
+      <div class="cal-nav">
+        <button id="m-prev" class="round">‹</button>
+        <h2 id="m-shift-title">シフト</h2>
+        <button id="m-next" class="round">›</button>
+      </div>
+      <div id="m-calendar" class="panel"></div>
+      <ul id="m-shift-list" class="list"></ul>
+    </div>
+
+    <!-- 勤務 -->
+    <div class="body tab-body" id="tab-work" hidden>
+      <h2 id="month-title" class="ttl">今月の勤務</h2>
+      <div class="panel">
+        <table class="table">
+          <thead><tr><th>拠点</th><th>日数</th><th>時間</th></tr></thead>
+          <tbody id="month-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <nav class="tabbar">
+      <button data-tab="punch" class="on"><span>⏱</span>打刻</button>
+      <button data-tab="shift"><span>📅</span>シフト</button>
+      <button data-tab="work"><span>📊</span>勤務</button>
+    </nav>
+  </section>
+
+  <!-- ④ 端末の設定（管理者が、勤務地のタブレットを打刻用に登録する） -->
+  <section id="setup-screen" class="screen" hidden>
+    <header class="bar">
+      <button id="setup-back" class="bar-btn">‹ 戻る</button>
+      <span class="bar-title">この端末の設定</span>
+      <span class="bar-btn"></span>
+    </header>
+    <div class="body">
+      <div class="panel">
+        <p id="setup-status" class="setup-status"></p>
+        <p class="muted small">勤務地のタブレットを「打刻用の端末」に登録すると、スタッフはその端末からその拠点の打刻ができます。登録・解除は管理者が行います。</p>
+      </div>
+      <div class="panel" id="setup-login">
+        <h3 class="sub">管理者の確認</h3>
+        <label>管理者名<select id="su-admin"></select></label>
+        <label>管理者の暗証番号<input id="su-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        <button id="su-login" class="primary wide">確認する</button>
+      </div>
+      <div class="panel" id="setup-form" hidden>
+        <h3 class="sub">打刻用に登録</h3>
+        <label>拠点<select id="su-loc"></select></label>
+        <label>端末の名前<input id="su-name" type="text" placeholder="例：フロントのiPad"></label>
+        <button id="su-register" class="primary wide">この端末を打刻用に登録</button>
+        <button id="su-remove" class="danger-btn wide" hidden>この端末の登録を外す</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 打刻できたときの大きな表示 -->
+  <div id="done" class="done" hidden>
+    <div class="done-mark">✓</div>
+    <div class="done-type" id="done-type"></div>
+    <div class="done-time" id="done-time"></div>
+    <div class="done-loc" id="done-loc"></div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="loading" class="loading" hidden><div class="spinner"></div></div>
+
+  <script src="js/common.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/staff.js"></script>
+</body>
+</html>

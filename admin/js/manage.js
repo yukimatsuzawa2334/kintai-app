@@ -1,0 +1,460 @@
+// =============================================
+// 管理者画面の切りかえ（打刻・シフト・給料・マスタ管理）と、マスタ管理の画面
+// =============================================
+
+let masterData = null;
+let editingStaff = null;
+
+// ---------- 画面の切りかえ ----------
+
+// 指定した欄だけを表示する
+function showSection(sec) {
+  Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
+    b.classList.toggle('on', b.dataset.sec === sec);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#content > [data-sec]'), function (el) {
+    if (el.id === 'forgotten') el.hidden = sec !== 'records' || !el.innerHTML || el.dataset.empty === '1';
+    else if (el.id === 'admin-card') el.hidden = sec !== 'manage' || !(masterData && masterData.admins);
+    else el.hidden = el.dataset.sec !== sec;
+  });
+  $('filter-card').hidden = sec === 'manage';
+  if (sec === 'manage') loadMaster();
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
+  b.onclick = function () { showSection(b.dataset.sec); };
+});
+
+// ---------- 登録データの読みこみ ----------
+
+// 拠点とスタッフを読みこむ
+function loadMaster() {
+  call('adminMasterData', admin.name, admin.pin).then(renderMaster).catch(showError);
+}
+
+// 登録画面を描く
+function renderMaster(data) {
+  masterData = data;
+  renderSettings(data);
+  renderLocationTable(data);
+  renderStaffTable(data);
+  renderTemplateTable();
+  renderDevices(data);
+  renderAdminTable(data);
+}
+
+// ---------- 打刻用の端末 ----------
+
+// 登録済みの打刻用端末の一覧（登録は、勤務地のタブレットで、スタッフ用アプリの「この端末の設定」から行う）
+function renderDevices(data) {
+  $('dev-body').innerHTML = data.devices.map(function (x, i) {
+    return '<tr><td>' + escapeHtml(x.name) + '</td><td>' + escapeHtml(x.location) + '</td><td>' + escapeHtml(x.by || '') + '</td><td>' +
+      escapeHtml(x.createdAt) + '</td><td><button class="mini btn-del dev-del" data-i="' + i + '">外す</button></td></tr>';
+  }).join('') || '<tr><td colspan="5">まだ登録された端末はありません</td></tr>';
+  Array.prototype.forEach.call($('dev-body').querySelectorAll('.dev-del'), function (b) {
+    b.onclick = function () { removeDevice(data.devices[b.dataset.i]); };
+  });
+}
+
+// 端末の登録を外す
+function removeDevice(x) {
+  if (!confirm(x.name + '（' + x.location + '）の登録を外しますか？\nその端末からは打刻できなくなります。')) return;
+  call('adminDeleteDevice', admin.name, admin.pin, x.id).then(function (d) {
+    toast('登録を外しました');
+    renderMaster(d);
+  }).catch(showError);
+}
+
+// ---------- 会社の情報 ----------
+
+function renderSettings(data) {
+  const st = data.settings || {};
+  $('set-company').value = st.companyName || '';
+  $('set-info').value = st.companyInfo || '';
+  $('set-note').value = st.payslipNote || '';
+  ['set-company', 'set-info', 'set-note'].forEach(function (id) { $(id).disabled = !data.canEditSettings; });
+  $('set-save').hidden = !data.canEditSettings;
+  $('set-msg').hidden = data.canEditSettings;
+}
+
+$('set-save').onclick = function () {
+  const data = { companyName: $('set-company').value, companyInfo: $('set-info').value, payslipNote: $('set-note').value };
+  call('adminSaveSettings', admin.name, admin.pin, data).then(function (d) {
+    adminInfo.settings = d.settings;
+    toast('会社の情報を保存しました');
+    renderMaster(d);
+  }).catch(showError);
+};
+
+// ---------- シフトのテンプレ ----------
+
+function renderTemplateTable() {
+  const list = adminInfo.templates || [];
+  $('tpl-body').innerHTML = list.map(function (t, i) {
+    return '<tr><td>' + escapeHtml(t.name) + '</td><td>' + (t.location ? escapeHtml(t.location) : '全拠点') + '</td><td>' + t.start + '〜' +
+      (t.end <= t.start ? '翌' : '') + t.end + '</td><td><button class="mini btn-del tpl-del" data-i="' + i + '">削除</button></td></tr>';
+  }).join('') || '<tr><td colspan="4">テンプレはまだありません</td></tr>';
+  $('tpl-loc').innerHTML = (masterData && masterData.canEditLocations ? '<option value="">全拠点で使う</option>' : '') +
+    adminInfo.locations.map(function (l) { return '<option value="' + escapeHtml(l) + '">' + escapeHtml(l) + '</option>'; }).join('');
+  Array.prototype.forEach.call($('tpl-body').querySelectorAll('.tpl-del'), function (b) {
+    b.onclick = function () { deleteTemplate(list[b.dataset.i]); };
+  });
+}
+
+$('tpl-add-btn').onclick = function () {
+  const data = { name: $('tpl-name').value.trim(), location: $('tpl-loc').value, start: $('tpl-start').value, end: $('tpl-end').value };
+  if (!data.name) return toast('テンプレの名前を入れてください', true);
+  if (!data.start || !data.end) return toast('開始と終了の時刻を入れてください', true);
+  call('adminSaveTemplate', admin.name, admin.pin, data).then(function (list) {
+    adminInfo.templates = list;
+    ['tpl-name', 'tpl-start', 'tpl-end'].forEach(function (id) { $(id).value = ''; });
+    toast('テンプレ「' + data.name + '」を保存しました');
+    renderTemplateTable();
+  }).catch(showError);
+};
+
+// 登録が変わったら、管理者画面の拠点やメンバーの選択肢も新しくする
+function refreshAdminInfo(data) {
+  renderMaster(data);
+  return call('adminLogin', admin.name, admin.pin).then(function (info) {
+    const month = $('f-month').value;
+    adminInfo = info;
+    $('admin-label').textContent = info.name + '（' + info.locations.join('・') + '）';
+    $('f-location').innerHTML = options(info.locations, 'すべての担当拠点');
+    fillMemberFilter();
+    $('f-month').value = month;
+  });
+}
+
+// ---------- 拠点 ----------
+
+// 拠点の表（全拠点の管理者は、設定の変更・追加・削除ができる）
+function renderLocationTable(data) {
+  const can = data.canEditLocations;
+  const sel = function (loc, key, on) {
+    if (!can) return on ? 'あり' : 'なし';
+    return '<select class="mini-sel" data-loc="' + escapeHtml(loc) + '" data-key="' + key + '"><option' + (on ? ' selected' : '') +
+      '>あり</option><option' + (on ? '' : ' selected') + '>なし</option></select>';
+  };
+  $('loc-body').innerHTML = data.locations.map(function (l) {
+    const del = can && !l.inUse ? '<button class="mini btn-del" data-del="' + escapeHtml(l.name) + '">削除</button>' : '';
+    return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + sel(l.name, 'overtime', l.overtime) + '</td><td>' +
+      sel(l.name, 'night', l.night) + '</td><td>' + del + '</td></tr>';
+  }).join('') || '<tr><td colspan="4">拠点がまだありません</td></tr>';
+  $('loc-add').hidden = !can;
+  $('loc-note').textContent = can ? '残業代・深夜手当は、選ぶとすぐに保存されます。スタッフや打刻がある拠点は削除できません。'
+    : '拠点の追加と設定の変更は、全拠点を担当する管理者だけができます。';
+  bindLocationTable(data);
+}
+
+// 拠点の表のボタンや選択肢に処理をつなぐ
+function bindLocationTable(data) {
+  Array.prototype.forEach.call($('loc-body').querySelectorAll('select'), function (s) {
+    s.onchange = function () {
+      const l = data.locations.find(function (x) { return x.name === s.dataset.loc; });
+      const next = { name: l.name, overtime: l.overtime, night: l.night };
+      next[s.dataset.key] = s.value === 'あり';
+      call('adminSaveLocation', admin.name, admin.pin, next).then(function (d) {
+        toast(l.name + ' の設定を保存しました');
+        renderMaster(d);
+      }).catch(function (e) { showError(e); loadMaster(); });
+    };
+  });
+  Array.prototype.forEach.call($('loc-body').querySelectorAll('[data-del]'), function (b) {
+    b.onclick = function () {
+      if (!confirm(b.dataset.del + ' を削除しますか？')) return;
+      call('adminDeleteLocation', admin.name, admin.pin, b.dataset.del).then(function (d) {
+        toast('削除しました');
+        return refreshAdminInfo(d);
+      }).catch(showError);
+    };
+  });
+}
+
+// 拠点を追加する
+$('loc-add-btn').onclick = function () {
+  const data = { isNew: true, name: $('loc-name').value.trim(), overtime: $('loc-ot').checked, night: $('loc-night').checked };
+  if (!data.name) return toast('拠点の名前を入れてください', true);
+  call('adminSaveLocation', admin.name, admin.pin, data).then(function (d) {
+    $('loc-name').value = '';
+    toast(data.name + ' を追加しました');
+    return refreshAdminInfo(d);
+  }).catch(showError);
+};
+
+// ---------- スタッフ ----------
+
+// スタッフの表
+function renderStaffTable(data) {
+  $('staff-body').innerHTML = data.staff.map(function (s, i) {
+    const lines = s.assignments.map(function (a) {
+      const mine = adminInfo.locations.indexOf(a.location) >= 0;
+      return '<span class="assign-line' + (mine ? '' : ' other') + '">' + escapeHtml(a.location) + '　' + a.payType + ' ' + yen(a.amount) +
+        (a.payType === '月給' ? '（' + (a.monthlyHours || 160) + '時間）' : '') + '</span>' +
+        (a.changes || []).map(function (c) {
+          return '<span class="assign-line change">→ ' + dayText(c.start) + 'から ' + c.payType + ' ' + yen(c.amount) + '</span>';
+        }).join('');
+    }).join('') || '<span class="assign-line other">所属なし</span>';
+    return '<tr class="' + (s.status === '退職' ? 'retired' : '') + '"><td>' + escapeHtml(s.name) + (s.mobile ? '<span class="mobile-ok">スマホ打刻OK</span>' : '') + '</td><td>' + s.status + '</td><td>' + lines +
+      '</td><td><button class="mini btn-edit" data-i="' + i + '">編集</button></td></tr>';
+  }).join('') || '<tr><td colspan="4">スタッフがまだいません</td></tr>';
+  Array.prototype.forEach.call($('staff-body').querySelectorAll('.btn-edit'), function (b) {
+    b.onclick = function () { openStaffDialog(data.staff[b.dataset.i]); };
+  });
+}
+
+// スタッフの追加・変更フォームを開く（s がなければ追加）
+function openStaffDialog(s) {
+  editingStaff = s || null;
+  $('st-title').textContent = s ? s.name + ' さんを編集' : 'スタッフを追加';
+  $('st-name').value = s ? s.name : '';
+  $('st-name').disabled = !!s;
+  $('st-status').value = s ? s.status : '在籍';
+  $('st-mobile').checked = !!(s && s.mobile);
+  const locked = s && !s.canEditBasics;
+  $('st-status').disabled = locked;
+  $('st-mobile').disabled = locked;
+  pinReset = false;
+  renderPinState(s, locked);
+  renderAssignRows(s);
+  $('staff-dialog').hidden = false;
+}
+
+// 暗証番号の状態（決まっているか）と、リセットボタン
+let pinReset = false;
+function renderPinState(s, locked) {
+  const has = s && s.hasPin && !pinReset;
+  $('st-pin-state').textContent = !s ? '暗証番号：本人が最初のログインで決めます'
+    : pinReset ? '暗証番号：保存するとリセットされます' : has ? '暗証番号：設定済み' : '暗証番号：まだ（本人が最初のログインで決めます）';
+  $('st-pin-reset').hidden = !has || locked;
+  $('st-pin-reset').parentNode.classList.toggle('reset', pinReset);
+  $('st-pin-note').textContent = locked ? 'ほかの管理者の拠点にも所属しているため、暗証番号のリセットと状態の変更は全拠点の管理者が行います。'
+    : s ? '本人が暗証番号を忘れたときは「リセット」→「保存する」。次のログインで本人が決め直します。'
+    : '登録したら、早めに本人にログインしてもらい、暗証番号を決めてもらってください。';
+}
+
+$('st-pin-reset').onclick = function () {
+  if (!confirm(editingStaff.name + ' さんの暗証番号をリセットしますか？（保存すると、次のログインで本人が決め直します）')) return;
+  pinReset = true;
+  renderPinState(editingStaff, false);
+};
+
+// 担当拠点ごとに「働く／時給・月給／金額／所定時間」の入力欄を並べる
+function renderAssignRows(s) {
+  $('st-assign').innerHTML = adminInfo.locations.map(function (loc, i) {
+    const a = s && s.assignments.find(function (x) { return x.location === loc; });
+    const pay = a ? a.payType : '時給';
+    return '<div class="as-row' + (a ? '' : ' off') + '" data-loc="' + escapeHtml(loc) + '">' +
+      '<label class="check"><input type="checkbox" class="as-on"' + (a ? ' checked' : '') + '> ' + escapeHtml(loc) + ' で働く</label>' +
+      '<div class="as-fields"><select class="as-type"><option' + (pay === '時給' ? ' selected' : '') + '>時給</option><option' +
+      (pay === '月給' ? ' selected' : '') + '>月給</option></select>' +
+      '<input class="as-amount" type="number" inputmode="numeric" placeholder="金額（円）" value="' + (a ? a.amount : '') + '">' +
+      '<input class="as-hours" type="number" inputmode="numeric" placeholder="所定時間" value="' + (a && a.monthlyHours ? a.monthlyHours : 160) + '"' +
+      (pay === '月給' ? '' : ' hidden') + '></div>' + (a ? payChangeHtml(a) : '') + '</div>';
+  }).join('');
+  Array.prototype.forEach.call($('st-assign').querySelectorAll('.as-row'), function (row) {
+    row.querySelector('.as-on').onchange = function () { row.classList.toggle('off', !this.checked); };
+    row.querySelector('.as-type').onchange = function () { row.querySelector('.as-hours').hidden = this.value !== '月給'; };
+    bindPayChange(row);
+  });
+}
+
+// ---------- 月の途中から給料を変える ----------
+
+// 'yyyy-MM-dd' → 'yyyy/M/d'
+function dayText(d) {
+  return d.slice(0, 4) + '/' + Number(d.slice(5, 7)) + '/' + Number(d.slice(8));
+}
+
+// 拠点ごとの「給料の変更」一覧と、追加の入力欄
+function payChangeHtml(a) {
+  const list = (a.changes || []).map(function (c) {
+    return '<div class="pc-line"><span>' + dayText(c.start) + ' から ' + c.payType + ' ' + yen(c.amount) +
+      (c.payType === '月給' ? '（' + (c.monthlyHours || 160) + '時間）' : '') + '</span>' +
+      '<button type="button" class="mini btn-del pc-del" data-start="' + c.start + '">取消</button></div>';
+  }).join('');
+  return '<div class="as-changes">' + (list ? '<div class="pc-cap">途中からの給料の変更（上の金額は、変更前の給料です）</div>' + list : '') +
+    '<button type="button" class="link pc-open">＋ 途中から給料を変える（昇給など）</button>' +
+    '<div class="pc-form" hidden>' +
+    '<label>いつから<input type="date" class="pc-start"></label>' +
+    '<div class="as-fields"><select class="pc-type"><option>時給</option><option>月給</option></select>' +
+    '<input class="pc-amount" type="number" inputmode="numeric" placeholder="新しい金額（円）">' +
+    '<input class="pc-hours" type="number" inputmode="numeric" placeholder="所定時間" value="160" hidden></div>' +
+    '<div class="row"><button type="button" class="tab pc-cancel">やめる</button><button type="button" class="primary pc-save">この変更を登録</button></div>' +
+    '</div></div>';
+}
+
+// 給料の変更の入力欄に処理をつなぐ（登録・取消はその場で保存される）
+function bindPayChange(row) {
+  const box = row.querySelector('.as-changes');
+  if (!box) return;
+  const loc = row.dataset.loc;
+  const form = box.querySelector('.pc-form');
+  box.querySelector('.pc-open').onclick = function () {
+    form.hidden = false;
+    this.hidden = true;
+    form.querySelector('.pc-type').value = row.querySelector('.as-type').value;
+    form.querySelector('.pc-hours').hidden = form.querySelector('.pc-type').value !== '月給';
+  };
+  form.querySelector('.pc-type').onchange = function () { form.querySelector('.pc-hours').hidden = this.value !== '月給'; };
+  form.querySelector('.pc-cancel').onclick = function () { form.hidden = true; box.querySelector('.pc-open').hidden = false; };
+  form.querySelector('.pc-save').onclick = function () {
+    const data = {
+      member: editingStaff.name, location: loc, start: form.querySelector('.pc-start').value,
+      payType: form.querySelector('.pc-type').value, amount: Number(form.querySelector('.pc-amount').value),
+      monthlyHours: Number(form.querySelector('.pc-hours').value) || 160,
+    };
+    if (!data.start) return toast('いつから変えるかを選んでください', true);
+    if (!(data.amount > 0)) return toast('新しい金額を入れてください', true);
+    call('adminSavePayChange', admin.name, admin.pin, data).then(function (d) {
+      toast(dayText(data.start) + ' からの給料を登録しました');
+      afterPayChange(d, row, loc);
+    }).catch(showError);
+  };
+  Array.prototype.forEach.call(box.querySelectorAll('.pc-del'), function (b) {
+    b.onclick = function () {
+      if (!confirm(dayText(b.dataset.start) + ' からの給料の変更を取り消しますか？')) return;
+      call('adminDeletePayChange', admin.name, admin.pin, { member: editingStaff.name, location: loc, start: b.dataset.start }).then(function (d) {
+        toast('取り消しました');
+        afterPayChange(d, row, loc);
+      }).catch(showError);
+    };
+  });
+}
+
+// 保存のあと、一覧とフォームのその拠点の部分だけを新しくする（ほかの入力中の内容は残す）
+function afterPayChange(d, row, loc) {
+  renderMaster(d);
+  const s = d.staff.find(function (x) { return x.name === editingStaff.name; });
+  const a = s && s.assignments.find(function (x) { return x.location === loc; });
+  if (!s || !a) return;
+  editingStaff = s;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = payChangeHtml(a);
+  row.replaceChild(tmp.firstChild, row.querySelector('.as-changes'));
+  bindPayChange(row);
+}
+
+// フォームの内容を集める
+function collectStaff() {
+  const assignments = [];
+  Array.prototype.forEach.call($('st-assign').querySelectorAll('.as-row'), function (row) {
+    if (!row.querySelector('.as-on').checked) return;
+    assignments.push({
+      location: row.dataset.loc,
+      payType: row.querySelector('.as-type').value,
+      amount: Number(row.querySelector('.as-amount').value),
+      monthlyHours: Number(row.querySelector('.as-hours').value) || 160,
+    });
+  });
+  return { isNew: !editingStaff, name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked, assignments: assignments };
+}
+
+// スタッフを保存する
+$('st-save').onclick = function () {
+  if (window._savingStaff) return;
+  const data = collectStaff();
+  if (!data.assignments.length && !confirm('働く拠点が選ばれていません。このまま保存しますか？（ログインしても打刻できません）')) return;
+  window._savingStaff = true;
+  call('adminSaveStaff', admin.name, admin.pin, data).then(function (d) {
+    window._savingStaff = false;
+    $('staff-dialog').hidden = true;
+    toast(data.name + ' さんを保存しました');
+    return refreshAdminInfo(d);
+  }).catch(function (e) { window._savingStaff = false; showError(e); });
+};
+
+// ---------- 管理者（全拠点の管理者だけ） ----------
+
+let editingAdmin = null;
+let adminPinReset = false;
+
+// 管理者の表
+function renderAdminTable(data) {
+  $('admin-card').hidden = !data.admins || !document.querySelector('#admin-nav [data-sec=manage].on');
+  if (!data.admins) return;
+  $('adm-body').innerHTML = data.admins.map(function (a, i) {
+    return '<tr><td>' + escapeHtml(a.name) + (a.isMe ? '（自分）' : '') + '</td><td>' + (a.all ? '全拠点' : escapeHtml(a.locations.join('・'))) +
+      '</td><td>' + (a.hasPin ? '設定済み' : 'まだ') + '</td><td><button class="mini adm-edit" data-i="' + i + '">編集</button></td></tr>';
+  }).join('');
+  Array.prototype.forEach.call($('adm-body').querySelectorAll('.adm-edit'), function (b) {
+    b.onclick = function () { openAdminDialog(data.admins[b.dataset.i]); };
+  });
+}
+
+// 管理者の追加・変更フォームを開く（a がなければ追加）
+function openAdminDialog(a) {
+  editingAdmin = a || null;
+  adminPinReset = false;
+  $('adm-title').textContent = a ? a.name + ' さんを編集' : '管理者を追加';
+  $('adm-name').value = a ? a.name : '';
+  $('adm-name').disabled = !!a;
+  $('adm-all').checked = !!(a && a.all);
+  $('adm-locs').innerHTML = masterData.locations.map(function (l) {
+    const on = a && a.locations.indexOf(l.name) >= 0;
+    return '<label class="check"><input type="checkbox" value="' + escapeHtml(l.name) + '"' + (on ? ' checked' : '') + '> ' + escapeHtml(l.name) + '</label>';
+  }).join('');
+  $('adm-locs').classList.toggle('disabled', $('adm-all').checked);
+  $('adm-delete').hidden = !a || a.isMe;
+  renderAdminPinState();
+  $('adm-dialog').hidden = false;
+}
+
+function renderAdminPinState() {
+  const a = editingAdmin;
+  $('adm-pin-state').textContent = !a ? '暗証番号：本人が最初のログインで決めます'
+    : adminPinReset ? '暗証番号：保存するとリセットされます' : a.hasPin ? '暗証番号：設定済み' : '暗証番号：まだ（本人が最初のログインで決めます）';
+  $('adm-pin-reset').hidden = !a || !a.hasPin || a.isMe || adminPinReset;
+  $('adm-pin-reset').parentNode.classList.toggle('reset', adminPinReset);
+}
+
+$('adm-all').onchange = function () { $('adm-locs').classList.toggle('disabled', this.checked); };
+$('adm-pin-reset').onclick = function () {
+  if (!confirm(editingAdmin.name + ' さんの暗証番号をリセットしますか？（保存すると、次のログインで本人が決め直します）')) return;
+  adminPinReset = true;
+  renderAdminPinState();
+};
+$('adm-add-btn').onclick = function () { openAdminDialog(null); };
+$('adm-close').onclick = function () { $('adm-dialog').hidden = true; };
+
+// 管理者を保存する
+$('adm-save').onclick = function () {
+  const data = {
+    isNew: !editingAdmin,
+    name: $('adm-name').value.trim(),
+    all: $('adm-all').checked,
+    locations: Array.prototype.filter.call($('adm-locs').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; }),
+    resetPin: adminPinReset,
+  };
+  call('adminSaveAdmin', admin.name, admin.pin, data).then(function (d) {
+    $('adm-dialog').hidden = true;
+    toast(data.name + ' さんを保存しました');
+    if (editingAdmin && editingAdmin.isMe) return refreshAdminInfo(d);   // 自分の担当が変わったとき
+    renderMaster(d);
+  }).catch(showError);
+};
+
+// 管理者を削除する
+$('adm-delete').onclick = function () {
+  if (!confirm(editingAdmin.name + ' さんを管理者から削除しますか？')) return;
+  call('adminDeleteAdmin', admin.name, admin.pin, editingAdmin.name).then(function (d) {
+    $('adm-dialog').hidden = true;
+    toast('削除しました');
+    renderMaster(d);
+  }).catch(showError);
+};
+
+// 自分の暗証番号を変える
+$('my-pin-btn').onclick = function () {
+  const now = $('my-pin-now').value, pin = $('my-pin-new').value;
+  if (!/^\d{4}$/.test(pin)) return toast('新しい暗証番号は4桁の数字にしてください', true);
+  if (pin !== $('my-pin-new2').value) return toast('新しい番号が2回でちがいます。もう一度入れてください', true);
+  call('adminChangeOwnPin', admin.name, admin.pin, now, pin).then(function () {
+    admin.pin = pin;
+    ['my-pin-now', 'my-pin-new', 'my-pin-new2'].forEach(function (id) { $(id).value = ''; });
+    toast('暗証番号を変えました。次からは新しい番号でログインしてください');
+  }).catch(showError);
+};
+
+$('staff-add-btn').onclick = function () { openStaffDialog(null); };
+$('st-close').onclick = function () { $('staff-dialog').hidden = true; };
