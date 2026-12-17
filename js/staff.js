@@ -432,69 +432,137 @@ function renderProblems(list) {
 // ---------------------------------------------
 // シフト希望（未確定のシフトとしてカレンダーに入る）
 // ---------------------------------------------
-let editingHope = null;
+let hopeInfo = null;      // 締め切りの一覧（memberHopeInfo）
+let hopeFocus = '';       // 開いたときに見たい日
+let hopeList = [];        // 期間の選択肢
 function tomorrowText() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-function openHope(s) {
-  editingHope = s || null;
-  $('hope-title').textContent = s ? 'シフト希望を直す' : 'シフト希望を出す';
-  $('h-loc').innerHTML = view.locations.map(function (l) { return '<option>' + escapeHtml(l.name) + '</option>'; }).join('');
-  $('h-loc').value = s ? s.location : (selectedLocation || (view.locations[0] || {}).name || '');
-  $('h-date').min = tomorrowText();
-  $('h-date').value = s ? s.date : (dayValue && dayValue > todayText() ? dayValue : tomorrowText());
-  if (s) { $('h-start').value = s.start; $('h-end').value = s.end; $('h-memo').value = s.memo || ''; }
-  else $('h-memo').value = '';
-  $('h-save').textContent = s ? '直す' : '希望を出す';
-  $('h-delete').hidden = !s;
-  $('h-deadline').textContent = '';
-  $('h-periods').innerHTML = '';
-  $('hope-overlay').hidden = false;
-  call('memberHopeInfo', me.name, me.pin).then(renderHopePeriods).catch(function () {});
+function addDaysText(date, n) {
+  const d = new Date(date + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 }
 function mdText(d) { return Number(d.slice(5, 7)) + '/' + Number(d.slice(8)); }
-function renderHopePeriods(info) {
-  window._hopeInfo = info;
-  const lines = info.periods.map(function (p) {
-    return '<div>' + escapeHtml(p.location) + '：<b>' + mdText(p.from) + '〜' + mdText(p.to) + '</b> の希望は <b>' + mdText(p.close) + '</b> まで</div>';
-  });
-  info.noRule.forEach(function (l) { lines.push('<div>' + escapeHtml(l) + '：前の日まで出せます</div>'); });
-  $('h-periods').innerHTML = '<div><b>締め切り</b></div>' + lines.join('');
-  // 新しく出すとき、選んでいる日がもう締め切られていたら、出せるいちばん早い日にする
-  const loc = $('h-loc').value;
-  if (!editingHope && info.noRule.indexOf(loc) < 0) {
-    const open = info.periods.filter(function (p) { return p.location === loc; }).sort(function (a, b) { return a.from.localeCompare(b.from); })[0];
-    const date = $('h-date').value;
-    if (open && !info.periods.some(function (p) { return p.location === loc && date >= p.from && date <= p.to; })) {
-      $('h-date').value = open.from > tomorrowText() ? open.from : tomorrowText();
-    }
+function mdwText(d) { return mdText(d) + '(' + '日月火水木金土'[new Date(d + 'T12:00:00Z').getUTCDay()] + ')'; }
+
+// s：カレンダーでタップした自分の希望（その日が入る期間を開く）
+function openHope(s) {
+  $('h-loc').innerHTML = view.locations.map(function (l) { return '<option>' + escapeHtml(l.name) + '</option>'; }).join('');
+  $('h-loc').value = s ? s.location : (selectedLocation || (view.locations[0] || {}).name || '');
+  hopeFocus = s ? s.date : (dayValue && dayValue > todayText() ? dayValue : '');
+  $('h-period').innerHTML = '<option>読みこみ中…</option>';
+  $('h-days').innerHTML = '';
+  $('h-deadline').textContent = '';
+  $('h-memo').value = '';
+  $('h-save').disabled = true;
+  $('hope-overlay').hidden = false;
+  call('memberHopeInfo', me.name, me.pin).then(function (info) { hopeInfo = info; fillHopePeriods(); }).catch(showError);
+}
+// 拠点の、今出せる期間
+function hopePeriodsFor(loc) {
+  if (hopeInfo.noRule.indexOf(loc) >= 0) {
+    const t = tomorrowText();
+    const d = new Date(), ny = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(), nm = (d.getMonth() + 1) % 12 + 1;
+    const first = ny + '-' + String(nm).padStart(2, '0') + '-01';
+    const last = addDaysText((nm === 12 ? ny + 1 : ny) + '-' + String(nm % 12 + 1).padStart(2, '0') + '-01', -1);
+    return [{ from: t, to: addDaysText(t, 6), label: '明日から1週間' }, { from: t, to: addDaysText(t, 13), label: '明日から2週間' },
+      { from: first, to: last, label: nm + '月（1か月）' }];
   }
-  updateHopeDeadline();
+  return hopeInfo.periods.filter(function (p) { return p.location === loc; }).sort(function (a, b) { return a.from.localeCompare(b.from); });
 }
-function updateHopeDeadline() {
-  const info = window._hopeInfo;
-  if (!info) return;
-  const date = $('h-date').value, loc = $('h-loc').value;
-  const p = info.periods.find(function (x) { return x.location === loc && date >= x.from && date <= x.to; });
-  const noRule = info.noRule.indexOf(loc) >= 0;
-  $('h-deadline').textContent = !date ? '' : p ? 'この日の希望の締め切り：' + mdText(p.close) : noRule ? '' : '⚠️ この日の希望は締め切られています（管理者に相談してください）';
+function fillHopePeriods() {
+  hopeList = hopePeriodsFor($('h-loc').value);
+  if (!hopeList.length) {
+    $('h-period').innerHTML = '<option>今は出せる期間がありません</option>';
+    $('h-days').innerHTML = '<p class="h-none">締め切り前の期間がありません。管理者に相談してください。</p>';
+    $('h-deadline').textContent = '';
+    $('h-save').disabled = true;
+    return;
+  }
+  $('h-period').innerHTML = hopeList.map(function (p, i) {
+    return '<option value="' + i + '">' + mdwText(p.from) + '〜' + mdwText(p.to) + (p.label ? '（' + p.label + '）' : '') + '</option>';
+  }).join('');
+  const hit = hopeList.findIndex(function (p) { return hopeFocus && hopeFocus >= p.from && hopeFocus <= p.to; });
+  $('h-period').value = String(hit >= 0 ? hit : 0);
+  loadHopeDays();
 }
-function saveHope() {
-  const data = { id: editingHope ? editingHope.id : '', date: $('h-date').value, location: $('h-loc').value, start: $('h-start').value, end: $('h-end').value, memo: $('h-memo').value };
-  call('memberSaveHope', me.name, me.pin, data).then(function () {
+function currentHopePeriod() { return hopeList[Number($('h-period').value)]; }
+function loadHopeDays() {
+  const p = currentHopePeriod();
+  if (!p) return;
+  $('h-deadline').textContent = p.close ? '締め切り：' + mdwText(p.close) + ' まで' : '前の日まで出せます';
+  $('h-days').innerHTML = '<p class="h-none">読みこみ中…</p>';
+  $('h-save').disabled = true;
+  call('memberHopeDays', me.name, me.pin, { location: $('h-loc').value, from: p.from, to: p.to }).then(renderHopeDays).catch(showError);
+}
+function renderHopeDays(res) {
+  const loc = res.location;
+  $('h-days').innerHTML = res.days.map(function (d) {
+    const dow = new Date(d.date + 'T12:00:00Z').getUTCDay();
+    const cls = 'h-day' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '');
+    const label = '<span class="h-date">' + mdText(d.date) + '<small>(' + '日月火水木金土'[dow] + ')</small></span>';
+    const s = d.shift;
+    let lock = '';
+    if (s && s.location !== loc) lock = escapeHtml(s.location) + ' ' + s.start + '〜' + s.end;
+    else if (s && (s.status === '確定' || s.source !== '希望')) lock = (s.status === '確定' ? '確定 ' : '決まったシフト ') + s.start + '〜' + s.end;
+    else if (!d.open) lock = s ? '締め切り（希望 ' + s.start + '〜' + s.end + '）' : '締め切り';
+    if (lock) return '<div class="' + cls + ' locked"><span class="h-chk">' + label + '</span><span class="h-lock">' + lock + '</span></div>';
+    return '<div class="' + cls + (s ? ' on' : '') + '" data-date="' + d.date + '" data-dow="' + dow + '"' + (s ? ' data-had="1" data-memo="' + escapeHtml(s.memo) + '"' : '') + '>' +
+      '<label class="h-chk"><input type="checkbox"' + (s ? ' checked' : '') + '>' + label + '</label>' +
+      '<span class="h-tm"><input type="time" step="300" class="h-s" value="' + (s ? s.start : $('h-start').value) + '"><span>〜</span>' +
+      '<input type="time" step="300" class="h-e" value="' + (s ? s.end : $('h-end').value) + '"></span></div>';
+  }).join('');
+  Array.prototype.forEach.call($('h-days').querySelectorAll('.h-day[data-date]'), function (row) {
+    const box = row.querySelector('input[type=checkbox]');
+    box.onchange = function () { row.classList.toggle('on', box.checked); };
+    // 時間を触ったら、その日にチェックを入れる
+    Array.prototype.forEach.call(row.querySelectorAll('input[type=time]'), function (t) {
+      t.onfocus = function () { box.checked = true; row.classList.add('on'); };
+    });
+  });
+  $('h-save').disabled = false;
+}
+function hopeRows() { return Array.prototype.slice.call($('h-days').querySelectorAll('.h-day[data-date]')); }
+// まとめて選ぶ（選んだ日は①の時間にそろえる）
+function quickHope(q) {
+  hopeRows().forEach(function (row) {
+    const dow = Number(row.dataset.dow), we = dow === 0 || dow === 6;
+    const on = q === 'all' || (q === 'wd' && !we) || (q === 'we' && we);
+    row.querySelector('input[type=checkbox]').checked = on;
+    row.classList.toggle('on', on);
+    if (on) { row.querySelector('.h-s').value = $('h-start').value; row.querySelector('.h-e').value = $('h-end').value; }
+  });
+}
+// ①の時間を変えたら、チェックしていない日の時間もそろえる
+function syncHopeTimes() {
+  hopeRows().forEach(function (row) {
+    if (row.classList.contains('on')) return;
+    row.querySelector('.h-s').value = $('h-start').value;
+    row.querySelector('.h-e').value = $('h-end').value;
+  });
+}
+function saveHopes() {
+  const p = currentHopePeriod();
+  if (!p) return;
+  const memo = $('h-memo').value.trim();
+  const rows = hopeRows();
+  const items = rows.filter(function (r) { return r.classList.contains('on'); }).map(function (r) {
+    return { date: r.dataset.date, start: r.querySelector('.h-s').value, end: r.querySelector('.h-e').value, memo: memo || r.dataset.memo || '' };
+  });
+  const removing = rows.filter(function (r) { return r.dataset.had && !r.classList.contains('on'); }).length;
+  if (!items.length && !removing) { toast('希望を出す日にチェックを入れてください'); return; }
+  if (removing && !confirm('チェックを外した ' + removing + '日分の希望を取り消します。よろしいですか？')) return;
+  call('memberSaveHopes', me.name, me.pin, { location: $('h-loc').value, from: p.from, to: p.to, items: items }).then(function (r) {
     $('hope-overlay').hidden = true;
-    toast(editingHope ? '希望を直しました' : '希望を出しました（未確定）');
-    reloadShifts(data.date.slice(0, 7));
-  }).catch(showError);
-}
-function deleteHope() {
-  if (!confirm('この希望を取り消しますか？')) return;
-  call('memberDeleteHope', me.name, me.pin, editingHope.id).then(function () {
-    $('hope-overlay').hidden = true;
-    toast('希望を取り消しました');
-    reloadShifts(editingHope.date.slice(0, 7));
+    const parts = [];
+    if (r.added) parts.push('新しく ' + r.added + '日');
+    if (r.changed) parts.push('直した ' + r.changed + '日');
+    if (r.removed) parts.push('取り消し ' + r.removed + '日');
+    toast(parts.length ? '希望を出しました（' + parts.join('・') + '）' : '変更はありませんでした');
+    reloadShifts(p.from.slice(0, 7));
   }).catch(showError);
 }
 function reloadShifts(month) {
@@ -640,11 +708,13 @@ function start() {
   $('bell').onclick = openNotices;
   $('notice-close').onclick = function () { $('notice-overlay').hidden = true; };
   $('hope-open').onclick = function () { openHope(null); };
-  $('h-save').onclick = saveHope;
-  $('h-delete').onclick = deleteHope;
+  $('h-save').onclick = saveHopes;
   $('h-close').onclick = function () { $('hope-overlay').hidden = true; };
-  $('h-date').onchange = updateHopeDeadline;
-  $('h-loc').onchange = updateHopeDeadline;
+  $('h-loc').onchange = function () { hopeFocus = ''; fillHopePeriods(); };
+  $('h-period').onchange = loadHopeDays;
+  $('h-start').onchange = syncHopeTimes;
+  $('h-end').onchange = syncHopeTimes;
+  Array.prototype.forEach.call(document.querySelectorAll('.h-quick button'), function (b) { b.onclick = function () { quickHope(b.dataset.q); }; });
   $('qr-renew').onclick = function () {
     if (confirm('QRを作り直しますか？\n前のQRで入れていたスマホは、もう一度読み取りが必要になります。')) openQr(true);
   };

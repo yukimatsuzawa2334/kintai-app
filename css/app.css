@@ -221,8 +221,33 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .fl { display: block; font-size: 13px; color: #555; margin-bottom: 10px; }
 .fl input, .fl select { display: block; width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #ccd; border-radius: 10px; margin-top: 4px; background: #fff; }
 .fl-two { display: flex; gap: 10px; } .fl-two .fl { flex: 1; }
-.hope-periods { font-size: 13px; color: #555; margin-top: 10px; border-top: 1px solid #eee; padding-top: 8px; }
-.hope-periods b { color: #1f4e79; }
+/* シフト希望（期間まとめて） */
+.hope-sheet { max-width: 440px; padding: 16px 14px; }
+.sheet input[type=time], .sheet input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; min-height: 40px; text-align: center; }
+.h-deadline { font-size: 14px; font-weight: bold; color: #c45f00; margin: -4px 0 8px; }
+.h-bulk { background: #f3f7fb; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+.h-bulk-title { font-size: 13px; color: #555; margin: 4px 0 6px; font-weight: bold; }
+.h-times { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.h-times input { flex: 1; width: 0; font-size: 16px; padding: 6px; border: 1px solid #ccd; border-radius: 10px; background: #fff; box-sizing: border-box; color: #222; }
+.h-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.h-quick button { font-size: 13px; padding: 9px 2px; border-radius: 8px; background: #fff; border: 1px solid #c8d6e5; color: #1f4e79; white-space: nowrap; }
+.h-days { border-top: 1px solid #e5e8ee; margin-bottom: 12px; }
+.h-day { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid #e5e8ee; }
+.h-chk { display: flex; align-items: center; gap: 6px; width: 92px; flex: none; font-size: 15px; color: #222; }
+.h-chk input { width: 22px; height: 22px; margin: 0; flex: none; }
+.h-date small { font-size: 12px; margin-left: 1px; }
+.h-day.sat .h-date { color: #1565c0; } .h-day.sun .h-date { color: #c62828; }
+.h-tm { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.h-tm input { flex: 1; width: 0; font-size: 16px; padding: 4px 2px; border: 1px solid #ccd; border-radius: 8px; background: #fff; box-sizing: border-box; color: #222; }
+.h-day:not(.on) .h-tm { opacity: .35; }
+.h-day.on { background: #fff8ee; }
+.h-day.locked .h-date { color: #999; }
+.h-lock { flex: 1; font-size: 13px; color: #999; }
+.h-none { color: #888; font-size: 14px; text-align: center; padding: 12px 0; }
+.text-btn.wide { width: 100%; }
 .tt-bar.tentative { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.4) 0 4px, transparent 4px 8px); outline: 1.5px dashed #e67e22; }
 #slip-list li { cursor: pointer; }
 #slip-list li b { min-width: 72px; }
+.h-foot { position: sticky; bottom: -16px; margin: 0 -14px -16px; padding: 10px 14px 14px; background: #fff; border-top: 1px solid #e5e8ee; display: flex; gap: 8px; }
+.h-foot .primary { flex: 1; font-size: 16px; padding: 13px; border-radius: 12px; }
+.h-foot .text-btn { flex: none; }

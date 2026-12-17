@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/app.css?v=20261217f">
+  <link rel="stylesheet" href="css/app.css?v=20261217g">
 </head>
 <body>
   <!-- ① 名前を選ぶ -->
@@ -193,29 +193,30 @@
 
   <!-- シフト希望 -->
   <div id="hope-overlay" class="sheet-wrap" hidden>
-    <div class="sheet left">
-      <h3 id="hope-title">シフト希望を出す</h3>
+    <div class="sheet left hope-sheet">
+      <h3>シフト希望を出す</h3>
       <label class="fl">拠点<select id="h-loc"></select></label>
-      <label class="fl">日付<input id="h-date" type="date"></label>
-      <div class="fl-two">
-        <label class="fl">開始<input id="h-start" type="time" step="300" value="09:00"></label>
-        <label class="fl">終了（翌日でもOK）<input id="h-end" type="time" step="300" value="17:00"></label>
+      <label class="fl">期間<select id="h-period"></select></label>
+      <p id="h-deadline" class="h-deadline"></p>
+      <div class="h-bulk">
+        <div class="h-bulk-title">① 時間を決める</div>
+        <div class="h-times"><input id="h-start" type="time" step="300" value="09:00"><span>〜</span><input id="h-end" type="time" step="300" value="17:00"></div>
+        <div class="h-bulk-title">② 入れる日をまとめて選ぶ</div>
+        <div class="h-quick"><button type="button" data-q="all">全部の日</button><button type="button" data-q="wd">平日だけ</button><button type="button" data-q="we">土日だけ</button><button type="button" data-q="none">全部外す</button></div>
       </div>
-      <label class="fl">メモ（任意）<input id="h-memo" type="text" maxlength="100" placeholder="例：午前だけでも大丈夫です"></label>
-      <p id="h-deadline" class="hint"></p>
-      <button id="h-save" class="primary big">希望を出す</button>
-      <button id="h-delete" class="danger-btn wide" hidden>この希望を取り消す</button>
-      <button id="h-close" class="text-btn">閉じる</button>
-      <div id="h-periods" class="hope-periods"></div>
+      <div class="h-bulk-title">③ 日ごとに直す（チェックした日に希望を出します。翌日までの時間もOK）</div>
+      <div id="h-days" class="h-days"></div>
+      <label class="fl">メモ（任意・この期間の希望すべてに付きます）<input id="h-memo" type="text" maxlength="100" placeholder="例：午前だけでも大丈夫です"></label>
+      <div class="h-foot"><button id="h-close" class="text-btn">閉じる</button><button id="h-save" class="primary">この期間の希望を出す</button></div>
     </div>
   </div>
 
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="spinner"></div></div>
 
-  <script src="js/common.js?v=20261217f"></script>
-  <script src="js/calendar.js?v=20261217f"></script>
-  <script src="js/qrcode.js?v=20261217f"></script>
-  <script src="js/staff.js?v=20261217f"></script>
+  <script src="js/common.js?v=20261217g"></script>
+  <script src="js/calendar.js?v=20261217g"></script>
+  <script src="js/qrcode.js?v=20261217g"></script>
+  <script src="js/staff.js?v=20261217g"></script>
 </body>
 </html>
