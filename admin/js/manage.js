@@ -340,6 +340,8 @@ function renderStaffTable(data) {
   $('staff-body').innerHTML = shown.map(function (x) {
     const s = x.s, i = x.i;
     const lines = s.assignments.map(function (a) {
+      // ほかの拠点：拠点名だけ（給料は出さない）
+      if (a.other) return '<span class="assign-line other"><b class="al-loc">' + escapeHtml(a.location) + '</b>でも勤務</span>';
       const mine = adminInfo.locations.indexOf(a.location) >= 0;
       return '<span class="assign-line' + (mine ? '' : ' other') + '"><b class="al-loc">' + escapeHtml(a.location) + '</b>' + a.payType + ' ' + yen(a.amount) +
         (a.payType === '月給' ? '（' + (a.monthlyHours || 160) + '時間）' : '') + '</span>' +
@@ -566,14 +568,28 @@ $('st-save').onclick = function () {
   const blank = [!data.phone ? '電話番号' : '', !data.address ? '住所' : ''].filter(Boolean);
   if (blank.length && data.status !== '退職' && !confirm(blank.join('と') + 'が未入力です。\nあとで必ず入力してください（マスタ管理に⚠️が出ます）。\nこのまま保存しますか？')) return;
   if (!data.assignments.length && !confirm('働く拠点が選ばれていません。このまま保存しますか？（ログインしても打刻できません）')) return;
+  saveStaffData(data);
+};
+function saveStaffData(data) {
   window._savingStaff = true;
   call('adminSaveStaff', admin.name, admin.pin, data).then(function (d) {
     window._savingStaff = false;
+    // 同じ名前の人がもういる（ほかの拠点で登録済み）：同じ人として、この拠点にも所属させるか聞く
+    if (d && d.needJoin) {
+      const j = d.needJoin;
+      if (j.here.length) return toast(j.name + ' さんは、もう ' + j.here.join('・') + ' に登録されています。一覧から「編集」で直してください', true);
+      if (!data.assignments.length) return toast(j.name + ' さんはもう登録されています。この拠点で働く設定（時給など）を入れてから保存してください', true);
+      const where = j.locations.length ? 'ほかの拠点（' + j.locations.join('・') + '）に' : '（働く拠点なしで）';
+      const msg = j.name + ' さんは、' + where + 'もう登録されています。\n\n同じ人として、この拠点（' + data.assignments.map(function (a) { return a.location; }).join('・') + '）にも所属させますか？\n\n・入れた時給などが、この拠点の分として足されます\n・暗証番号はそのまま使えます\n・名前・電話番号・住所などは、前に登録した内容のままです' +
+        (j.name !== data.name ? '\n\n（入れた名前「' + data.name + '」ではなく、「' + j.name + '」で登録されます）' : '');
+      if (!confirm(msg)) return;
+      return saveStaffData(Object.assign({}, data, { joinExisting: true, name: j.name }));
+    }
     $('staff-dialog').hidden = true;
     toast(data.name + ' さんを保存しました');
     return refreshAdminInfo(d);
   }).catch(function (e) { window._savingStaff = false; showError(e); });
-};
+}
 
 // ---------- 管理者（全拠点の管理者だけ） ----------
 
