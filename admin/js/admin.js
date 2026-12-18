@@ -408,7 +408,9 @@ function timelineRowHtml(s, i, range, off) {
   const color = colorOf(shiftLocation, adminInfo.locations);
   const tag = off > 0 ? '<small class="tl-tag">翌日</small>' : off < 0 ? '<small class="tl-tag">前日から</small>' : '';
   const tent = s.status === '未確定';
-  return '<div class="tl-row" title="' + escapeHtml((tent ? '未確定' + (s.source === '希望' ? '（本人の希望）' : '') + '　' : '') + (s.memo || '')) + '"><span class="tl-name" data-i="' + i + '">' + escapeHtml(s.member) + tag +
+  // 本人が「所属の全拠点でOK」で出した希望（ほかの拠点にも同じ希望が出ている。どこかで確定すると、ほかの拠点の分は消える）
+  const anyTag = tent && s.anywhere ? '<small class="tl-tag any">他拠点も可</small>' : '';
+  return '<div class="tl-row" title="' + escapeHtml((tent ? '未確定' + (s.source === '希望' ? '（本人の希望' + (s.anywhere ? '・所属の全拠点でOK' : '') + '）' : '') + '　' : '') + (s.memo || '')) + '"><span class="tl-name" data-i="' + i + '">' + escapeHtml(s.member) + tag + anyTag +
     '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '"><div class="tl-bar' + (tent ? ' tentative' : '') + '" data-i="' + i +
     '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl">' + shiftTimeText(s) + (s.task ? ' ' + escapeHtml(s.task) : '') +
     '</span><span class="h hl"></span><span class="h hr"></span></div></div></div>';
@@ -420,7 +422,7 @@ let editingShiftId = null;
 function openShiftDialog(s, date, preset) {
   preset = preset || {};
   editingShiftId = s ? s.id : null;
-  $('s-title').textContent = s ? (s.source === '希望' ? 'シフト希望を修正（' + s.member + ' さんの希望）' : 'シフトを修正') : 'シフトを追加';
+  $('s-title').textContent = s ? (s.source === '希望' ? 'シフト希望を修正（' + s.member + ' さんの希望' + (s.anywhere && s.status === '未確定' ? '・他拠点も可' : '') + '）' : 'シフトを修正') : 'シフトを追加';
   $('s-status').value = s ? s.status : '未確定';
   $('s-member').innerHTML = options(membersOf(''));
   $('s-location').innerHTML = options(adminInfo.locations);

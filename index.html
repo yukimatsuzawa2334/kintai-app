@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/app.css?v=20261218a">
+  <link rel="stylesheet" href="css/app.css?v=20261218b">
 </head>
 <body>
   <!-- ① 名前を選ぶ -->
@@ -196,6 +196,11 @@
     <div class="sheet left hope-sheet">
       <h3>シフト希望を出す</h3>
       <label class="fl">拠点<select id="h-loc"></select></label>
+      <div class="h-where" id="h-where" hidden>
+        <div class="h-bulk-title">出す拠点</div>
+        <div class="h-mode"><button type="button" id="h-where-one" class="on">この拠点だけ</button><button type="button" id="h-where-all">所属の全拠点でOK</button></div>
+        <p class="h-all-note" id="h-where-note" hidden>所属しているほかの拠点にも、同じ希望が出ます。どこかの拠点でシフトが確定したら、ほかの拠点の希望は自動で消えます。</p>
+      </div>
       <label class="fl">期間<select id="h-period"></select></label>
       <p id="h-deadline" class="h-deadline"></p>
       <p class="h-ask">締め切りを過ぎた日にシフトに入りたいときは、管理者に相談してください。</p>
@@ -217,9 +222,9 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="spinner"></div></div>
 
-  <script src="js/common.js?v=20261218a"></script>
-  <script src="js/calendar.js?v=20261218a"></script>
-  <script src="js/qrcode.js?v=20261218a"></script>
-  <script src="js/staff.js?v=20261218a"></script>
+  <script src="js/common.js?v=20261218b"></script>
+  <script src="js/calendar.js?v=20261218b"></script>
+  <script src="js/qrcode.js?v=20261218b"></script>
+  <script src="js/staff.js?v=20261218b"></script>
 </body>
 </html>

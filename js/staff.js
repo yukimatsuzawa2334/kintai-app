@@ -454,6 +454,7 @@ let hopeInfo = null;      // 締め切りの一覧（memberHopeInfo）
 let hopeFocus = '';       // 開いたときに見たい日
 let hopeList = [];        // 期間の選択肢
 let hopeAllDay = false;   // ①で「終日（いつでもOK）」を選んでいるか
+let hopeEverywhere = false;   // 「所属の全拠点でOK」で出すか（拠点が2つ以上の人だけ）
 const HOPE_ALLDAY = '終日OK';
 function tomorrowText() {
   const d = new Date();
@@ -479,6 +480,8 @@ function openHope(s) {
   $('h-memo').value = '';
   $('h-save').disabled = true;
   setHopeMode(false);
+  $('h-where').hidden = view.locations.length < 2;
+  setHopeWhere(!!(s && s.anywhere));
   $('hope-overlay').hidden = false;
   call('memberHopeInfo', me.name, me.pin).then(function (info) { hopeInfo = info; fillHopePeriods(); }).catch(showError);
 }
@@ -521,6 +524,8 @@ function loadHopeDays() {
 }
 function renderHopeDays(res) {
   const loc = res.location;
+  // この期間に「全拠点OK」で出した希望があれば、そちらを選んでおく
+  if (res.days.some(function (d) { return d.shift && d.shift.location === loc && d.shift.anywhere && d.shift.status !== '確定'; })) setHopeWhere(true);
   $('h-days').innerHTML = res.days.map(function (d) {
     const dow = new Date(d.date + 'T12:00:00Z').getUTCDay();
     const cls = 'h-day' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '');
@@ -563,6 +568,13 @@ function setHopeMode(all) {
   $('h-times').hidden = all;
   $('h-all-note').hidden = !all;
 }
+// 出す拠点：この拠点だけ / 所属の全拠点でOK
+function setHopeWhere(all) {
+  hopeEverywhere = all;
+  $('h-where-one').classList.toggle('on', !all);
+  $('h-where-all').classList.toggle('on', all);
+  $('h-where-note').hidden = !all;
+}
 // まとめて選ぶ（選んだ日は①の時間にそろえる）
 function quickHope(q) {
   hopeRows().forEach(function (row) {
@@ -593,13 +605,13 @@ function saveHopes() {
   const removing = rows.filter(function (r) { return r.dataset.had && !r.classList.contains('on'); }).length;
   if (!items.length && !removing) { toast('希望を出す日にチェックを入れてください'); return; }
   if (removing && !confirm('チェックを外した ' + removing + '日分の希望を取り消します。よろしいですか？')) return;
-  call('memberSaveHopes', me.name, me.pin, { location: $('h-loc').value, from: p.from, to: p.to, items: items }).then(function (r) {
+  call('memberSaveHopes', me.name, me.pin, { location: $('h-loc').value, from: p.from, to: p.to, everywhere: hopeEverywhere && !$('h-where').hidden, items: items }).then(function (r) {
     $('hope-overlay').hidden = true;
     const parts = [];
     if (r.added) parts.push('新しく ' + r.added + '日');
     if (r.changed) parts.push('直した ' + r.changed + '日');
     if (r.removed) parts.push('取り消し ' + r.removed + '日');
-    toast(parts.length ? '希望を出しました（' + parts.join('・') + '）' : '変更はありませんでした');
+    toast(parts.length ? '希望を出しました（' + parts.join('・') + (r.everywhere ? '・所属の全拠点' : '') + '）' : '変更はありませんでした');
     reloadShifts(p.from.slice(0, 7));
   }).catch(showError);
 }
@@ -748,7 +760,9 @@ function start() {
   $('hope-open').onclick = function () { openHope(null); };
   $('h-save').onclick = saveHopes;
   $('h-close').onclick = function () { $('hope-overlay').hidden = true; };
-  $('h-loc').onchange = function () { hopeFocus = ''; fillHopePeriods(); };
+  $('h-loc').onchange = function () { hopeFocus = ''; setHopeWhere(false); fillHopePeriods(); };
+  $('h-where-one').onclick = function () { setHopeWhere(false); };
+  $('h-where-all').onclick = function () { setHopeWhere(true); };
   $('h-period').onchange = loadHopeDays;
   $('h-mode-time').onclick = function () { setHopeMode(false); };
   $('h-mode-all').onclick = function () { setHopeMode(true); };
