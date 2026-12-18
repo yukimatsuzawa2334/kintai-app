@@ -617,6 +617,7 @@ function renderAdminTable(data) {
 function openAdminDialog(a) {
   editingAdmin = a || null;
   adminPinReset = false;
+  $('adm-temp-pin').value = '';
   $('adm-title').textContent = a ? a.name + ' さんを編集' : '管理者を追加';
   $('adm-name').value = a ? a.name : '';
   $('adm-name').disabled = !!a;
@@ -633,15 +634,18 @@ function openAdminDialog(a) {
 
 function renderAdminPinState() {
   const a = editingAdmin;
-  $('adm-pin-state').textContent = !a ? '暗証番号：本人が最初のログインで決めます'
-    : adminPinReset ? '暗証番号：保存するとリセットされます' : a.hasPin ? '暗証番号：設定済み' : '暗証番号：まだ（本人が最初のログインで決めます）';
-  $('adm-pin-reset').hidden = !a || !a.hasPin || a.isMe || adminPinReset;
+  $('adm-pin-state').textContent = !a ? '暗証番号：下の「仮の暗証番号」で決めます'
+    : adminPinReset ? '暗証番号：保存すると、下の「仮の暗証番号」に変わります' : a.hasPin ? '暗証番号：設定済み' : '暗証番号：まだ（「暗証番号をリセット」で仮の番号を決めてください）';
+  const temp = !a || adminPinReset;
+  $('adm-temp-wrap').hidden = !temp;
+  if (!temp) $('adm-temp-pin').value = '';
+  $('adm-pin-reset').hidden = !a || a.isMe || adminPinReset;
   $('adm-pin-reset').parentNode.classList.toggle('reset', adminPinReset);
 }
 
 $('adm-all').onchange = function () { $('adm-locs').classList.toggle('disabled', this.checked); };
 $('adm-pin-reset').onclick = function () {
-  if (!confirm(editingAdmin.name + ' さんの暗証番号をリセットしますか？（保存すると、次のログインで本人が決め直します）')) return;
+  if (!confirm(editingAdmin.name + ' さんの暗証番号をリセットしますか？（仮の暗証番号を決めて保存し、本人に伝えます）')) return;
   adminPinReset = true;
   renderAdminPinState();
 };
@@ -656,7 +660,9 @@ $('adm-save').onclick = function () {
     all: $('adm-all').checked,
     locations: Array.prototype.filter.call($('adm-locs').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; }),
     resetPin: adminPinReset,
+    tempPin: $('adm-temp-pin').value.trim(),
   };
+  if ((data.isNew || data.resetPin) && !/^\d{4}$/.test(data.tempPin)) return toast('仮の暗証番号を4桁の数字で入れてください', true);
   call('adminSaveAdmin', admin.name, admin.pin, data).then(function (d) {
     $('adm-dialog').hidden = true;
     toast(data.name + ' さんを保存しました');

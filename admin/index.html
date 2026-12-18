@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261218c">
+  <link rel="stylesheet" href="admin.css?v=20261218d">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -360,6 +360,8 @@
         <span id="adm-pin-state"></span>
         <button id="adm-pin-reset" class="tab" type="button">暗証番号をリセット</button>
       </div>
+      <label id="adm-temp-wrap" hidden>仮の暗証番号（4桁の数字）<input id="adm-temp-pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="例：本人の誕生日などは避ける">
+        <small>本人に直接（口頭など）伝えてください。ログインしたあと「自分の暗証番号を変える」で、本人だけが知っている番号に変えてもらいます。</small></label>
       <div class="row">
         <button id="adm-delete" class="btn-del" type="button">削除</button>
         <button id="adm-close" class="tab">閉じる</button>
@@ -505,13 +507,13 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261218c"></script>
-  <script src="../js/calendar.js?v=20261218c"></script>
-  <script src="js/admin.js?v=20261218c"></script>
-  <script src="js/shiftui.js?v=20261218c"></script>
-  <script src="js/manage.js?v=20261218c"></script>
-  <script src="js/payslip.js?v=20261218c"></script>
-  <script src="js/csv.js?v=20261218c"></script>
+  <script src="../js/common.js?v=20261218d"></script>
+  <script src="../js/calendar.js?v=20261218d"></script>
+  <script src="js/admin.js?v=20261218d"></script>
+  <script src="js/shiftui.js?v=20261218d"></script>
+  <script src="js/manage.js?v=20261218d"></script>
+  <script src="js/payslip.js?v=20261218d"></script>
+  <script src="js/csv.js?v=20261218d"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
