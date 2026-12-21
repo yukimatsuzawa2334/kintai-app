@@ -71,7 +71,7 @@ function tick() {
 function loadNames() {
   try { names = JSON.parse(localStorage.getItem(NAMES_KEY) || '[]'); } catch (e) { names = []; }
   if (names.length) renderNames();
-  return call('getMemberNames').then(function (list) {
+  return call('getMemberNames', deviceId()).then(function (list) {   // 打刻用タブレットでは、その拠点のスタッフだけ
     names = list;
     localStorage.setItem(NAMES_KEY, JSON.stringify(list));
     renderNames();
@@ -714,6 +714,7 @@ $('su-register').onclick = function () {
     toast(res.location + ' の打刻用に登録しました');
     renderDeviceBadge();
     showScreen('names-screen');
+    loadNames();   // その拠点のスタッフだけの一覧にする
   }).catch(showError);
 };
 
@@ -725,6 +726,7 @@ $('su-remove').onclick = function () {
     toast('登録を外しました');
     renderDeviceBadge();
     showScreen('names-screen');
+    loadNames();
   });
 };
 
