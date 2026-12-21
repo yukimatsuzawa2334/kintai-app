@@ -371,7 +371,7 @@ function openStaffDialog(s) {
   editingStaff = s || null;
   $('st-title').textContent = s ? s.name + ' さんを編集' : 'スタッフを追加';
   $('st-name').value = s ? s.name : '';
-  $('st-name').disabled = !!s && !masterData.admins;   // 名前を直せるのは全拠点の管理者だけ
+  $('st-name').disabled = !!(s && !s.canEditBasics);   // 担当拠点で働くスタッフなら、名前を直せる
   $('st-status').value = s ? s.status : '在籍';
   $('st-phone').value = s ? s.phone : '';
   $('st-address').value = s ? s.address : '';
