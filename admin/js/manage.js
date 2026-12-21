@@ -620,7 +620,7 @@ function openAdminDialog(a) {
   $('adm-temp-pin').value = '';
   $('adm-title').textContent = a ? a.name + ' さんを編集' : '管理者を追加';
   $('adm-name').value = a ? a.name : '';
-  $('adm-name').disabled = !!a;
+  $('adm-name').disabled = false;   // 漢字のまちがいなどを直せるように、編集でも名前を変えられる
   $('adm-all').checked = !!(a && a.all);
   $('adm-locs').innerHTML = masterData.locations.map(function (l) {
     const on = a && a.locations.indexOf(l.name) >= 0;
@@ -656,16 +656,25 @@ $('adm-close').onclick = function () { $('adm-dialog').hidden = true; };
 $('adm-save').onclick = function () {
   const data = {
     isNew: !editingAdmin,
+    oldName: editingAdmin ? editingAdmin.name : '',
     name: $('adm-name').value.trim(),
     all: $('adm-all').checked,
     locations: Array.prototype.filter.call($('adm-locs').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; }),
     resetPin: adminPinReset,
     tempPin: $('adm-temp-pin').value.trim(),
   };
+  if (!data.name) return toast('名前を入れてください', true);
   if ((data.isNew || data.resetPin) && !/^\d{4}$/.test(data.tempPin)) return toast('仮の暗証番号を4桁の数字で入れてください', true);
+  const renamed = !data.isNew && data.oldName !== data.name;
+  if (renamed && !confirm('「' + data.oldName + '」さんの名前を「' + data.name + '」に変えますか？\n次からは新しい名前でログインします（暗証番号はそのままです）。')) return;
   call('adminSaveAdmin', admin.name, admin.pin, data).then(function (d) {
     $('adm-dialog').hidden = true;
     toast(data.name + ' さんを保存しました');
+    if (renamed && editingAdmin.isMe) {   // 自分の名前を変えたときは、ログイン中の名前も変える
+      admin.name = data.name;
+      const saved = savedAdminLogin();
+      if (saved) saveAdminLogin(data.name, saved.pin, saved.until);
+    }
     if (editingAdmin && editingAdmin.isMe) return refreshAdminInfo(d);   // 自分の担当が変わったとき
     renderMaster(d);
   }).catch(showError);
