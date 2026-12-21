@@ -371,7 +371,7 @@ function openStaffDialog(s) {
   editingStaff = s || null;
   $('st-title').textContent = s ? s.name + ' さんを編集' : 'スタッフを追加';
   $('st-name').value = s ? s.name : '';
-  $('st-name').disabled = !!s;
+  $('st-name').disabled = !!s && !masterData.admins;   // 名前を直せるのは全拠点の管理者だけ
   $('st-status').value = s ? s.status : '在籍';
   $('st-phone').value = s ? s.phone : '';
   $('st-address').value = s ? s.address : '';
@@ -552,7 +552,7 @@ function collectStaff() {
     return { weekday: l.querySelector('.unav-day').value, start: all ? '' : l.querySelector('.unav-s').value, end: all ? '' : l.querySelector('.unav-e').value,
       reason: l.querySelector('.unav-reason').value.trim() };
   });
-  return { unavailable: unavailable, isNew: !editingStaff, name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
+  return { unavailable: unavailable, isNew: !editingStaff, oldName: editingStaff ? editingStaff.name : '', name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
     phone: $('st-phone').value.trim(), address: $('st-address').value.trim(),
     payMethod: $('st-paymethod').value, payDay: $('st-payday').value, deductions: deductions, allowances: allowances, assignments: assignments };
 }
@@ -567,6 +567,7 @@ $('st-save').onclick = function () {
   }
   const blank = [!data.phone ? '電話番号' : '', !data.address ? '住所' : ''].filter(Boolean);
   if (blank.length && data.status !== '退職' && !confirm(blank.join('と') + 'が未入力です。\nあとで必ず入力してください（マスタ管理に⚠️が出ます）。\nこのまま保存しますか？')) return;
+  if (!data.isNew && data.oldName !== data.name && !confirm('「' + data.oldName + '」さんの名前を「' + data.name + '」に変えますか？\n\n・これまでの打刻・シフト・給料などの記録も、新しい名前に変わります\n・暗証番号はそのままです。次からはログイン画面で新しい名前を選びます')) return;
   if (!data.assignments.length && !confirm('働く拠点が選ばれていません。このまま保存しますか？（ログインしても打刻できません）')) return;
   saveStaffData(data);
 };
