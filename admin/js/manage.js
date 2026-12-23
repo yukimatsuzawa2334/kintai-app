@@ -118,14 +118,15 @@ function renderSettings(data) {
   $('set-note').value = st.payslipNote || '';
   $('set-paymethod').innerHTML = optionsHtml(data.payMethods, st.payMethod || data.defaultPayMethod);
   $('set-payday').innerHTML = optionsHtml(data.payDays, st.payDay || data.defaultPayDay);
-  ['set-company', 'set-info', 'set-note', 'set-paymethod', 'set-payday'].forEach(function (id) { $(id).disabled = !data.canEditSettings; });
+  $('set-taxstart').value = st.taxStart || '';
+  ['set-company', 'set-info', 'set-note', 'set-paymethod', 'set-payday', 'set-taxstart'].forEach(function (id) { $(id).disabled = !data.canEditSettings; });
   $('set-save').hidden = !data.canEditSettings;
   $('set-msg').hidden = data.canEditSettings;
 }
 
 $('set-save').onclick = function () {
   const data = { companyName: $('set-company').value, companyInfo: $('set-info').value, payslipNote: $('set-note').value,
-    payMethod: $('set-paymethod').value, payDay: $('set-payday').value };
+    payMethod: $('set-paymethod').value, payDay: $('set-payday').value, taxStart: $('set-taxstart').value };
   call('adminSaveSettings', admin.name, admin.pin, data).then(function (d) {
     adminInfo.settings = d.settings;
     toast('会社の情報を保存しました');
@@ -350,7 +351,9 @@ function renderStaffTable(data) {
         }).join('');
     }).join('') || '<span class="assign-line other">所属なし</span>';
     const extra = (s.payMethod || s.payDay ? '<span class="assign-line change">支払い：' + escapeHtml([s.payMethod, s.payDay].filter(Boolean).join('・')) + '</span>' : '') +
-      (s.deductions.length ? '<span class="assign-line change">天引き：' + escapeHtml(s.deductions.join('・')) + '</span>' : '');
+      (s.deductions.length ? '<span class="assign-line change">天引き：' + escapeHtml(s.deductions.join('・')) + '</span>' : '') +
+      (s.taxKind ? '<span class="assign-line change">所得税：' + (s.taxKind === '甲' ? '甲欄・扶養' + s.dependents + '人' : s.taxKind === '乙' ? '乙欄' : '引かない') + '</span>' : '') +
+      (s.socialIns ? '<span class="assign-line change">社会保険料：' + yen(s.socialIns) + '</span>' : '');
     const contact = (s.phone ? '<span class="contact-line">📞 ' + escapeHtml(s.phone) + '</span>' : '') +
       (s.address ? '<span class="contact-line">🏠 ' + escapeHtml(s.address) + '</span>' : '') +
       (missing(s) ? '<span class="contact-missing">⚠️ ' + [!s.phone ? '電話番号' : '', !s.address ? '住所' : ''].filter(Boolean).join('・') + 'が未入力</span>' : '');
@@ -390,6 +393,11 @@ function openStaffDialog(s) {
     return '<label class="check"><input type="checkbox" value="' + escapeHtml(d.name) + '"' + (on ? ' checked' : '') + '> ' + escapeHtml(d.name) +
       '（' + d.kind + ' ' + yen(d.amount) + '）</label>';
   }).join('') || '<span class="note">天引きの項目はまだありません（マスタ管理の「天引きの項目」で作れます）</span>';
+  $('st-taxkind').value = s ? s.taxKind || '' : '';
+  $('st-dependents').value = s && s.taxKind === '甲' ? s.dependents : '';
+  $('st-social').value = s ? s.socialIns : '';
+  $('st-dep-wrap').hidden = $('st-taxkind').value !== '甲';
+  ['st-taxkind', 'st-dependents', 'st-social'].forEach(function (id) { $(id).disabled = locked; });
   $('alw-names').innerHTML = (masterData.allowanceNames || []).map(function (n) { return '<option value="' + escapeHtml(n) + '">'; }).join('');
   $('st-allowances').innerHTML = '';
   (s ? s.allowances || [] : []).forEach(function (a) {
@@ -414,6 +422,8 @@ function openStaffDialog(s) {
   $('st-delete').title = s && s.hasRecords ? '打刻の記録があるので削除できません。辞めた人は「退職」にしてください' : '';
   $('staff-dialog').hidden = false;
 }
+
+$('st-taxkind').onchange = function () { $('st-dep-wrap').hidden = this.value !== '甲'; };
 
 // 暗証番号の状態（決まっているか）と、リセットボタン
 let pinReset = false;
@@ -554,6 +564,7 @@ function collectStaff() {
   });
   return { unavailable: unavailable, isNew: !editingStaff, oldName: editingStaff ? editingStaff.name : '', name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
     phone: $('st-phone').value.trim(), address: $('st-address').value.trim(),
+    taxKind: $('st-taxkind').value, dependents: $('st-dependents').value, socialIns: $('st-social').value,
     payMethod: $('st-paymethod').value, payDay: $('st-payday').value, deductions: deductions, allowances: allowances, assignments: assignments };
 }
 

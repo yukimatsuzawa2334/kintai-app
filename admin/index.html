@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261221d">
+  <link rel="stylesheet" href="admin.css?v=20261223a">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -112,7 +112,7 @@
               <tbody id="net-body"></tbody>
             </table>
           </div>
-          <p class="note" id="net-note-anchor">毎月の特別手当（通勤費など）は、スタッフの編集画面で人ごとに名前と金額を入れると自動で付きます。ボーナスなどその月だけの手当や、賄いの回数は「手当・天引きを入力」で入れます（毎月の手当・月額の天引きも、その月だけ金額を直せます）。所得税・社会保険料は含みません。「スマホ」は、明細をスマホに公開した日時です（明細の画面で「スマホに公開する」）。</p>
+          <p class="note" id="net-note-anchor">毎月の特別手当（通勤費など）は、スタッフの編集画面で人ごとに名前と金額を入れると自動で付きます。ボーナスなどその月だけの手当や、賄いの回数は「手当・天引きを入力」で入れます（毎月の手当・月額の天引きも、その月だけ金額を直せます）。源泉所得税は、スタッフの「編集」で区分（甲欄・乙欄）を選ぶと、国税庁の税額表で自動で計算して引きます（かけもちの人は全拠点の給与の合計で計算。住民税は含みません）。「スマホ」は、明細をスマホに公開した日時です（明細の画面で「スマホに公開する」）。</p>
         </div>
 
         <div class="card" data-sec="payroll" hidden>
@@ -159,6 +159,8 @@
             <label>支払日（基本）<select id="set-payday"></select></label>
           </div>
           <p class="note">スタッフごとの設定がない人は、この基本の支払い方法・支払日になります。</p>
+          <label>源泉所得税・社会保険料を引き始める月（この月の勤務分から。空欄なら2026年12月）<input id="set-taxstart" type="month"></label>
+          <p class="note">この月より前の給料は、所得税・社会保険料を引かずにそのまま残ります。だれから引くか（甲欄・乙欄）は、スタッフの「編集」で人ごとに選びます。</p>
           <button id="set-save" class="primary">保存する</button>
           <p id="set-msg" class="note" hidden>会社の情報の変更は、全拠点を担当する管理者だけができます。</p>
         </div>
@@ -377,7 +379,7 @@
       <div id="dm-alw-rows"></div>
       <div id="dm-rows"></div>
       <div id="dm-hist" class="hist"></div>
-      <p class="note">特別手当：ボーナスなどは「＋ 手当を追加」で名前と金額を入れます。毎月の手当は、この月だけ変えたいときに金額を入れます。天引き：1回あたりの項目は回数を、月額の項目はこの月だけ変えたいときに金額を入れます（空欄なら、いつもの金額）。</p>
+      <p class="note">特別手当：ボーナスなどは「＋ 手当を追加」で名前と金額を入れます。毎月の手当は、この月だけ変えたいときに金額を入れます。天引き：1回あたりの項目は回数を、月額の項目はこの月だけ変えたいときに金額を入れます（空欄なら、いつもの金額）。源泉所得税は自動で計算します（手当の名前に「通勤」「交通」が入るものは非課税、「賞与」「ボーナス」「寸志」が入るものは賞与として計算）。</p>
       <div class="row">
         <button id="dm-close" class="tab">閉じる</button>
         <button id="dm-save" class="primary">保存する</button>
@@ -407,6 +409,19 @@
       <datalist id="alw-names"></datalist>
       <div class="ded-pick"><div class="pc-cap">出られない曜日・時間（任意）：管理者がシフトを入れるとき、重なっていたらお知らせします</div><div id="st-unav"></div><button type="button" id="st-unav-add" class="tab">＋ 出られない日を追加</button></div>
       <div class="ded-pick"><div class="pc-cap">天引き（チェックした項目を給料から引きます）</div><div id="st-deductions"></div></div>
+      <div class="ded-pick"><div class="pc-cap">源泉徴収（所得税）と社会保険料</div>
+        <div class="two">
+          <label>源泉徴収の区分<select id="st-taxkind">
+            <option value="">未設定（所得税を引きません）</option>
+            <option value="甲">甲欄（「扶養控除等申告書」を出している）</option>
+            <option value="乙">乙欄（出していない・ほかに主な勤め先がある）</option>
+            <option value="なし">引かない</option>
+          </select></label>
+          <label id="st-dep-wrap">扶養親族等の数（申告書の人数）<input id="st-dependents" type="number" min="0" max="30" inputmode="numeric" placeholder="0"></label>
+        </div>
+        <label>社会保険料（毎月引く合計。健康保険・厚生年金・雇用保険など。ない人は空欄）<input id="st-social" type="number" min="0" inputmode="numeric" placeholder="例：28500"></label>
+        <p class="note">所得税は、国税庁の源泉徴収税額表（月額表）で自動計算します。甲欄は、本人から「給与所得者の扶養控除等申告書」を受け取っている人です。本人が障害者・ひとり親・勤労学生などに当てはまるときは、その分も人数に足します。</p>
+      </div>
       <div id="st-hist" class="hist" hidden></div>
       <div class="pin-box">
         <span id="st-pin-state"></span>
@@ -507,13 +522,13 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261221d"></script>
-  <script src="../js/calendar.js?v=20261221d"></script>
-  <script src="js/admin.js?v=20261221d"></script>
-  <script src="js/shiftui.js?v=20261221d"></script>
-  <script src="js/manage.js?v=20261221d"></script>
-  <script src="js/payslip.js?v=20261221d"></script>
-  <script src="js/csv.js?v=20261221d"></script>
+  <script src="../js/common.js?v=20261223a"></script>
+  <script src="../js/calendar.js?v=20261223a"></script>
+  <script src="js/admin.js?v=20261223a"></script>
+  <script src="js/shiftui.js?v=20261223a"></script>
+  <script src="js/manage.js?v=20261223a"></script>
+  <script src="js/payslip.js?v=20261223a"></script>
+  <script src="js/csv.js?v=20261223a"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

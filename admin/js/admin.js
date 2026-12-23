@@ -518,11 +518,13 @@ function renderNetTable(res) {
   const alwItems = res.allowanceItems || [];
   $('net-body').innerHTML = people.length ? people.map(function (p, i) {
     const alw = (p.allowances || []).length ? '<div class="ded-lines">' + p.allowances.map(function (a) {
-      return '<span>' + escapeHtml(a.item) + '：' + (a.changed && a.kind === '毎月' ? '今月 ' : '') + yen(a.amount) + '</span>';
+      return '<span>' + escapeHtml(a.item) + (a.taxType ? '（' + a.taxType + '）' : '') + '：' + (a.changed && a.kind === '毎月' ? '今月 ' : '') + yen(a.amount) + '</span>';
     }).join('') + '</div><b>' + yen(p.allowanceTotal) + '</b>' : '—';
+    const warn = p.taxWarn ? '<span class="tax-warn">⚠️ ' + escapeHtml(p.taxWarn) + '</span>' : '';
     const ded = p.deductions.length ? '<div class="ded-lines">' + p.deductions.map(function (d) {
+      if (d.system === 'tax') return '<span>' + escapeHtml(d.item) + '（' + escapeHtml(d.detail) + (p.tax && p.tax.partial ? '・全拠点の給与で計算' : '') + '）：' + yen(d.amount) + '</span>';
       return '<span>' + escapeHtml(d.item) + '：' + (d.kind === '1回あたり' ? yen(d.unit) + '×' + d.count + '回 = ' : d.changed ? '今月 ' : '') + yen(d.amount) + '</span>';
-    }).join('') + '</div><b>' + yen(p.deductionTotal) + '</b>' : '—';
+    }).join('') + warn + '</div><b>' + yen(p.deductionTotal) + '</b>' : (warn ? '<div class="ded-lines">' + warn + '</div>' : '—');
     const editable = p.canEditDeductions;   // 項目がまだなくても押せる（押すと作り方を案内する）
     const btn = editable ? '<button class="mini btn-edit dm-open" data-i="' + i + '">手当・天引きを入力</button>' : '';
     return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + '</td><td>' + yen(p.gross) + '</td><td>' + alw + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
@@ -549,18 +551,18 @@ function openDeductionMonth(p) {
     monthlyRows.join('') +
     '<div class="pc-cap">この月だけの手当（ボーナス・寸志など）</div><div id="dm-once"></div>' +
     '<button type="button" id="dm-once-add" class="tab">＋ 手当を追加</button>' +
-    (p.deductions.length ? '' : '<p class="note">' + escapeHtml(p.member) + ' さんには天引きの項目が付いていません（付けるときは、マスタ管理のスタッフの編集画面で選びます）。</p>');
+    (p.deductions.some(function (d) { return !d.system; }) ? '' : '<p class="note">' + escapeHtml(p.member) + ' さんには天引きの項目が付いていません（付けるときは、マスタ管理のスタッフの編集画面で選びます）。</p>');
   (p.allowances || []).filter(function (a) { return a.kind === 'その月だけ'; }).forEach(function (a) { addOnceLine(a.item, a.amount); });
   $('dm-once-add').onclick = function () { addOnceLine('', '').querySelector('.alw-name').focus(); };
   $('dm-hist').innerHTML = historyHtml(p.history || []);
-  $('dm-rows').innerHTML = p.deductions.map(function (d) {
+  $('dm-rows').innerHTML = p.deductions.filter(function (d) { return !d.system; }).map(function (d) {
     const once = d.kind === '1回あたり';
     return '<div class="dm-row" data-item="' + escapeHtml(d.item) + '" data-kind="' + d.kind + '"><div><b>' + escapeHtml(d.item) + '</b><br><span class="note">' +
       (once ? '1回 ' + yen(d.unit) : '月額 ' + yen(d.unit)) + '</span></div>' +
       (once ? '<label>この月の回数<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (d.count || '') + '" placeholder="0"></label>'
         : '<label>この月だけの金額（空欄＝' + yen(d.unit) + '）<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (d.changed ? d.amount : '') + '"></label>') +
       '</div>';
-  }).join('');
+  }).join('') + taxMonthRows(p);
   $('ded-dialog').hidden = false;
 }
 $('dm-close').onclick = function () { $('ded-dialog').hidden = true; };
@@ -585,6 +587,20 @@ $('dm-save').onclick = function () {
     if (res) renderPayroll(res);
   }).catch(showError);
 };
+
+// 「手当・天引きを入力」の中の、社会保険料と源泉所得税（この月だけ手で入れられる）
+function taxMonthRows(p) {
+  const t = p.tax || {}, s = p.social || { usual: 0, amount: 0, changed: false };
+  if (t.status === 'before') return '<p class="note">源泉所得税・社会保険料は、' + escapeHtml(String(p.taxStart || '').replace('-', '年')) + '月の勤務分から引きます（マスタ管理の「会社の情報」で変えられます）。</p>';
+  const kind = t.kind === '甲' ? '甲欄・扶養親族等' + t.dep + '人' : t.kind === '乙' ? '乙欄' : t.kind === 'なし' ? '引かない設定' : '区分が未設定';
+  const auto = t.status === 'ok' ? '自動計算 ' + yen(t.manual ? 0 : t.amount) : t.status === 'manual' ? '手入力中' : '自動計算なし';
+  return '<div class="pc-cap">社会保険料・源泉所得税</div>' +
+    '<div class="dm-row" data-item="【自動】社会保険料" data-kind="月額"><div><b>社会保険料</b><br><span class="note">毎月 ' + yen(s.usual) + '</span></div>' +
+    '<label>この月だけの金額（空欄＝' + yen(s.usual) + '）<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (s.changed ? s.amount : '') + '"></label></div>' +
+    '<div class="dm-row" data-item="【自動】源泉所得税" data-kind="月額"><div><b>源泉所得税</b><br><span class="note">' + kind + '<br>' + (t.base === null ? '全拠点の給与の合計で計算' : '課税対象額 ' + yen(t.base || 0)) + (t.bonus ? '　賞与 ' + yen(t.bonus) : '') + '</span></div>' +
+    '<label>この月だけ手で入れる（空欄＝' + auto + '）<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (t.manual ? t.amount : '') + '"></label></div>' +
+    (p.taxWarn ? '<p class="note">⚠️ ' + escapeHtml(p.taxWarn) + '</p>' : '');
+}
 
 // 給料の表の1行
 function payRowHtml(r) {

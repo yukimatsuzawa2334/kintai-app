@@ -425,3 +425,6 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .csv-btn { white-space: nowrap; }
 
 #adm-temp-wrap small { display: block; color: #666; font-size: 12px; margin-top: 4px; line-height: 1.5; }
+
+/* 源泉徴収の注意（区分が未設定など） */
+.tax-warn { color: #b45309; font-weight: bold; }
