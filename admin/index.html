@@ -6,8 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261224y">
-  <link rel="stylesheet" href="../css/guide.css?v=20261224y">
+  <link rel="stylesheet" href="admin.css?v=20261224z">
+  <link rel="stylesheet" href="../css/guide.css?v=20261224z">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -80,6 +80,7 @@
           <div class="shift-tools">
             <span class="legend"><i class="lg-fixed"></i>確定　<i class="lg-tent"></i>未確定（希望など）　｜　必要人数：<b class="need need-short">不足</b><b class="need need-ok">ちょうど</b><b class="need need-over">多い</b></span>
             <button id="confirm-open" class="primary">✅ 未確定のシフトを確定する</button>
+            <button id="shift-import-btn" class="tab">📥 シフトをまとめて登録</button>
             <button id="leave-import-btn" class="tab">🌴 休暇をまとめて登録</button>
             <button class="tab csv-btn" data-csv="shifts">⬇ CSVで書き出す</button>
           </div>
@@ -461,6 +462,35 @@
   </div>
 
   <!-- スタッフをまとめて登録 -->
+  <div id="shift-import-dialog" class="dialog" hidden>
+    <div class="card import-card">
+      <h2>シフトをまとめて登録</h2>
+      <ol class="im-steps">
+        <li><button type="button" id="si-template">📄 ひな形（Excelで開ける表）を保存</button>　して、Excel で1行に1つのシフトを入れます。</li>
+        <li>入れた表を、見出しの行ごとコピーして下の欄に貼りつけます。または、CSVで保存したファイルを選びます：<input id="si-file" type="file" accept=".csv,.txt,text/csv"></li>
+      </ol>
+      <p class="note">列：名前・拠点名・日付・開始・終了・状態・業務内容・メモ。<b>名前・日付・開始・終了は必ず入れます。</b><br>
+        拠点名が空の行は、今開いている「<b id="si-loc"></b>」に入ります。状態は「確定」か「未確定」（空なら未確定）。業務内容とメモは空でかまいません。<br>
+        日付は 2027/1/5、時刻は 9:00 のように入れます（終了が開始より早いと、翌日までの夜勤になります）。確かめる画面に年と曜日が出ます。<br>
+        同じ人の時間が重なるシフト（本人が出した希望もふくむ）がもうあるときは、その行は入りません。</p>
+      <div class="im-update">
+        <label class="check"><input id="si-force" type="checkbox"> 出られない時間・休暇の日にも入れる</label>
+        <p class="note">チェックがないと、本人の「出られない曜日」や休暇と重なる行は入りません（理由が出ます）。</p>
+      </div>
+      <textarea id="si-text" rows="6" placeholder="ここに Excel の表を貼りつけます（見出しの行も一緒に）"></textarea>
+      <div class="row">
+        <button id="si-check" class="primary">内容を確かめる（まだ登録しません）</button>
+        <button id="si-close">閉じる</button>
+      </div>
+      <div id="si-result" hidden>
+        <p id="si-summary" class="im-summary"></p>
+        <div class="im-scroll"><table class="im-table"><thead><tr><th>行</th><th>名前</th><th>日時</th><th>結果</th><th>説明</th></tr></thead><tbody id="si-rows"></tbody></table></div>
+        <p id="si-note" class="note"></p>
+        <button id="si-run" class="primary" hidden></button>
+      </div>
+    </div>
+  </div>
+
   <div id="leave-import-dialog" class="dialog" hidden>
     <div class="card import-card">
       <h2>休暇をまとめて登録</h2>
@@ -652,23 +682,24 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261224y"></script>
-  <script src="../js/calendar.js?v=20261224y"></script>
-  <script src="js/admin.js?v=20261224y"></script>
-  <script src="js/shiftui.js?v=20261224y"></script>
+  <script src="../js/common.js?v=20261224z"></script>
+  <script src="../js/calendar.js?v=20261224z"></script>
+  <script src="js/admin.js?v=20261224z"></script>
+  <script src="js/shiftui.js?v=20261224z"></script>
   <!-- 右側に出す説明（必要なときだけ。どの画面でも） -->
   <aside id="side-guide" class="side-guide" hidden>
     <div class="side-guide-head">📖 取扱説明<button type="button" id="side-guide-close">✕ 閉じる</button></div>
     <div class="side-guide-scroll"><div id="side-guide-box" class="guide-box"></div></div>
   </aside>
 
-  <script src="../js/guide.js?v=20261224y"></script>
-  <script src="js/manage.js?v=20261224y"></script>
-  <script src="js/payslip.js?v=20261224y"></script>
-  <script src="js/csv.js?v=20261224y"></script>
-  <script src="js/staffimport.js?v=20261224y"></script>
-<script src="js/monthbulk.js?v=20261224y"></script>
-<script src="js/leaveimport.js?v=20261224y"></script>
+  <script src="../js/guide.js?v=20261224z"></script>
+  <script src="js/manage.js?v=20261224z"></script>
+  <script src="js/payslip.js?v=20261224z"></script>
+  <script src="js/csv.js?v=20261224z"></script>
+  <script src="js/staffimport.js?v=20261224z"></script>
+<script src="js/monthbulk.js?v=20261224z"></script>
+<script src="js/leaveimport.js?v=20261224z"></script>
+<script src="js/shiftimport.js?v=20261224z"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
