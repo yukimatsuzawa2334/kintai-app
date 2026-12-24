@@ -1,0 +1,40 @@
+/* 使い方ガイド（項目ごとに開いて読む）。スタッフのアプリ・管理者用の画面で共通 */
+.guide-box { text-align: left; }
+.g-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.g-tools .g-search { flex: 1 1 220px; min-width: 0; margin: 0; padding: 10px 12px; font-size: 16px; border: 1px solid #c5d0db; border-radius: 10px; background: #fff; }
+.g-tools button { padding: 8px 12px; font-size: 13px; border: 1px solid #c5d0db; border-radius: 10px; background: #fff; color: #1f4e79; cursor: pointer; }
+.g-sec { border: 1px solid #d6dee6; border-radius: 12px; background: #fff; margin: 0 0 8px; overflow: hidden; }
+.g-sec > summary { list-style: none; cursor: pointer; padding: 14px 40px 14px 14px; font-size: 16px; font-weight: bold; color: #1f4e79; position: relative; display: flex; align-items: center; gap: 10px; }
+.g-sec > summary::-webkit-details-marker, .g-sub > summary::-webkit-details-marker { display: none; }
+.g-sec > summary::after, .g-sub > summary::after { content: '＋'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #7a8a99; font-weight: normal; }
+.g-sec[open] > summary::after, .g-sub[open] > summary::after { content: '－'; }
+.g-sec[open] > summary { background: #eef4fa; border-bottom: 1px solid #d6dee6; }
+.g-no { flex: none; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: #1f4e79; color: #fff; font-size: 13px; }
+.g-body { padding: 10px 14px 12px; font-size: 14.5px; line-height: 1.75; color: #223; font-weight: normal; }
+.g-body p { margin: 6px 0; }
+.g-body ul, .g-body ol { margin: 6px 0; padding-left: 1.5em; }
+.g-body li { margin: 4px 0; }
+.g-body a { color: #1f6fb2; word-break: break-all; }
+.g-scroll { overflow-x: auto; margin: 8px 0; }
+.g-body table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.g-body th, .g-body td { border: 1px solid #d6dee6; padding: 6px 8px; text-align: left; vertical-align: top; }
+.g-body th { background: #f3f6f9; white-space: nowrap; }
+.g-sub { border: 1px solid #e3e9ef; border-radius: 10px; margin: 8px 0 0; background: #fafcfe; }
+.g-sub > summary { list-style: none; cursor: pointer; padding: 10px 36px 10px 12px; font-size: 14.5px; font-weight: bold; color: #2a4a66; position: relative; }
+.g-sub > .g-body { padding: 4px 12px 10px; }
+.g-empty { color: #b33; margin: 8px 0; }
+.g-date { color: #7a8a99; font-size: 12px; text-align: right; margin: 10px 0 0; }
+/* スタッフのアプリ：画面いっぱいに出す */
+.guide-screen { position: fixed; inset: 0; z-index: 60; background: #f2f5f8; display: flex; flex-direction: column; }
+.guide-screen[hidden] { display: none; }
+.guide-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #1f4e79; color: #fff; font-size: 17px; font-weight: bold; padding-top: calc(12px + env(safe-area-inset-top)); }
+.guide-head button { margin-left: auto; padding: 8px 14px; border: none; border-radius: 10px; background: rgba(255,255,255,.2); color: #fff; font-size: 14px; }
+.guide-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px calc(24px + env(safe-area-inset-bottom)); }
+/* 管理者用の画面：どちらの説明書かを切りかえる */
+.guide-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.guide-tabs button { padding: 10px 16px; border: 1px solid #c5d0db; border-radius: 10px; background: #fff; color: #1f4e79; font-size: 14px; font-weight: bold; cursor: pointer; }
+.guide-tabs button.on { background: #1f4e79; color: #fff; border-color: #1f4e79; }
+.guide-pdf { margin-top: 12px; font-size: 13px; color: #556; }
+.guide-pdf button { border: none; background: none; color: #1f6fb2; text-decoration: underline; cursor: pointer; font-size: 13px; padding: 0 4px; }
+.guide-scroll { overflow-x: hidden; }
+.g-body { overflow-wrap: anywhere; }

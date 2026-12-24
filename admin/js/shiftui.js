@@ -235,10 +235,17 @@ function enableDragCreate(track, range) {
   });
 }
 
-// 棒の右クリックメニュー（編集・削除）
+// 棒の右クリックメニュー（編集・確定する／未確定に戻す・削除）
 function barMenuItems(s) {
   return [
     { label: '✎ 編集する（' + s.member + '　' + shiftTimeText(s) + '）', action: function () { openShiftDialog(s); } },
+    { label: s.status === '確定' ? '↩ 未確定に戻す' : '✅ 確定する', action: function () {
+      const next = s.status === '確定' ? '未確定' : '確定';
+      saveShiftChecked({ id: s.id, date: s.date, member: s.member, location: s.location, start: s.start, end: s.end, memo: s.memo, task: s.task, status: next }).then(function () {
+        toast(s.member + ' さんのシフト（' + shiftTimeText(s) + '）を' + (next === '確定' ? '確定しました' : '未確定に戻しました'));
+        loadShifts();
+      }).catch(function (e) { showError(e); loadShifts(); });
+    } },
     { label: '🗑 削除する', danger: true, action: function () { editingShiftId = s.id; deleteShift(); } },
   ];
 }

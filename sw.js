@@ -1,8 +1,8 @@
 // アプリの画面ファイルを端末にとっておく仕組み（サービスワーカー）
 // - 画面のファイルは「まずネットから最新を取り、だめなら保存してある分」を使う
 // - データ（打刻など）はとっておかない。必ずサーバーに送る
-const CACHE = 'kintai-v25';
-const FILES = ['./', 'index.html', 'css/app.css', 'js/common.js', 'js/calendar.js', 'js/staff.js', 'js/qrcode.js', 'payslip.html', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'kintai-v26';
+const FILES = ['./', 'index.html', 'css/app.css', 'css/guide.css', 'js/guide.js', 'js/common.js', 'js/calendar.js', 'js/staff.js', 'js/qrcode.js', 'payslip.html', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));

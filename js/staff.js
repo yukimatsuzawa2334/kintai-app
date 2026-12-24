@@ -757,21 +757,13 @@ function start() {
   });
   $('qr-open').onclick = function () { openQr(false); };
   $('qr-open-2').onclick = function () { openQr(false); };
-  // 使い方ガイド（PDF）：押したときに先に新しいタブを開いておき、届いたらそこに出す
+  // 使い方ガイド：項目ごとに開いて読む（一度読みこんだら、ログアウトするまで覚えておく）
   $('guide-open').onclick = function () {
-    const tab = window.open('', '_blank');
-    if (tab) tab.document.write('<p style="font-family:sans-serif;padding:24px">読みこみ中です…</p>');
-    call('memberManual', me.name, me.pin).then(function (m) {
-      const bin = atob(m.data), bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      if (tab) { tab.location.href = url; return; }
-      // 新しいタブを開けなかったとき：ファイルとして開く・保存する
-      const a = document.createElement('a');
-      a.href = url; a.download = m.fileName;
-      document.body.appendChild(a); a.click(); a.remove();
-    }).catch(function (e) { if (tab) tab.close(); showError(e); });
+    const show = function (g) { window._guide = g; renderGuide($('guide-box'), g); $('guide-screen').hidden = false; };
+    if (window._guide) return show(window._guide);
+    call('memberGuide', me.name, me.pin).then(show).catch(showError);
   };
+  $('guide-close').onclick = function () { $('guide-screen').hidden = true; };
   $('qr-close').onclick = closeQr;
   $('bell').onclick = openNotices;
   $('notice-close').onclick = function () { $('notice-overlay').hidden = true; };

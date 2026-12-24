@@ -49,6 +49,7 @@ function showMtab(key) {
     el.hidden = el.dataset.mtab !== key;
   });
   markMtab();
+  if (key === 'manual' && admin) showGuide();   // 取扱説明：開いたときに読みこむ
   window.scrollTo(0, 0);
 }
 
@@ -66,6 +67,7 @@ function loadMaster() {
 // 登録画面を描く
 function renderMaster(data) {
   masterData = data;
+  if (currentMtab === 'manual' && !guideData) showGuide();   // 取扱説明のタブを開いたままだったとき
   renderSettings(data);
   renderLocationTable(data);
   renderStaffTable(data);
@@ -1108,7 +1110,7 @@ function addUnavailableLine(u) {
 }
 $('st-unav-add').onclick = function () { addUnavailableLine(); };
 
-// ---------- 取扱説明（PDF） ----------
+// ---------- 取扱説明 ----------
 
 // PDFを開く：押したときに先に新しいタブを開いておき、届いたらそこに出す（あとから開くと止められることがあるので）
 Array.prototype.forEach.call(document.querySelectorAll('[data-manual]'), function (b) {
@@ -1128,9 +1130,13 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-manual]'), functio
     }).catch(function (e) { if (tab) tab.close(); showError(e); });
   };
 });
-// いつの説明書かを出す（取扱説明のタブを開いたとき）
-document.querySelector('#mtabs [data-mtab="manual"]').addEventListener('click', function () {
-  call('adminManualList', admin.name, admin.pin).then(function (list) {
-    list.forEach(function (m) { const el = $('manual-' + m.kind + '-date'); if (el) el.textContent = '（' + m.updated.replace(/-/g, '/') + ' 版）'; });
-  }).catch(function () {});
+// 項目ごとに読む：取扱説明のタブを開いたときに読みこむ（一度読みこんだら覚えておく）
+let guideData = null, guideKind = 'admin';
+function showGuide() {
+  Array.prototype.forEach.call(document.querySelectorAll('#guide-tabs button'), function (b) { b.classList.toggle('on', b.dataset.guide === guideKind); });
+  if (guideData) return renderGuide($('guide-box'), guideData[guideKind]);
+  call('adminGuide', admin.name, admin.pin).then(function (g) { guideData = g; renderGuide($('guide-box'), g[guideKind]); }).catch(showError);
+}
+Array.prototype.forEach.call(document.querySelectorAll('#guide-tabs button'), function (b) {
+  b.onclick = function () { guideKind = b.dataset.guide; showGuide(); };
 });

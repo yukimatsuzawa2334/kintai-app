@@ -6,7 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261224j">
+  <link rel="stylesheet" href="admin.css?v=20261224k">
+  <link rel="stylesheet" href="../css/guide.css?v=20261224k">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -179,15 +180,16 @@
           <p id="set-msg" class="note" hidden>会社の情報の変更は、全拠点を担当する管理者だけができます。</p>
         </div>
 
-        <!-- 取扱説明 -->
+        <!-- 取扱説明（項目ごとに開いて読む） -->
         <div class="card" data-sec="manage" data-mtab="manual" hidden>
           <h2>取扱説明</h2>
-          <p class="note">使い方の説明書です。ボタンを押すと、PDFが開きます（管理者としてログインしている人だけが見られます）。</p>
-          <div class="manual-btns">
-            <button class="primary" data-manual="admin">📘 管理者マニュアルを開く<small id="manual-admin-date"></small></button>
-            <button class="primary" data-manual="staff">📗 スタッフ用ガイドを開く<small id="manual-staff-date"></small></button>
+          <p class="note">読みたい項目を押すと開きます。上の欄にことばを入れると、そのことばが出てくる項目だけになります。</p>
+          <div class="guide-tabs" id="guide-tabs">
+            <button type="button" data-guide="admin" class="on">📘 管理者マニュアル</button>
+            <button type="button" data-guide="staff">📗 スタッフ用ガイド（スタッフのアプリにも出ます）</button>
           </div>
-          <p class="note">スタッフ用ガイドは、スタッフに渡す用です。印刷するときは、開いたPDFの画面から印刷してください。</p>
+          <div id="guide-box" class="guide-box"></div>
+          <p class="guide-pdf">印刷するとき：<button type="button" data-manual="admin">管理者マニュアルのPDF</button>・<button type="button" data-manual="staff">スタッフ用ガイドのPDF</button></p>
         </div>
 
         <!-- 登録：拠点 -->
@@ -576,13 +578,14 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261224j"></script>
-  <script src="../js/calendar.js?v=20261224j"></script>
-  <script src="js/admin.js?v=20261224j"></script>
-  <script src="js/shiftui.js?v=20261224j"></script>
-  <script src="js/manage.js?v=20261224j"></script>
-  <script src="js/payslip.js?v=20261224j"></script>
-  <script src="js/csv.js?v=20261224j"></script>
+  <script src="../js/common.js?v=20261224k"></script>
+  <script src="../js/calendar.js?v=20261224k"></script>
+  <script src="js/admin.js?v=20261224k"></script>
+  <script src="js/shiftui.js?v=20261224k"></script>
+  <script src="../js/guide.js?v=20261224k"></script>
+  <script src="js/manage.js?v=20261224k"></script>
+  <script src="js/payslip.js?v=20261224k"></script>
+  <script src="js/csv.js?v=20261224k"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
