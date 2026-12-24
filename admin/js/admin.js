@@ -69,7 +69,7 @@ function onAdminLogin() {
   }
   call(first ? 'adminSetFirstPin' : 'adminLogin', name, pin).then(function (info) {
     admin = { name: name, pin: pin };
-    adminInfo = info;
+    adminInfo = applyLocOrder(info);
     if ($('admin-keep').checked) saveAdminLogin(name, pin);
     else localStorage.removeItem(ADMIN_KEEP_KEY);
     $('admin-pin').value = '';
@@ -204,16 +204,80 @@ function loadShifts() {
   }).catch(showError);
 }
 
-// 拠点のタブを並べる
+// 拠点の並びを、この管理者が決めた順にする（色は並べ替えても変わらないよう、もとの順で決める）
+function applyLocOrder(info) {
+  info.baseLocations = info.locations.slice();
+  const order = info.locationOrder || [];
+  const pos = function (l) { const i = order.indexOf(l); return i < 0 ? order.length + info.baseLocations.indexOf(l) : i; };
+  info.locations = info.locations.slice().sort(function (a, b) { return pos(a) - pos(b); });
+  return info;
+}
+
+// 拠点のタブを並べる（押すと切りかえ、横に引っぱると並べ替え）
 function renderShiftTabs() {
-  $('a-shift-tabs').innerHTML = adminInfo.locations.map(function (l) {
+  const box = $('a-shift-tabs');
+  box.innerHTML = adminInfo.locations.map(function (l) {
     const on = l === shiftLocation;
-    const color = colorOf(l, adminInfo.locations);
-    return '<button class="tab' + (on ? ' active' : '') + '" data-loc="' + escapeHtml(l) + '" style="' +
+    const color = colorOf(l, adminInfo.baseLocations);
+    return '<button class="tab' + (on ? ' active' : '') + '" data-loc="' + escapeHtml(l) + '" title="横に引っぱると並べ替えられます" style="' +
       (on ? 'background:' + color + ';' : 'border-bottom-color:' + color + ';') + '">' + escapeHtml(l) + '</button>';
   }).join('');
-  Array.prototype.forEach.call($('a-shift-tabs').querySelectorAll('.tab'), function (b) {
-    b.onclick = function () { shiftLocation = b.dataset.loc; loadShifts(); };
+  Array.prototype.forEach.call(box.querySelectorAll('.tab'), function (b) {
+    b.onclick = function () { if (b._dragged) { b._dragged = false; return; } shiftLocation = b.dataset.loc; loadShifts(); };
+    if (adminInfo.locations.length > 1) enableTabDrag(box, b);
+  });
+}
+
+// タブを横に引っぱって並べ替える（マウス・ペン。離したときに保存）
+function enableTabDrag(box, tab) {
+  tab.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    const startX = e.clientX;
+    let moving = false;
+    const move = function (ev) {
+      if (!moving && Math.abs(ev.clientX - startX) < 8) return;
+      if (!moving) { moving = true; tab.classList.add('dragging'); }
+      // ほかのタブのまん中より左なら、その前に入れる
+      const others = Array.prototype.filter.call(box.querySelectorAll('.tab'), function (t) { return t !== tab; });
+      const before = others.find(function (t) { const r = t.getBoundingClientRect(); return ev.clientX < r.left + r.width / 2; });
+      if (before) { if (tab.nextElementSibling !== before) box.insertBefore(tab, before); }
+      else if (box.lastElementChild !== tab) box.appendChild(tab);
+    };
+    const up = function () {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+      if (!moving) return;
+      tab.classList.remove('dragging');
+      tab._dragged = true;   // このあとに来る「押した」は、切りかえにしない
+      setTimeout(function () { tab._dragged = false; }, 0);
+      const order = Array.prototype.map.call(box.querySelectorAll('.tab'), function (t) { return t.dataset.loc; });
+      if (order.join('\n') === adminInfo.locations.join('\n')) return;
+      saveLocOrder(order);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+  });
+}
+
+// 並びを保存して、拠点を選ぶ欄もその順にそろえる
+function saveLocOrder(order) {
+  const old = adminInfo.locations;
+  adminInfo.locations = order;
+  adminInfo.locationOrder = order;
+  call('adminSaveLocationOrder', admin.name, admin.pin, order).then(function () {
+    toast('拠点の並びを保存しました');
+    refreshLocSelects();
+  }).catch(function (e) { adminInfo.locations = old; renderShiftTabs(); showError(e); });
+}
+
+// 拠点を選ぶ欄を、今の並びで作り直す（選んでいたものはそのまま）
+function refreshLocSelects() {
+  ['f-location', 's-location', 'd-location'].forEach(function (id) {
+    const el = $(id), keep = el.value;
+    el.innerHTML = id === 'f-location' ? options(adminInfo.locations, 'すべての担当拠点') : options(adminInfo.locations);
+    el.value = keep;
   });
 }
 
@@ -227,7 +291,7 @@ function renderAdminShifts(shifts) {
     selected: selectedDay,
     dayExtra: needBadge,
     closed: function (date) { return isClosedDay(shiftRule, date); },
-    color: function () { return colorOf(shiftLocation, adminInfo.locations); },
+    color: function () { return colorOf(shiftLocation, adminInfo.baseLocations); },
     onDay: function (date) { selectedDay = date; renderAdminShifts(adminShiftList); },
   });
   bindCalendarMenu();
@@ -465,7 +529,7 @@ function timelineRowHtml(s, i, range, off) {
   const total = range[1] - range[0];
   const left = (sp[0] - range[0]) / total * 100;
   const width = (sp[1] - sp[0]) / total * 100;
-  const color = colorOf(shiftLocation, adminInfo.locations);
+  const color = colorOf(shiftLocation, adminInfo.baseLocations);
   const tag = off > 0 ? '<small class="tl-tag">翌日</small>' : off < 0 ? '<small class="tl-tag">前日から</small>' : '';
   const tent = s.status === '未確定';
   // 本人が「所属の全拠点でOK」で出した希望（ほかの拠点にも同じ希望が出ている。どこかで確定すると、ほかの拠点の分は消える）
@@ -926,7 +990,7 @@ $('lv-from').addEventListener('change', function () { if (!$('lv-to').value || $
   if (!saved) return openAdminLogin();
   call('adminLogin', saved.name, saved.pin).then(function (info) {
     admin = { name: saved.name, pin: saved.pin };
-    adminInfo = info;
+    adminInfo = applyLocOrder(info);
     showAdmin();
   }).catch(function () {   // 暗証番号がリセットされた・管理者から外れたなど
     localStorage.removeItem(ADMIN_KEEP_KEY);

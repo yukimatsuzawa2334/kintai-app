@@ -218,7 +218,7 @@ function refreshAdminInfo(data) {
   renderMaster(data);
   return call('adminLogin', admin.name, admin.pin).then(function (info) {
     const month = $('f-month').value;
-    adminInfo = info;
+    adminInfo = applyLocOrder(info);
     updateNavAlert(info.missingContact);
     $('admin-label').textContent = info.name + '（' + info.locations.join('・') + '）';
     $('f-location').innerHTML = options(info.locations, 'すべての担当拠点');
