@@ -12,6 +12,10 @@ const IMPORT_COLS = [
   { key: 'payMethod', label: '支払い方法' },
   { key: 'payDay', label: '支払日' },
   { key: 'mobile', label: 'スマホ打刻' },
+  { key: 'taxKind', label: '源泉徴収' },
+  { key: 'dependents', label: '扶養親族等の数' },
+  { key: 'socialIns', label: '社会保険料' },
+  { key: 'deductions', label: '天引きの項目' },
 ];
 
 // 貼りつけた文字・CSV の文字を、行と列に分ける（タブ区切り・カンマ区切りのどちらでも。"…" で囲んだ中の改行やカンマもそのまま）
@@ -59,10 +63,11 @@ function importRows(table) {
 // ひな形（CSV）を保存する。拠点名は、今の担当拠点の名前を例に入れる
 function downloadImportTemplate() {
   const loc = (adminInfo.locations || [])[0] || '拠点名';
+  const deds = ((masterData && masterData.deductionItems) || []).slice(0, 2).map(function (d) { return d.name; }).join('、');   // 登録してある天引きの項目を例に入れる
   const rows = [
     IMPORT_COLS.map(function (c) { return c.label; }),
-    ['例：山田 太郎', loc, '時給', '1200', '', '090-1234-5678', '〒000-0000 〇〇県〇〇市1-2-3', '振込', '月末締め翌月25日払い', '許可'],
-    ['例：佐藤 花子', loc, '月給', '250000', '160', '', '', '', '', ''],
+    ['例：山田 太郎', loc, '時給', '1200', '', '090-1234-5678', '〒000-0000 〇〇県〇〇市1-2-3', '振込', '月末締め翌月25日払い', '許可', '甲', '0', '', deds],
+    ['例：佐藤 花子', loc, '月給', '250000', '160', '', '', '', '', '', '甲', '1', '28500', ''],
   ];
   const text = '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
   const a = document.createElement('a');
@@ -87,6 +92,7 @@ function openImportDialog() {
   $('im-text').value = '';
   $('im-file').value = '';
   $('im-locs').textContent = (adminInfo.locations || []).join('、');
+  $('im-deds').textContent = ((masterData && masterData.deductionItems) || []).map(function (d) { return d.name; }).join('、') || '（まだ登録がありません）';
   resetImportResult();
   $('import-dialog').hidden = false;
 }
