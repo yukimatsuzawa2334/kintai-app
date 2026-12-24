@@ -352,7 +352,7 @@ function renderStaffTable(data) {
     }).join('') || '<span class="assign-line other">所属なし</span>';
     const extra = (s.payMethod || s.payDay ? '<span class="assign-line change">支払い：' + escapeHtml([s.payMethod, s.payDay].filter(Boolean).join('・')) + '</span>' : '') +
       (s.deductions.length ? '<span class="assign-line change">天引き：' + escapeHtml(s.deductions.join('・')) + '</span>' : '') +
-      (s.taxKind ? '<span class="assign-line change">所得税：' + (s.taxKind === '甲' ? '甲欄・扶養' + s.dependents + '人' : s.taxKind === '乙' ? '乙欄' : '引かない') + '</span>' : '') +
+      (s.taxKind ? '<span class="assign-line change">所得税：' + (s.taxKind === '甲' ? '甲欄・扶養' + s.dependents + '人' : s.taxKind === '乙' ? '乙欄' : s.taxKind === '丙' ? '丙欄' : '引かない') + '</span>' : '') +
       (s.socialIns ? '<span class="assign-line change">社会保険料：' + yen(s.socialIns) + '</span>' : '');
     const contact = (s.phone ? '<span class="contact-line">📞 ' + escapeHtml(s.phone) + '</span>' : '') +
       (s.address ? '<span class="contact-line">🏠 ' + escapeHtml(s.address) + '</span>' : '') +

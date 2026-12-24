@@ -592,7 +592,7 @@ $('dm-save').onclick = function () {
 function taxMonthRows(p) {
   const t = p.tax || {}, s = p.social || { usual: 0, amount: 0, changed: false };
   if (t.status === 'before') return '<p class="note">源泉所得税・社会保険料は、' + escapeHtml(String(p.taxStart || '').replace('-', '年')) + '月の勤務分から引きます（マスタ管理の「会社の情報」で変えられます）。</p>';
-  const kind = t.kind === '甲' ? '甲欄・扶養親族等' + t.dep + '人' : t.kind === '乙' ? '乙欄' : t.kind === 'なし' ? '引かない設定' : '区分が未設定';
+  const kind = (t.table === 'day' ? '日額表・' : t.table === 'week' ? '日額表（週ごと）・' : '') + (t.kind === '甲' ? '甲欄・扶養親族等' + t.dep + '人' : t.kind === '乙' ? '乙欄' : t.kind === '丙' ? '丙欄' : t.kind === 'なし' ? '引かない設定' : '区分が未設定');
   const auto = t.status === 'ok' ? '自動計算 ' + yen(t.manual ? 0 : t.amount) : t.status === 'manual' ? '手入力中' : '自動計算なし';
   return '<div class="pc-cap">社会保険料・源泉所得税</div>' +
     '<div class="dm-row" data-item="【自動】社会保険料" data-kind="月額"><div><b>社会保険料</b><br><span class="note">毎月 ' + yen(s.usual) + '</span></div>' +

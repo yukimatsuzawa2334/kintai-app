@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261223a">
+  <link rel="stylesheet" href="admin.css?v=20261224a">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -415,12 +415,13 @@
             <option value="">未設定（所得税を引きません）</option>
             <option value="甲">甲欄（「扶養控除等申告書」を出している）</option>
             <option value="乙">乙欄（出していない・ほかに主な勤め先がある）</option>
+            <option value="丙">丙欄（日雇い・2か月以内の短期で、働いた日ごとに払う人）</option>
             <option value="なし">引かない</option>
           </select></label>
           <label id="st-dep-wrap">扶養親族等の数（申告書の人数）<input id="st-dependents" type="number" min="0" max="30" inputmode="numeric" placeholder="0"></label>
         </div>
         <label>社会保険料（毎月引く合計。健康保険・厚生年金・雇用保険など。ない人は空欄）<input id="st-social" type="number" min="0" inputmode="numeric" placeholder="例：28500"></label>
-        <p class="note">所得税は、国税庁の源泉徴収税額表（月額表）で自動計算します。甲欄は、本人から「給与所得者の扶養控除等申告書」を受け取っている人です。本人が障害者・ひとり親・勤労学生などに当てはまるときは、その分も人数に足します。</p>
+        <p class="note">所得税は、国税庁の源泉徴収税額表で自動計算します（月ごとに払う人は月額表、週払い・即日払いの人は日額表）。丙欄は、同じ人に続けて2か月をこえて払うようになったら、甲欄か乙欄に変えてください。甲欄は、本人から「給与所得者の扶養控除等申告書」を受け取っている人です。本人が障害者・ひとり親・勤労学生などに当てはまるときは、その分も人数に足します。</p>
       </div>
       <div id="st-hist" class="hist" hidden></div>
       <div class="pin-box">
@@ -522,13 +523,13 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261223a"></script>
-  <script src="../js/calendar.js?v=20261223a"></script>
-  <script src="js/admin.js?v=20261223a"></script>
-  <script src="js/shiftui.js?v=20261223a"></script>
-  <script src="js/manage.js?v=20261223a"></script>
-  <script src="js/payslip.js?v=20261223a"></script>
-  <script src="js/csv.js?v=20261223a"></script>
+  <script src="../js/common.js?v=20261224a"></script>
+  <script src="../js/calendar.js?v=20261224a"></script>
+  <script src="js/admin.js?v=20261224a"></script>
+  <script src="js/shiftui.js?v=20261224a"></script>
+  <script src="js/manage.js?v=20261224a"></script>
+  <script src="js/payslip.js?v=20261224a"></script>
+  <script src="js/csv.js?v=20261224a"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
