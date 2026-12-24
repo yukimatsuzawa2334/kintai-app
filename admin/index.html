@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261224a">
+  <link rel="stylesheet" href="admin.css?v=20261224b">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -82,6 +82,18 @@
           <p class="note">カレンダーの下に、選んだ日（最初は今日）の時間帯の表が出ます。日付を押すと切りかわります。右クリック（スマホは長押し）で追加・編集。表の棒はドラッグで時間を動かせます（両端をつかむと開始・終了だけ変更）。</p>
           <div id="a-calendar"></div>
           <div id="a-day" class="day-detail" hidden></div>
+          <details class="fold" id="count-fold">
+            <summary>📊 スタッフごとのシフト数（この月・この拠点）</summary>
+            <div class="row-left"><button class="tab csv-btn" data-csv="shiftCount">⬇ CSVで書き出す</button></div>
+            <table class="table"><thead><tr><th>名前</th><th>出した希望</th><th>確定</th><th>未確定</th><th>合計</th><th>時間の合計</th><th>休暇</th></tr></thead><tbody id="count-body"></tbody></table>
+            <p class="note">「出した希望」は本人が出した希望の日数、「確定」「未確定」は今入っているシフトの数です。</p>
+          </details>
+          <details class="fold" id="hope-fold">
+            <summary>📝 出された希望の控え（確定・変更しても残ります）</summary>
+            <div class="row-left"><button class="tab csv-btn" data-csv="hopeLog">⬇ CSVで書き出す</button></div>
+            <table class="table"><thead><tr><th>日付</th><th>名前</th><th>希望の時間</th><th>メモ</th><th>今のシフト</th></tr></thead><tbody id="hopelog-body"></tbody></table>
+            <p class="note">スタッフが出した希望を、そのまま残しています。シフトを確定・変更・削除しても、ここは変わりません（本人が出し直す・取り消すと変わります）。</p>
+          </details>
         </div>
 
         <div class="card" data-sec="payroll" hidden>
@@ -227,6 +239,25 @@
           </div>
           <div class="row-left"><button id="need-add" class="tab">＋ 時間帯を追加</button><button id="need-save" class="primary">保存する</button></div>
           <p class="note">時間帯ごと・曜日ごとに、何人いてほしいかを入れます（終了は翌日の時刻でもOK：例 18:00〜9:00）。「まとめて入れる」に数を入れて「全曜日」「平日」「土日」を押すと一度に入ります。特定の日だけ変えたいときは、シフトの画面の表の「必要」の欄に直接入れます（その日・その時間だけ変わります）。シフトのカレンダーで、足りない日は赤、ちょうどは緑、多い日は青になります（未確定のシフトもふくめて数えます）。</p>
+        </div>
+
+        <div class="card" data-sec="manage" data-mtab="hope" hidden>
+          <h2>定休日・お知らせ・希望の見せ方（拠点ごと）</h2>
+          <div class="pay-tools"><label>拠点<select id="sr-loc"></select></label></div>
+          <div class="sr-block"><b>定休日</b>（この曜日は、スタッフが希望を出せません）
+            <div class="sr-days" id="sr-days"></div>
+            <label class="sr-check"><input type="checkbox" id="sr-holiday"> 定休日の曜日でも、祝日は営業する（希望を出せる）</label>
+          </div>
+          <div class="sr-block"><label><b>シフトのお知らせ</b>（管理者がシフトを追加・変更・確定・削除したとき、本人のアプリの🔔に出すか）
+            <select id="sr-notice">
+              <option value="すべて">すべて知らせる</option>
+              <option value="まとめて確定だけ">「未確定のシフトを確定する」でまとめて確定したときだけ知らせる</option>
+              <option value="なし">知らせない</option>
+            </select></label>
+          </div>
+          <div class="sr-block"><label class="sr-check"><input type="checkbox" id="sr-showhopes"> スタッフが、同じ拠点のほかの人の希望（未確定のシフト）も見られる</label></div>
+          <div class="row-left"><button id="sr-save" class="primary">保存する</button></div>
+          <p class="note">定休日でも、管理者はシフトを入れられます。お知らせを止めても、シフトそのものは本人のカレンダーにすぐ出ます。休暇・給与明細などのお知らせは変わりません。</p>
         </div>
 
         <div class="card" data-sec="manage" data-mtab="hope" hidden>
@@ -466,7 +497,7 @@
         <label>この日から<input id="cf-from" type="date"></label>
         <label>この日まで<input id="cf-to" type="date"></label>
       </div>
-      <p class="note">期間の未確定のシフト（スタッフの希望もふくむ）を、すべて確定にします。本人のアプリにお知らせが届きます。</p>
+      <p class="note">期間の未確定のシフト（スタッフの希望もふくむ）を、すべて確定にします。本人のアプリにお知らせが届きます（拠点の設定で「知らせない」にしているときは届きません）。</p>
       <div class="row">
         <button id="cf-close" class="tab">閉じる</button>
         <button id="cf-save" class="primary">確定する</button>
@@ -523,13 +554,13 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261224a"></script>
-  <script src="../js/calendar.js?v=20261224a"></script>
-  <script src="js/admin.js?v=20261224a"></script>
-  <script src="js/shiftui.js?v=20261224a"></script>
-  <script src="js/manage.js?v=20261224a"></script>
-  <script src="js/payslip.js?v=20261224a"></script>
-  <script src="js/csv.js?v=20261224a"></script>
+  <script src="../js/common.js?v=20261224b"></script>
+  <script src="../js/calendar.js?v=20261224b"></script>
+  <script src="js/admin.js?v=20261224b"></script>
+  <script src="js/shiftui.js?v=20261224b"></script>
+  <script src="js/manage.js?v=20261224b"></script>
+  <script src="js/payslip.js?v=20261224b"></script>
+  <script src="js/csv.js?v=20261224b"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

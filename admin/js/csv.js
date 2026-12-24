@@ -86,6 +86,8 @@ const CSV_KINDS = {
     });
     return { name: '打刻_' + csvFilterName(), rows: rows };
   },
+  shiftCount: function () { return { name: 'シフト数_' + $('f-month').value + '_' + shiftLocation, rows: tableRows('count-body') }; },
+  hopeLog: function () { return { name: '希望の控え_' + $('f-month').value + '_' + shiftLocation, rows: tableRows('hopelog-body') }; },
   shifts: function () { return { name: 'シフト_' + $('f-month').value + '_' + shiftLocation, rows: shiftRows() }; },
   pay: function () { return { name: '給料の計算_' + csvFilterName(), rows: tableRows('pay-body') }; },
   net: function () { return { name: '差引支給額_' + csvFilterName(), rows: tableRows('net-body') }; },

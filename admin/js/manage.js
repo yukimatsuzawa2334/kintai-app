@@ -73,6 +73,7 @@ function renderMaster(data) {
   renderDeductionItems(data);
   renderNeeds(data);
   renderHopeDeadlines(data);
+  renderShiftRule(data);
   loadLaborGoals();
   renderDevices(data);
   renderAdminTable(data);
@@ -907,6 +908,32 @@ $('need-save').onclick = function () {
   const loc = $('need-loc').value;
   call('adminSaveStaffNeeds', admin.name, admin.pin, { location: loc, rows: readNeedRows() }).then(function (res) {
     toast(loc + ' の必要人数を保存しました');
+    renderMaster(res);
+  }).catch(showError);
+};
+
+// ---------- 定休日・シフトのお知らせ・希望の見せ方（拠点ごと） ----------
+
+function renderShiftRule(data) {
+  fillLocSelect('sr-loc');
+  showShiftRule(data);
+}
+function showShiftRule(data) {
+  const loc = (data.locations || []).find(function (l) { return l.name === $('sr-loc').value; }) || {};
+  const r = loc.rule || { closedDays: [], holidayOpen: true, notice: 'すべて', showHopes: true };
+  $('sr-days').innerHTML = '月火水木金土日'.split('').map(function (d) {
+    return '<label><input type="checkbox" value="' + d + '"' + (r.closedDays.indexOf(d) >= 0 ? ' checked' : '') + '> ' + d + '曜</label>';
+  }).join('');
+  $('sr-holiday').checked = r.holidayOpen;
+  $('sr-notice').value = r.notice;
+  $('sr-showhopes').checked = r.showHopes;
+}
+$('sr-loc').onchange = function () { showShiftRule(masterData); };
+$('sr-save').onclick = function () {
+  const loc = $('sr-loc').value;
+  const days = Array.prototype.filter.call($('sr-days').querySelectorAll('input'), function (i) { return i.checked; }).map(function (i) { return i.value; });
+  call('adminSaveShiftRule', admin.name, admin.pin, { location: loc, closedDays: days, holidayOpen: $('sr-holiday').checked, notice: $('sr-notice').value, showHopes: $('sr-showhopes').checked }).then(function (res) {
+    toast(loc + ' の設定を保存しました');
     renderMaster(res);
   }).catch(showError);
 };

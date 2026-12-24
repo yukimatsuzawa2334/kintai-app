@@ -316,7 +316,7 @@ $('cf-save').onclick = function () {
   const data = { location: shiftLocation, from: $('cf-from').value, to: $('cf-to').value };
   call('adminConfirmShifts', admin.name, admin.pin, data).then(function (r) {
     $('confirm-dialog').hidden = true;
-    toast(r.count ? r.count + '件のシフトを確定しました（' + r.members + '人にお知らせ）' : '未確定のシフトはありませんでした');
+    toast(r.count ? r.count + '件のシフトを確定しました（' + (r.noticed ? r.noticed + '人にお知らせ' : 'お知らせなし') + '）' : '未確定のシフトはありませんでした');
     loadShifts();
   }).catch(showError);
 };

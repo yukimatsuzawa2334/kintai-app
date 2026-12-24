@@ -428,3 +428,18 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 
 /* 源泉徴収の注意（区分が未設定など） */
 .tax-warn { color: #b45309; font-weight: bold; }
+
+/* 祝日・定休日 */
+.cal-day.hol .num { color: #c62828; }
+.hol-name { font-size: 9px; color: #c62828; margin-left: 2px; white-space: nowrap; }
+.cal-day.closed { background: #e9eaec; }
+.closed-mark { font-size: 9px; color: #555; background: #d5d7da; border-radius: 3px; padding: 0 3px; margin-left: 2px; white-space: nowrap; }
+
+/* シフト数の一覧・希望の控え・シフトのルール */
+.fold { margin-top: 12px; border: 1px solid #e3e6ea; border-radius: 8px; padding: 6px 10px; background: #fff; }
+.fold > summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+.fold .table { margin-top: 6px; }
+.hl-same { color: #2e7d32; } .hl-wait { color: #c45f00; } .hl-changed { color: #1f4e79; font-weight: bold; } .hl-other, .hl-none { color: #888; }
+.sr-days { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0; }
+.sr-days label, .sr-check { display: inline-flex; align-items: center; gap: 4px; font-weight: normal; }
+.sr-block { margin: 12px 0; }

@@ -338,7 +338,7 @@ function moveDay(diff) {
 function loadDay(date) {
   dayValue = date;
   const d = new Date(date + 'T00:00:00');
-  $('d-title').textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日月火水木金土'[d.getDay()] + '）' + (date === todayText() ? ' 今日' : '');
+  $('d-title').textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日月火水木金土'[d.getDay()] + '）' + (holidayName(date) ? '・' + holidayName(date) : '') + (date === todayText() ? ' 今日' : '');
   $('d-body').innerHTML = '<div class="tt tt-empty">読みこみ中…</div>';
   call('memberDayShifts', me.name, me.pin, date).then(function (r) {
     if (r.date === dayValue) renderDay(r);
@@ -369,7 +369,7 @@ function renderDay(r) {
     const list = r.shifts.filter(function (s) { return s.location === loc; });
     const rows = list.length ? list.map(function (s) {
       const g = dayRange_(s, r.date);
-      const label = (s.date !== r.date ? '前日〜' + s.end.replace(/^0/, '') : shiftTimeText(s)) + (s.task ? ' ' + escapeHtml(s.task) : '');
+      const label = (s.date !== r.date ? '前日〜' + s.end.replace(/^0/, '') : shiftTimeText(s)) + (s.task ? ' ' + escapeHtml(s.task) : '') + (s.hope ? ' <span class="tt-hope">希望</span>' : s.status === '未確定' ? ' <span class="tt-hope">未確定</span>' : '');
       return '<div class="tt-row' + (s.mine ? ' mine' : '') + '"><div class="tt-name">' + escapeHtml(s.member) + '<small>' + label + '</small></div>' +
         '<div class="tt-track"><div class="tt-bar' + (s.status === '未確定' ? ' tentative' : '') + '" style="left:' + pct(g[0]) + ';width:calc(' + pct(g[1]) + ' - ' + pct(g[0]) + ')"></div></div></div>';
     }).join('') : '<div class="tt-empty">この日のシフトはありません</div>';
@@ -528,12 +528,13 @@ function renderHopeDays(res) {
   if (res.days.some(function (d) { return d.shift && d.shift.location === loc && d.shift.anywhere && d.shift.status !== '確定'; })) setHopeWhere(true);
   $('h-days').innerHTML = res.days.map(function (d) {
     const dow = new Date(d.date + 'T12:00:00Z').getUTCDay();
-    const cls = 'h-day' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '');
-    const label = '<span class="h-date">' + mdText(d.date) + '<small>(' + '日月火水木金土'[dow] + ')</small></span>';
+    const cls = 'h-day' + (dow === 0 || d.holiday ? ' sun' : dow === 6 ? ' sat' : '');
+    const label = '<span class="h-date">' + mdText(d.date) + '<small>(' + '日月火水木金土'[dow] + ')</small>' + (d.holiday ? '<small class="h-hol">' + escapeHtml(d.holiday) + '</small>' : '') + '</span>';
     const s = d.shift;
     let lock = '';
     if (s && s.location !== loc) lock = escapeHtml(s.location) + ' ' + s.start + '〜' + s.end;
     else if (s && (s.status === '確定' || s.source !== '希望')) lock = (s.status === '確定' ? '確定 ' : '決まったシフト ') + s.start + '〜' + s.end;
+    else if (d.closed && !s) lock = '定休日';
     else if (!d.open) lock = s ? '締め切り（希望 ' + s.start + '〜' + s.end + '）・入りたいときは管理者に相談' : '締め切り・入りたいときは管理者に相談';
     if (lock) return '<div class="' + cls + ' locked"><span class="h-chk">' + label + '</span><span class="h-lock">' + lock + '</span></div>';
     const all = !!(s && String(s.memo).indexOf(HOPE_ALLDAY) === 0);

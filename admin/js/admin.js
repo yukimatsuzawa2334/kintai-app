@@ -132,6 +132,52 @@ let shiftLocation = null;
 let adminShiftList = [];
 let adminLeaveList = [];   // その月の休暇（人数には数えない）
 let selectedDay = null;
+let shiftRule = null;      // 今の拠点のルール（定休日など）
+let hopeLogList = [];      // 出された希望の控え
+
+// 出された希望の控えを読んで、シフト数の一覧といっしょに出す
+function loadHopeLog() {
+  const month = $('f-month').value, loc = shiftLocation;
+  call('adminHopeLog', admin.name, admin.pin, { month: month, location: loc }).then(function (list) {
+    if (month !== $('f-month').value || loc !== shiftLocation) return;
+    hopeLogList = list;
+    renderHopeLog();
+    renderShiftCounts();
+  }).catch(showError);
+}
+function mdwOf(date) {
+  const d = new Date(date + 'T00:00:00');
+  return (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ')' + (holidayName(date) ? '祝' : '');
+}
+function renderHopeLog() {
+  const who = $('f-member').value;
+  const list = hopeLogList.filter(function (h) { return !who || h.member === who; });
+  $('hopelog-body').innerHTML = list.map(function (h) {
+    return '<tr><td>' + mdwOf(h.date) + '</td><td>' + escapeHtml(h.member) + '</td><td>' + shiftTimeText(h) + (h.anywhere ? ' <small>全拠点OK</small>' : '') + '</td><td>' + escapeHtml(h.memo) +
+      '</td><td class="hl-' + h.now + '">' + escapeHtml(h.nowText) + '</td></tr>';
+  }).join('') || '<tr><td colspan="5">この月に出された希望はありません</td></tr>';
+}
+// スタッフごとの、この月のシフト数（この拠点）
+function renderShiftCounts() {
+  const month = $('f-month').value, who = $('f-member').value;
+  const rows = {};
+  const row = function (m) { return rows[m] = rows[m] || { hope: 0, fixed: 0, tent: 0, min: 0, leave: 0 }; };
+  membersOf(shiftLocation).forEach(function (m) { if (!who || m === who) row(m); });
+  adminShiftList.forEach(function (s) {
+    if (s.date.slice(0, 7) !== month) return;
+    const r = row(s.member), sp = shiftSpan(s);
+    if (s.status === '確定') r.fixed++; else r.tent++;
+    r.min += sp[1] - sp[0];
+  });
+  hopeLogList.forEach(function (h) { if (!who || h.member === who) row(h.member).hope++; });
+  adminLeaveList.forEach(function (l) { if (l.date.slice(0, 7) === month && rows[l.member]) rows[l.member].leave++; });
+  const names = Object.keys(rows).sort(function (a, b) { return (rows[b].fixed + rows[b].tent) - (rows[a].fixed + rows[a].tent) || a.localeCompare(b, 'ja'); });
+  const hm = function (min) { return Math.floor(min / 60) + '時間' + (min % 60 ? (min % 60) + '分' : ''); };
+  $('count-body').innerHTML = names.map(function (m) {
+    const r = rows[m];
+    return '<tr><td>' + escapeHtml(m) + '</td><td>' + r.hope + '</td><td>' + r.fixed + '</td><td>' + r.tent + '</td><td><b>' + (r.fixed + r.tent) + '</b></td><td>' + hm(r.min) + '</td><td>' + (r.leave || '') + '</td></tr>';
+  }).join('') || '<tr><td colspan="7">この拠点のスタッフがいません</td></tr>';
+}
 
 // シフトを読みこむ（月は上の絞りこみ、拠点はシフト欄のタブ）
 function loadShifts() {
@@ -142,7 +188,9 @@ function loadShifts() {
     shiftNeeds = res.needs || [];
     shiftOverrides = res.overrides || {};
     adminLeaveList = res.leaves || [];
+    shiftRule = res.rule || null;
     renderAdminShifts(res.shifts);
+    loadHopeLog();
   }).catch(showError);
 }
 
@@ -168,11 +216,13 @@ function renderAdminShifts(shifts) {
     leaves: adminLeaveList,
     selected: selectedDay,
     dayExtra: needBadge,
+    closed: function (date) { return isClosedDay(shiftRule, date); },
     color: function () { return colorOf(shiftLocation, adminInfo.locations); },
     onDay: function (date) { selectedDay = date; renderAdminShifts(adminShiftList); },
   });
   bindCalendarMenu();
   renderDayTimeline();
+  renderShiftCounts();
 }
 
 // ---------- 必要人数（曜日ごと＋日ごとの手直し）と、いる人数の比較 ----------

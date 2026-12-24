@@ -20,6 +20,44 @@ function shiftMonth(month, diff) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 }
 
+// 祝日（法律のルールから計算。振替休日・国民の休日もふくむ）。サーバー側（src/ShiftRule.js）にも同じ計算がある
+function holidaysOfYear(y) {
+  const out = {};
+  const p = function (n) { return ('0' + n).slice(-2); };
+  const add = function (m, d, name) { out[y + '-' + p(m) + '-' + p(d)] = name; };
+  const nthMon = function (m, n) { const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return 1 + (8 - first) % 7 + 7 * (n - 1); };
+  add(1, 1, '元日'); add(1, nthMon(1, 2), '成人の日'); add(2, 11, '建国記念の日'); add(2, 23, '天皇誕生日');
+  add(3, Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)), '春分の日');
+  add(4, 29, '昭和の日'); add(5, 3, '憲法記念日'); add(5, 4, 'みどりの日'); add(5, 5, 'こどもの日');
+  add(7, nthMon(7, 3), '海の日'); add(8, 11, '山の日'); add(9, nthMon(9, 3), '敬老の日');
+  add(9, Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)), '秋分の日');
+  add(10, nthMon(10, 2), 'スポーツの日'); add(11, 3, '文化の日'); add(11, 23, '勤労感謝の日');
+  const next = function (d, n) { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const base = Object.keys(out).sort();
+  base.forEach(function (d) {
+    if (new Date(d + 'T12:00:00Z').getUTCDay() !== 0) return;
+    let t = next(d, 1);
+    while (out[t]) t = next(t, 1);
+    out[t] = '振替休日';
+  });
+  base.forEach(function (d) {
+    const mid = next(d, 1);
+    if (!out[mid] && base.indexOf(next(d, 2)) >= 0) out[mid] = '国民の休日';
+  });
+  return out;
+}
+const HOLIDAY_CACHE = {};
+function holidayName(date) {
+  const y = Number(String(date).slice(0, 4));
+  return (HOLIDAY_CACHE[y] = HOLIDAY_CACHE[y] || holidaysOfYear(y))[date] || '';
+}
+// その日が拠点の定休日か（rule：{ closedDays: ['月'], holidayOpen }）
+function isClosedDay(rule, date) {
+  if (!rule || !rule.closedDays || !rule.closedDays.length) return false;
+  if (rule.closedDays.indexOf('日月火水木金土'[new Date(date + 'T12:00:00Z').getUTCDay()]) < 0) return false;
+  return !(rule.holidayOpen && holidayName(date));
+}
+
 // 月のカレンダーを描く
 // opts: label(シフトの表示文字) / color(シフトの色) / onDay(日付を押した) / onShift(シフトを押した)
 function renderCalendar(el, month, shifts, opts) {
@@ -43,7 +81,10 @@ function dayCellHtml(date, d, shifts, opts) {
   const selected = date === opts.selected ? ' selected' : '';
   const inner = opts.namesOnly ? namesHtml(date, shifts, opts) + leavesHtml(date, opts) : opts.countOnly ? countBadgesHtml(date, shifts, opts) : chipsHtml(date, shifts, opts);
   const extra = opts.dayExtra ? opts.dayExtra(date) : null;   // { cls, html }：必要人数の色など
-  return '<div class="cal-day w' + weekday + today + selected + (extra ? ' ' + extra.cls : '') + '" data-date="' + date + '"><span class="num">' + d +
+  const hol = holidayName(date);
+  const closed = opts.closed ? opts.closed(date) : false;   // 定休日
+  return '<div class="cal-day w' + weekday + today + selected + (hol ? ' hol' : '') + (closed ? ' closed' : '') + (extra ? ' ' + extra.cls : '') + '" data-date="' + date + '"' + (hol ? ' title="' + hol + '"' : '') + '><span class="num">' + d +
+    (hol ? '<small class="hol-name">' + hol + '</small>' : '') + (closed ? '<small class="closed-mark">定休日</small>' : '') +
     (extra ? extra.html : '') + '</span>' + inner + '</div>';
 }
 
