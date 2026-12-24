@@ -6,8 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261224v">
-  <link rel="stylesheet" href="../css/guide.css?v=20261224v">
+  <link rel="stylesheet" href="admin.css?v=20261224w">
+  <link rel="stylesheet" href="../css/guide.css?v=20261224w">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -120,7 +120,7 @@
 
         <div class="card" data-sec="payroll" hidden>
           <h2>特別手当・天引きと差引支給額・支払い方法</h2>
-          <div class="row-left"><button class="tab csv-btn" data-csv="net">⬇ CSVで書き出す</button></div>
+          <div class="row-left"><button id="mb-open" class="tab">📝 手当・天引きをまとめて入力</button><button class="tab csv-btn" data-csv="net">⬇ CSVで書き出す</button></div>
           <div class="scroll">
             <table class="table small pay">
               <thead><tr><th>名前</th><th>給与</th><th>特別手当</th><th>天引き</th><th>差引支給額</th><th>支払い方法</th><th>支払日</th><th>スマホ</th><th></th></tr></thead>
@@ -429,6 +429,22 @@
   </div>
 
   <!-- スタッフの追加・変更フォーム -->
+  <div id="mb-dialog" class="dialog" hidden>
+    <div class="card bulk-card">
+      <h2 id="mb-title">手当・天引きをまとめて入力</h2>
+      <p class="note">空欄は「いつもどおり」です（うすい数字が、いつもの金額）。変えたい人のマスにだけ数字を入れます。<br>
+        手当：毎月の手当がある人は「この月だけの金額」、ない人は「この月だけの手当」（ボーナス・寸志など）になります。<br>
+        Excel の表をコピーして、左上にしたいマスで貼りつけると、まとめて入ります。Enter で下のマスへ進みます。</p>
+      <div class="mb-scroll"><table class="mb-table"><thead id="mb-head"></thead><tbody id="mb-body"></tbody></table></div>
+      <p id="mb-empty" class="note" hidden></p>
+      <div class="mb-addrow"><input type="text" id="mb-new" list="mb-names" maxlength="30" placeholder="手当の名前（例：寸志）"><datalist id="mb-names"></datalist><button type="button" id="mb-add" class="tab">＋ 手当の列を足す</button></div>
+      <p class="note">社会保険料・源泉所得税をこの月だけ手で直すときは、今までどおり1人ずつの「手当・天引きを入力」から入れます。</p>
+      <div class="row">
+        <button id="mb-close" class="tab">閉じる</button>
+        <button id="mb-save" class="primary">変えたところを保存する</button>
+      </div>
+    </div>
+  </div>
   <div id="ded-dialog" class="dialog" hidden>
     <div class="card">
       <h2 id="dm-title">手当・天引きを入力</h2>
@@ -607,21 +623,22 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261224v"></script>
-  <script src="../js/calendar.js?v=20261224v"></script>
-  <script src="js/admin.js?v=20261224v"></script>
-  <script src="js/shiftui.js?v=20261224v"></script>
+  <script src="../js/common.js?v=20261224w"></script>
+  <script src="../js/calendar.js?v=20261224w"></script>
+  <script src="js/admin.js?v=20261224w"></script>
+  <script src="js/shiftui.js?v=20261224w"></script>
   <!-- 右側に出す説明（必要なときだけ。どの画面でも） -->
   <aside id="side-guide" class="side-guide" hidden>
     <div class="side-guide-head">📖 取扱説明<button type="button" id="side-guide-close">✕ 閉じる</button></div>
     <div class="side-guide-scroll"><div id="side-guide-box" class="guide-box"></div></div>
   </aside>
 
-  <script src="../js/guide.js?v=20261224v"></script>
-  <script src="js/manage.js?v=20261224v"></script>
-  <script src="js/payslip.js?v=20261224v"></script>
-  <script src="js/csv.js?v=20261224v"></script>
-  <script src="js/staffimport.js?v=20261224v"></script>
+  <script src="../js/guide.js?v=20261224w"></script>
+  <script src="js/manage.js?v=20261224w"></script>
+  <script src="js/payslip.js?v=20261224w"></script>
+  <script src="js/csv.js?v=20261224w"></script>
+  <script src="js/staffimport.js?v=20261224w"></script>
+<script src="js/monthbulk.js?v=20261224w"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

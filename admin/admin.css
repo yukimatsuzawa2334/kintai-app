@@ -497,3 +497,21 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .im-table tr.im-upd td { background: #fff8e6; }
 .im-table tr.im-upd td:nth-child(4) { color: #b26a00; }
 .im-summary .im-upd { color: #b26a00; }
+
+/* 給料：手当・天引きをまとめて入力 */
+.dialog .card.bulk-card { max-width: 1100px; }
+.mb-scroll { overflow: auto; max-height: 56vh; border: 1px solid #dde; border-radius: 10px; margin: 10px 0; }
+.mb-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
+.mb-table th, .mb-table td { padding: 6px 8px; border-bottom: 1px solid #eef; white-space: nowrap; text-align: center; background: #fff; }
+.mb-table thead th { position: sticky; top: 0; z-index: 2; font-size: 14px; }
+.mb-table thead th small { display: block; font-weight: normal; font-size: 11px; color: #667; }
+.mb-table th.mb-alw { background: #eef7ee; }
+.mb-table th.mb-ded { background: #fdf1ec; }
+.mb-table .mb-name { position: sticky; left: 0; z-index: 1; text-align: left; background: #f6f7fb; min-width: 110px; }
+.mb-table thead .mb-name { z-index: 3; }
+.mb-table td input { display: block; width: 104px; margin: 0; padding: 7px 8px; font-size: 15px; text-align: right; border: 1px solid #ccd; border-radius: 6px; }
+.mb-table td input:focus { outline: 2px solid #4a7dff; border-color: #4a7dff; }
+.mb-table td input::placeholder { color: #b6bccb; }
+.mb-table td.mb-none { color: #c3c7d2; background: #fafafc; }
+.mb-addrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mb-addrow input { width: 240px; margin: 0; }
