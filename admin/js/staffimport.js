@@ -18,7 +18,8 @@ const IMPORT_COLS = [
   { key: 'deductions', label: '天引きの項目' },
   { key: 'allowances', label: '特別手当' },
   { key: 'unavailable', label: '出られない曜日' },
-  { key: 'newName', label: '新しい名前' },   // 名前を変えるときだけ（書きかえのとき）
+  { key: 'newName', label: '新しい名前' },
+  { key: 'payStart', label: '給料をいつから' },   // 入れると、その日からの給料の変更として予約する（書きかえのとき）   // 名前を変えるときだけ（書きかえのとき）
 ];
 
 // 貼りつけた文字・CSV の文字を、行と列に分ける（タブ区切り・カンマ区切りのどちらでも。"…" で囲んだ中の改行やカンマもそのまま）
