@@ -484,6 +484,9 @@ function openShiftDialog(s, date, preset) {
   editingShiftId = s ? s.id : null;
   $('s-title').textContent = s ? (s.source === '希望' ? 'シフト希望を修正（' + s.member + ' さんの希望' + (s.anywhere && s.status === '未確定' ? '・他拠点も可' : '') + '）' : 'シフトを修正') : 'シフトを追加';
   $('s-status').value = s ? s.status : '未確定';
+  // 「他拠点も可」の希望（未確定）だけ：この拠点だけにする
+  $('s-onlyhere-wrap').hidden = !(s && s.anywhere && s.status === '未確定' && s.source === '希望');
+  $('s-onlyhere').checked = false;
   $('s-location').innerHTML = options(adminInfo.locations);
   $('s-date').value = s ? s.date : date;
   $('s-location').value = s ? s.location : (shiftLocation || $('s-location').value);
@@ -527,6 +530,7 @@ function saveShift() {
   const data = {
     id: editingShiftId, date: $('s-date').value, member: $('s-member').value, location: $('s-location').value,
     start: $('s-start').value, end: $('s-end').value, memo: $('s-memo').value, task: $('s-task').value, status: $('s-status').value,
+    onlyHere: !$('s-onlyhere-wrap').hidden && $('s-onlyhere').checked,
   };
   saveShiftChecked(data).then(function () {
     done();
