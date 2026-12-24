@@ -98,6 +98,15 @@ function fillMemberFilter() {
   $('f-member').innerHTML = options(membersOf($('f-location').value), 'すべてのメンバー');
 }
 
+// 入力画面の「メンバー」を、その拠点で働く人だけにする（keep：いま入っている人は、所属が外れていても残す）
+function fillMemberSelect(id, location, keep) {
+  const names = membersOf(location);
+  const want = keep || $(id).value;
+  if (keep && names.indexOf(keep) < 0) names.unshift(keep);
+  $(id).innerHTML = options(names);
+  if (want && names.indexOf(want) >= 0) $(id).value = want;
+}
+
 // 拠点（空なら全担当拠点）で働くメンバーの名前一覧
 function membersOf(location) {
   const locs = location ? [location] : adminInfo.locations;
@@ -474,11 +483,14 @@ function openShiftDialog(s, date, preset) {
   editingShiftId = s ? s.id : null;
   $('s-title').textContent = s ? (s.source === '希望' ? 'シフト希望を修正（' + s.member + ' さんの希望' + (s.anywhere && s.status === '未確定' ? '・他拠点も可' : '') + '）' : 'シフトを修正') : 'シフトを追加';
   $('s-status').value = s ? s.status : '未確定';
-  $('s-member').innerHTML = options(membersOf(''));
   $('s-location').innerHTML = options(adminInfo.locations);
   $('s-date').value = s ? s.date : date;
-  $('s-member').value = s ? s.member : (preset.member || $('f-member').value || $('s-member').value);
   $('s-location').value = s ? s.location : (shiftLocation || $('s-location').value);
+  // メンバーは、その拠点のスタッフだけ（拠点を変えたら出し直す）
+  $('s-member').innerHTML = '';
+  fillMemberSelect('s-member', $('s-location').value, s ? s.member : '');
+  if (!s) { const w = preset.member || $('f-member').value; if (w && membersOf($('s-location').value).indexOf(w) >= 0) $('s-member').value = w; }
+  $('s-location').onchange = function () { fillMemberSelect('s-member', $('s-location').value, s ? s.member : ''); };
   $('s-start').value = s ? s.start : (preset.start || (window._lastShift ? window._lastShift.start : '09:00'));
   $('s-end').value = s ? s.end : (preset.end || (window._lastShift ? window._lastShift.end : '17:00'));
   $('s-memo').value = s ? s.memo : '';
@@ -733,10 +745,13 @@ function renderForgotten(list) {
 function openDialog(r) {
   editingId = r ? r.id : null;
   $('dialog-title').textContent = r ? '打刻を修正' : '打刻を追加';
-  $('d-member').innerHTML = options(membersOf(''));
   $('d-location').innerHTML = options(adminInfo.locations);
-  $('d-member').value = r ? r.member : ($('f-member').value || $('d-member').value);
   $('d-location').value = r ? r.location : ($('f-location').value || $('d-location').value);
+  // メンバーは、その拠点のスタッフだけ（拠点を変えたら出し直す）
+  $('d-member').innerHTML = '';
+  fillMemberSelect('d-member', $('d-location').value, r ? r.member : '');
+  if (!r) { const w = $('f-member').value; if (w && membersOf($('d-location').value).indexOf(w) >= 0) $('d-member').value = w; }
+  $('d-location').onchange = function () { fillMemberSelect('d-member', $('d-location').value, r ? r.member : ''); };
   $('d-time').value = r ? r.input : nowInput();
   $('d-type').value = r ? r.type : '退勤';
   $('d-memo').value = r ? (r.memo || '') : '';
@@ -824,8 +839,10 @@ function dayLeavesHtml(date) {
 function openLeaveDialog(l, date, member) {
   editingLeave = l || null;
   $('lv-title').textContent = l ? '休暇を直す' : '休暇を入れる';
-  $('lv-member').innerHTML = options(membersOf(''));
-  $('lv-member').value = l ? l.member : (member || $('f-member').value || $('lv-member').value);
+  // メンバーは、いま見ている拠点のスタッフだけ
+  $('lv-member').innerHTML = '';
+  fillMemberSelect('lv-member', shiftLocation, l ? l.member : '');
+  if (!l) { const w = member || $('f-member').value; if (w && membersOf(shiftLocation).indexOf(w) >= 0) $('lv-member').value = w; }
   $('lv-from').value = l ? l.date : (date || selectedDay || '');
   $('lv-to').value = l ? l.date : (date || selectedDay || '');
   $('lv-to-wrap').hidden = !!l;
