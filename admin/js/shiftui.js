@@ -172,6 +172,7 @@ function bindTimeline(items, range) {
     bar.addEventListener('contextmenu', function (e) { e.preventDefault(); showMenu(e.clientX, e.clientY, barMenuItems(s)); });
   });
   Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-track'), function (track) {
+    enableDragCreate(track, range);
     onMenuGesture(track, function (x, y, e) {
       if (e.target.closest && e.target.closest('.tl-bar')) return;
       const raw = minuteAt(track, x, range, 30);
@@ -182,6 +183,49 @@ function bindTimeline(items, range) {
         openShiftDialog(null, date, { start: minutesToTime(minute), end: minutesToTime(minute + 8 * 60), member: member });
       } }]);
     });
+  });
+}
+
+// 名前の行の空いているところを横にドラッグして、その時間でシフトを追加する（マウス・ペン。指は長押しのメニューで）
+function enableDragCreate(track, range) {
+  track.addEventListener('pointerdown', function (e0) {
+    if (e0.button !== 0 || e0.pointerType === 'touch') return;
+    if (e0.target.closest && e0.target.closest('.tl-bar')) return;
+    e0.preventDefault();
+    const from = minuteAt(track, e0.clientX, range, SNAP_MIN);
+    const total = range[1] - range[0];
+    let ghost = null, a = from, b = from;
+    function onMove(e) {
+      if (!ghost && Math.abs(e.clientX - e0.clientX) < 6) return;
+      const at = Math.max(range[0], Math.min(range[1], minuteAt(track, e.clientX, range, SNAP_MIN)));
+      a = Math.min(from, at); b = Math.max(from, at);
+      if (!ghost) {
+        ghost = document.createElement('div');
+        ghost.className = 'tl-bar ghost';
+        track.appendChild(ghost);
+      }
+      ghost.style.left = (a - range[0]) / total * 100 + '%';
+      ghost.style.width = (b - a) / total * 100 + '%';
+      ghost.textContent = shiftTimeText({ start: minutesToTime(a), end: minutesToTime(b) });
+    }
+    function cleanup() {
+      if (ghost) ghost.remove();
+      track.removeEventListener('pointermove', onMove);
+      track.removeEventListener('pointerup', onUp);
+      track.removeEventListener('pointercancel', cleanup);
+    }
+    function onUp() {
+      const made = !!ghost;
+      cleanup();
+      if (!made || b - a < SNAP_MIN) return;
+      // 表が翌日（または前日）にかかっているときは、始まりの時刻の日にする
+      const date = a >= 1440 ? addDays(selectedDay, 1) : a < 0 ? addDays(selectedDay, -1) : selectedDay;
+      openShiftDialog(null, date, { start: minutesToTime(a), end: minutesToTime(b), member: track.dataset.member });
+    }
+    try { track.setPointerCapture(e0.pointerId); } catch (err) {}
+    track.addEventListener('pointermove', onMove);
+    track.addEventListener('pointerup', onUp);
+    track.addEventListener('pointercancel', cleanup);
   });
 }
 

@@ -452,3 +452,6 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .manual-btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
 .manual-btns button { padding: 14px 18px; font-size: 15px; }
 .manual-btns small { display: block; font-size: 12px; opacity: .85; margin-top: 2px; }
+.tl-bar.ghost { background: rgba(31,78,121,.55); outline: 2px dashed #1f4e79; outline-offset: -2px; pointer-events: none; cursor: crosshair; }
+.tl-track { cursor: crosshair; }
+.tl-track .tl-bar:not(.ghost) { cursor: grab; }

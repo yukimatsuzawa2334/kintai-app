@@ -372,7 +372,7 @@ function renderDayTimeline() {
     '<div class="tl">' + timelineScaleHtml(range) + timelineCountHtml(items, range) + items.map(function (v, i) {
       return timelineRowHtml(v.s, i, [range[0] - v.off, range[1] - v.off], v.off);
     }).join('') + emptyRowsHtml(people) + '</div>' +
-    (items.length ? '' : '<p class="note">この時間のシフトはまだありません。名前の行で右クリック（スマホは長押し）すると追加できます。</p>');
+    (items.length ? '' : '<p class="note">この時間のシフトはまだありません。名前の行を横にドラッグするか、右クリック（スマホは長押し）すると追加できます。</p>');
   $('a-day-add').onclick = function () { openShiftDialog(null, selectedDay); };
   $('a-day-leave').onclick = function () { openLeaveDialog(null, selectedDay); };
   Array.prototype.forEach.call($('a-day').querySelectorAll('.day-leave'), function (el) {
