@@ -83,8 +83,8 @@ function onAdminLogin() {
 function showAdmin() {
   showScreen('admin-screen');
   updateNavAlert(adminInfo.missingContact);
-  $('nav-records-alert').hidden = !adminInfo.openReports;
-  $('nav-records-alert').textContent = adminInfo.openReports || '';
+  navAlert.reports = adminInfo.openReports || 0; navAlert.autoOuts = adminInfo.autoOuts || 0;
+  showNavAlert();
   $('admin-label').textContent = adminInfo.name + '（' + adminInfo.locations.join('・') + '）';
   $('f-month').value = adminInfo.month;
   $('f-location').innerHTML = options(adminInfo.locations, 'すべての担当拠点');
@@ -124,6 +124,7 @@ function loadRecords() {
     renderRecords(res.records);
     renderForgotten(res.forgotten);
     renderReports(res.reports || []);
+    renderAutoOuts(res.autoOuts || []);
   }).catch(showError);
 }
 
@@ -707,14 +708,48 @@ function bindRowButtons() {
   });
 }
 
+// 「打刻」のボタンに出す数（打刻忘れの報告 ＋ まだ確認していない自動退勤）
+const navAlert = { reports: 0, autoOuts: 0 };
+function showNavAlert() {
+  const n = navAlert.reports + navAlert.autoOuts;
+  $('nav-records-alert').hidden = !n;
+  $('nav-records-alert').textContent = n || '';
+  $('nav-records-alert').title = n ? [navAlert.reports ? 'スタッフから打刻忘れの報告が ' + navAlert.reports + ' 件' : '', navAlert.autoOuts ? '退勤忘れの自動退勤が ' + navAlert.autoOuts + ' 件' : ''].filter(Boolean).join('、') + 'あります' : '';
+}
+
+// 退勤忘れで、締め時間に自動退勤になった打刻（管理者の確認待ち）
+function renderAutoOuts(list) {
+  const nav = document.querySelector('#admin-nav button.on');
+  $('autoouts-card').dataset.empty = list.length ? '0' : '1';
+  $('autoouts-card').hidden = !list.length || (nav && nav.dataset.sec !== 'records');
+  navAlert.autoOuts = list.length;
+  showNavAlert();
+  $('autoouts-card').innerHTML = '<h2>⏰ 退勤忘れで、自動退勤になった人がいます</h2><ul class="report-list">' + list.map(function (r, i) {
+    return '<li><b>' + escapeHtml(r.member) + '</b>（' + escapeHtml(r.location) + '）出勤 ' + escapeHtml(r.inText || '？') + ' → 自動退勤 ' + escapeHtml(r.outText) +
+      '<button class="mini btn-edit ao-edit" data-i="' + i + '">退勤の時間を直す</button><button class="mini ao-ok" data-i="' + i + '">このままでよい</button></li>';
+  }).join('') + '</ul><p>退勤の打刻がないまま、拠点の「勤怠の締め時間」をこえたので、締め時間で退勤にしてあります。このままだと締め時間まで働いたことになるので、本人に聞いて、実際の退勤時間に直してください。</p>';
+  Array.prototype.forEach.call($('autoouts-card').querySelectorAll('.ao-edit'), function (b) {
+    b.onclick = function () { openDialog(list[b.dataset.i]); };
+  });
+  Array.prototype.forEach.call($('autoouts-card').querySelectorAll('.ao-ok'), function (b) {
+    b.onclick = function () {
+      const r = list[b.dataset.i];
+      if (!confirm(r.member + ' さんの退勤を ' + r.outText + ' のままにします。よろしいですか？')) return;
+      call('adminConfirmAutoOut', admin.name, admin.pin, r.id).then(function (rest) {
+        toast(r.member + ' さんの自動退勤を確認済みにしました');
+        renderAutoOuts(rest);
+      }).catch(showError);
+    };
+  });
+}
+
 // スタッフからの打刻忘れの報告
 function renderReports(list) {
   const nav = document.querySelector('#admin-nav button.on');
   $('reports-card').dataset.empty = list.length ? '0' : '1';
   $('reports-card').hidden = !list.length || (nav && nav.dataset.sec !== 'records');
-  $('nav-records-alert').hidden = !list.length;
-  $('nav-records-alert').textContent = list.length;
-  $('nav-records-alert').title = list.length ? 'スタッフから打刻忘れの報告が ' + list.length + ' 件あります' : '';
+  navAlert.reports = list.length;
+  showNavAlert();
   $('reports-card').innerHTML = '<h2>📨 スタッフから打刻忘れの報告があります</h2><ul class="report-list">' + list.map(function (r, i) {
     return '<li><b>' + escapeHtml(r.member) + '</b>（' + escapeHtml(r.location) + '）' + escapeHtml(r.text) +
       (r.note ? '<br><span class="note">本人のメモ：' + escapeHtml(r.note) + '</span>' : '') + '<span class="note">　報告 ' + escapeHtml(r.time) + '</span>' +

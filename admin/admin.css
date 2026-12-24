@@ -447,3 +447,8 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .sr-date { display: inline-flex; align-items: center; gap: 4px; background: #eef2f6; border-radius: 14px; padding: 2px 4px 2px 10px; font-size: 13px; }
 .sr-date.past { color: #999; }
 .sr-date button { border: none; background: #cfd6dd; border-radius: 50%; width: 20px; height: 20px; line-height: 1; cursor: pointer; }
+.loc-table input.ct { display: inline-block; width: 112px; margin: 0; padding: 7px 8px; font-size: 14px; }
+#autoouts-card .ao-ok { margin-left: 6px; }
+.manual-btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+.manual-btns button { padding: 14px 18px; font-size: 15px; }
+.manual-btns small { display: block; font-size: 12px; opacity: .85; margin-top: 2px; }

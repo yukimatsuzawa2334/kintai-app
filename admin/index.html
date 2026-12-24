@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261224e">
+  <link rel="stylesheet" href="admin.css?v=20261224f">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -58,6 +58,7 @@
 
       <div id="content" class="content">
         <div id="reports-card" class="card warn" data-sec="records" hidden></div>
+        <div id="autoouts-card" class="card warn" data-sec="records" hidden></div>
         <div id="forgotten" class="card warn" data-sec="records" hidden></div>
 
         <div class="card" data-sec="records">
@@ -157,6 +158,7 @@
             <button data-mtab="labor"><span>📈</span>人件費の前年・目標</button>
             <button data-mtab="admins" id="mtab-admins" hidden><span>🔑</span>管理者</button>
             <button data-mtab="pin"><span>🔒</span>自分の暗証番号</button>
+            <button data-mtab="manual"><span>📖</span>取扱説明</button>
           </div>
         </div>
 
@@ -177,12 +179,23 @@
           <p id="set-msg" class="note" hidden>会社の情報の変更は、全拠点を担当する管理者だけができます。</p>
         </div>
 
+        <!-- 取扱説明 -->
+        <div class="card" data-sec="manage" data-mtab="manual" hidden>
+          <h2>取扱説明</h2>
+          <p class="note">使い方の説明書です。ボタンを押すと、PDFが開きます（管理者としてログインしている人だけが見られます）。</p>
+          <div class="manual-btns">
+            <button class="primary" data-manual="admin">📘 管理者マニュアルを開く<small id="manual-admin-date"></small></button>
+            <button class="primary" data-manual="staff">📗 スタッフ用ガイドを開く<small id="manual-staff-date"></small></button>
+          </div>
+          <p class="note">スタッフ用ガイドは、スタッフに渡す用です。印刷するときは、開いたPDFの画面から印刷してください。</p>
+        </div>
+
         <!-- 登録：拠点 -->
         <div class="card" data-sec="manage" data-mtab="loc" hidden>
           <h2>拠点</h2>
           <div class="scroll">
           <table class="table loc-table">
-            <thead><tr><th>拠点名</th><th>残業代</th><th>深夜手当</th><th>シフト表の時間（空欄なら自動）</th><th></th></tr></thead>
+            <thead><tr><th>拠点名</th><th>残業代</th><th>深夜手当</th><th>シフト表の時間（空欄なら自動）</th><th>勤怠の締め時間（空欄なら使わない）</th><th></th></tr></thead>
             <tbody id="loc-body"></tbody>
           </table>
           </div>
@@ -562,13 +575,13 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261224e"></script>
-  <script src="../js/calendar.js?v=20261224e"></script>
-  <script src="js/admin.js?v=20261224e"></script>
-  <script src="js/shiftui.js?v=20261224e"></script>
-  <script src="js/manage.js?v=20261224e"></script>
-  <script src="js/payslip.js?v=20261224e"></script>
-  <script src="js/csv.js?v=20261224e"></script>
+  <script src="../js/common.js?v=20261224f"></script>
+  <script src="../js/calendar.js?v=20261224f"></script>
+  <script src="js/admin.js?v=20261224f"></script>
+  <script src="js/shiftui.js?v=20261224f"></script>
+  <script src="js/manage.js?v=20261224f"></script>
+  <script src="js/payslip.js?v=20261224f"></script>
+  <script src="js/csv.js?v=20261224f"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

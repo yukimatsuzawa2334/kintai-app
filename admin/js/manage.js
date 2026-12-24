@@ -13,7 +13,7 @@ function showSection(sec) {
     b.classList.toggle('on', b.dataset.sec === sec);
   });
   Array.prototype.forEach.call(document.querySelectorAll('#content > [data-sec]'), function (el) {
-    if (el.id === 'forgotten' || el.id === 'reports-card') el.hidden = sec !== 'records' || !el.innerHTML || el.dataset.empty === '1';
+    if (el.id === 'forgotten' || el.id === 'reports-card' || el.id === 'autoouts-card') el.hidden = sec !== 'records' || !el.innerHTML || el.dataset.empty === '1';
     else if (el.id === 'admin-card') el.hidden = sec !== 'manage' || !(masterData && masterData.admins) || currentMtab !== 'admins';
     else if (el.dataset.mtab) el.hidden = sec !== 'manage' || el.dataset.mtab !== currentMtab;
     else el.hidden = el.dataset.sec !== sec;
@@ -242,11 +242,14 @@ function renderLocationTable(data) {
     const view = !can ? (l.viewStart ? l.viewStart + '〜' + (l.viewEnd <= l.viewStart ? '翌' : '') + l.viewEnd : '自動')
       : '<span class="view-time"><input type="time" class="vt" data-loc="' + escapeHtml(l.name) + '" data-key="viewStart" value="' + (l.viewStart || '') + '">〜' +
         '<input type="time" class="vt" data-loc="' + escapeHtml(l.name) + '" data-key="viewEnd" value="' + (l.viewEnd || '') + '"></span>';
+    const close = !can ? (l.closeTime || 'なし')
+      : '<input type="time" class="ct" data-loc="' + escapeHtml(l.name) + '" value="' + (l.closeTime || '') + '">';
     return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + sel(l.name, 'overtime', l.overtime, can) + '</td><td>' +
-      sel(l.name, 'night', l.night, can) + '</td><td>' + view + '</td><td><span class="loc-btns">' + ren + del + '</span></td></tr>';
-  }).join('') || '<tr><td colspan="5">拠点がまだありません</td></tr>';
+      sel(l.name, 'night', l.night, can) + '</td><td>' + view + '</td><td>' + close + '</td><td><span class="loc-btns">' + ren + del + '</span></td></tr>';
+  }).join('') || '<tr><td colspan="6">拠点がまだありません</td></tr>';
   $('loc-add').hidden = false;
   $('loc-note').textContent = '「シフト表の時間」は、シフトの画面のカレンダーの下の表で見る時間です（例：10:00〜06:00 なら翌朝6時まで）。空欄なら、その日のシフトに合わせて自動。' +
+    '「勤怠の締め時間」を入れると、退勤を押し忘れた人は、その時刻で自動的に退勤になります（打刻の画面に確認のお知らせが出ます）。だれも働いていない時刻（例：05:00）にしてください。' +
     '残業代・深夜手当は、選ぶとすぐに保存されます。設定の変更と削除は、自分の担当拠点だけできます。' +
     '追加した拠点は、自分の担当拠点に入ります。打刻の記録がある拠点は削除できません。';
   bindLocationTable(data);
@@ -261,6 +264,18 @@ function bindLocationTable(data) {
       next[s.dataset.key] = s.value === 'あり';
       call('adminSaveLocation', admin.name, admin.pin, next).then(function (d) {
         toast(l.name + ' の設定を保存しました');
+        renderMaster(d);
+      }).catch(function (e) { showError(e); loadMaster(); });
+    };
+  });
+  // 勤怠の締め時間（入れるとすぐ保存。消すと使わない）
+  Array.prototype.forEach.call($('loc-body').querySelectorAll('.ct'), function (inp) {
+    inp.onchange = function () {
+      const l = data.locations.find(function (x) { return x.name === inp.dataset.loc; });
+      const ct = inp.value;
+      if (ct && !confirm(l.name + ' の勤怠の締め時間を ' + ct + ' にします。\n\n出勤したまま ' + ct + ' をこえた人は、' + ct + ' で自動的に退勤になります。\nいま退勤を押し忘れたままの人がいれば、その人もすぐ退勤になります。')) { inp.value = l.closeTime || ''; return; }
+      call('adminSaveLocation', admin.name, admin.pin, { name: l.name, overtime: l.overtime, night: l.night, closeTime: ct }).then(function (d) {
+        toast(l.name + ' の勤怠の締め時間を ' + (ct || 'なし') + ' にしました');
         renderMaster(d);
       }).catch(function (e) { showError(e); loadMaster(); });
     };
@@ -1092,3 +1107,30 @@ function addUnavailableLine(u) {
   return div;
 }
 $('st-unav-add').onclick = function () { addUnavailableLine(); };
+
+// ---------- 取扱説明（PDF） ----------
+
+// PDFを開く：押したときに先に新しいタブを開いておき、届いたらそこに出す（あとから開くと止められることがあるので）
+Array.prototype.forEach.call(document.querySelectorAll('[data-manual]'), function (b) {
+  b.onclick = function () {
+    const tab = window.open('', '_blank');
+    if (tab) tab.document.write('<p style="font-family:sans-serif;padding:24px">読みこみ中です…</p>');
+    call('adminManual', admin.name, admin.pin, b.dataset.manual).then(function (m) {
+      const bin = atob(m.data), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (tab) { tab.location.href = url; return; }
+      // 新しいタブを開けなかったとき：ファイルとして保存する
+      const a = document.createElement('a');
+      a.href = url; a.download = m.fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast(m.fileName + ' を保存しました');
+    }).catch(function (e) { if (tab) tab.close(); showError(e); });
+  };
+});
+// いつの説明書かを出す（取扱説明のタブを開いたとき）
+document.querySelector('#mtabs [data-mtab="manual"]').addEventListener('click', function () {
+  call('adminManualList', admin.name, admin.pin).then(function (list) {
+    list.forEach(function (m) { const el = $('manual-' + m.kind + '-date'); if (el) el.textContent = '（' + m.updated.replace(/-/g, '/') + ' 版）'; });
+  }).catch(function () {});
+});
