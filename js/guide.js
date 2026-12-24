@@ -42,3 +42,26 @@ function renderGuide(box, guide) {
     box.querySelector('.g-empty').hidden = found > 0;
   };
 }
+
+// 決まった項目を開いて、そこまで動かす（ほかの項目は閉じる）。secPart・subPart は見出しの一部
+function guideJump(box, guide, secPart, subPart) {
+  const search = box.querySelector('.g-search');
+  if (!search) return;
+  search.value = '';
+  let target = null;
+  Array.prototype.forEach.call(box.querySelectorAll('.g-sec'), function (el) {
+    const s = guide.sections[el.dataset.i];
+    const hit = !!secPart && s.title.indexOf(secPart) >= 0;
+    el.hidden = false;
+    el.open = hit;
+    if (hit) target = el;
+    Array.prototype.forEach.call(el.querySelectorAll('.g-sub'), function (sub) {
+      const on = hit && !!subPart && s.subs[sub.dataset.j].title.indexOf(subPart) >= 0;
+      sub.hidden = false;
+      sub.open = on;
+      if (on) target = sub;
+    });
+  });
+  box.querySelector('.g-empty').hidden = true;
+  if (target && target.scrollIntoView) target.scrollIntoView({ block: 'start' });
+}

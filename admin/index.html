@@ -6,8 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261224n">
-  <link rel="stylesheet" href="../css/guide.css?v=20261224n">
+  <link rel="stylesheet" href="admin.css?v=20261224o">
+  <link rel="stylesheet" href="../css/guide.css?v=20261224o">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -161,6 +161,7 @@
             <button data-mtab="pin"><span>🔒</span>自分の暗証番号</button>
             <button data-mtab="manual"><span>📖</span>取扱説明</button>
           </div>
+          <div class="side-guide-bar"><button type="button" id="side-guide-btn">📖 説明を横に出す</button><span class="note">設定しながら、右側で説明を読めます。項目を切りかえると、説明もその項目に合わせて開きます。</span></div>
         </div>
 
         <!-- マスタ管理：会社の情報 -->
@@ -578,14 +579,20 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261224n"></script>
-  <script src="../js/calendar.js?v=20261224n"></script>
-  <script src="js/admin.js?v=20261224n"></script>
-  <script src="js/shiftui.js?v=20261224n"></script>
-  <script src="../js/guide.js?v=20261224n"></script>
-  <script src="js/manage.js?v=20261224n"></script>
-  <script src="js/payslip.js?v=20261224n"></script>
-  <script src="js/csv.js?v=20261224n"></script>
+  <script src="../js/common.js?v=20261224o"></script>
+  <script src="../js/calendar.js?v=20261224o"></script>
+  <script src="js/admin.js?v=20261224o"></script>
+  <script src="js/shiftui.js?v=20261224o"></script>
+  <!-- マスタ管理：右側に出す説明（必要なときだけ） -->
+  <aside id="side-guide" class="side-guide" hidden>
+    <div class="side-guide-head">📖 取扱説明<button type="button" id="side-guide-close">✕ 閉じる</button></div>
+    <div class="side-guide-scroll"><div id="side-guide-box" class="guide-box"></div></div>
+  </aside>
+
+  <script src="../js/guide.js?v=20261224o"></script>
+  <script src="js/manage.js?v=20261224o"></script>
+  <script src="js/payslip.js?v=20261224o"></script>
+  <script src="js/csv.js?v=20261224o"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

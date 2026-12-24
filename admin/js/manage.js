@@ -8,6 +8,7 @@ let editingStaff = null;
 // ---------- 画面の切りかえ ----------
 
 // 指定した欄だけを表示する
+var currentSec = '';
 function showSection(sec) {
   Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
     b.classList.toggle('on', b.dataset.sec === sec);
@@ -18,6 +19,8 @@ function showSection(sec) {
     else if (el.dataset.mtab) el.hidden = sec !== 'manage' || el.dataset.mtab !== currentMtab;
     else el.hidden = el.dataset.sec !== sec;
   });
+  currentSec = sec;
+  updateSideGuide();
   if (sec === 'manage') markMtab();
   $('filter-card').hidden = sec === 'manage';
   if (sec === 'manage') loadMaster();
@@ -50,6 +53,7 @@ function showMtab(key) {
   });
   markMtab();
   if (key === 'manual' && admin) showGuide();   // 取扱説明：開いたときに読みこむ
+  sideGuideJump();
   window.scrollTo(0, 0);
 }
 
@@ -1130,8 +1134,46 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-manual]'), functio
     }).catch(function (e) { if (tab) tab.close(); showError(e); });
   };
 });
+// ---------- 右側に出す説明（マスタ管理を見ながら読む。必要なときだけ） ----------
+
+var sideGuideOn = false;
+// マスタ管理の項目 → 説明のどこを開くか（[大きい項目, 小さい項目]。見出しの一部）
+const SIDE_GUIDE_TOPIC = {
+  company: ['マスタ管理'], loc: ['マスタ管理'], pin: ['マスタ管理'], manual: ['マスタ管理'],
+  staff: ['マスタ管理', 'スタッフの表の見方'], tpl: ['マスタ管理', 'シフトのテンプレ'],
+  device: ['このアプリでできること', '打刻できる端末'], admins: ['このアプリでできること', '管理者の種類'],
+  need: ['シフト', '必要人数'], hope: ['シフト', 'シフト希望の締め（'],
+  ded: ['給料', '特別手当・天引き'], labor: ['給料', '拠点ごとの人件費'],
+};
+
+// 出す・しまう（マスタ管理のときだけ出す）
+function updateSideGuide() {
+  const show = sideGuideOn && currentSec === 'manage';
+  $('side-guide').hidden = !show;
+  document.body.classList.toggle('side-guide-on', show);
+  $('side-guide-btn').classList.toggle('on', sideGuideOn);
+  $('side-guide-btn').textContent = sideGuideOn ? '📖 横の説明をしまう' : '📖 説明を横に出す';
+}
+
+// 今の項目に合わせて、説明を開く
+function sideGuideJump() {
+  if (!sideGuideOn || !guideData || currentSec !== 'manage') return;
+  const t = SIDE_GUIDE_TOPIC[currentMtab] || ['マスタ管理'];
+  guideJump($('side-guide-box'), guideData.admin, t[0], t[1]);
+}
+
+$('side-guide-btn').onclick = function () {
+  sideGuideOn = !sideGuideOn;
+  updateSideGuide();
+  if (!sideGuideOn) return;
+  const ready = function () { renderGuide($('side-guide-box'), guideData.admin); sideGuideJump(); };
+  if (guideData) return ready();
+  call('adminGuide', admin.name, admin.pin).then(function (g) { guideData = g; ready(); }).catch(function (e) { sideGuideOn = false; updateSideGuide(); showError(e); });
+};
+$('side-guide-close').onclick = function () { sideGuideOn = false; updateSideGuide(); };
+
 // 項目ごとに読む：取扱説明のタブを開いたときに読みこむ（一度読みこんだら覚えておく）
-let guideData = null, guideKind = 'admin';
+var guideData = null, guideKind = 'admin';
 function showGuide() {
   Array.prototype.forEach.call(document.querySelectorAll('#guide-tabs button'), function (b) { b.classList.toggle('on', b.dataset.guide === guideKind); });
   if (guideData) return renderGuide($('guide-box'), guideData[guideKind]);

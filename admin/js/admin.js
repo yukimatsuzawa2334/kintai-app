@@ -904,6 +904,7 @@ function adminLogout() {
   admin = null;
   adminInfo = null;
   masterData = null;   // 前の管理者の登録データを残さない
+  sideGuideOn = false; updateSideGuide();   // 横の説明もしまう
   ['record-dialog', 'shift-dialog', 'staff-dialog', 'adm-dialog', 'pdf-dialog', 'slip-dialog'].forEach(function (id) { $(id).hidden = true; });
   openAdminLogin();
 }
