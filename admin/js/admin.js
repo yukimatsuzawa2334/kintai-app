@@ -228,18 +228,21 @@ function renderShiftTabs() {
   });
 }
 
-// タブを横に引っぱって並べ替える（マウス・ペン。離したときに保存）
+// タブを横に引っぱって並べ替える（マウス・ペン・指。離したときに保存）
+// 指のときは、CSS の touch-action: pan-y で「横に動かす＝並べ替え、たてに動かす＝画面を動かす」にしている
 function enableTabDrag(box, tab) {
   tab.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'touch' || e.button !== 0) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     const startX = e.clientX;
     let moving = false;
     const move = function (ev) {
       if (!moving && Math.abs(ev.clientX - startX) < 8) return;
       if (!moving) { moving = true; tab.classList.add('dragging'); }
+      if (ev.cancelable) ev.preventDefault();
       // ほかのタブのまん中より左なら、その前に入れる
       const others = Array.prototype.filter.call(box.querySelectorAll('.tab'), function (t) { return t !== tab; });
-      const before = others.find(function (t) { const r = t.getBoundingClientRect(); return ev.clientX < r.left + r.width / 2; });
+      // （画面がせまくてタブが2段になっているときは、段も見る）
+      const before = others.find(function (t) { const r = t.getBoundingClientRect(); return ev.clientY < r.top || (ev.clientY <= r.bottom && ev.clientX < r.left + r.width / 2); });
       if (before) { if (tab.nextElementSibling !== before) box.insertBefore(tab, before); }
       else if (box.lastElementChild !== tab) box.appendChild(tab);
     };
