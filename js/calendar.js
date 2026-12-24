@@ -51,10 +51,11 @@ function holidayName(date) {
   const y = Number(String(date).slice(0, 4));
   return (HOLIDAY_CACHE[y] = HOLIDAY_CACHE[y] || holidaysOfYear(y))[date] || '';
 }
-// その日が拠点の休みか → '' 営業日 / '定休日' / '臨時休業'（rule：{ closedDays: ['月'], closedDates: ['2027-01-15'], holidayOpen }）
+// その日が拠点の休みか → '' 営業日 / '定休日' / '臨時休業'（rule：{ closedDays: ['月'], closedDates: ['2027-01-15'], openDates: ['2027-01-18'], holidayOpen }）
 function isClosedDay(rule, date) {
   if (!rule) return '';
   if ((rule.closedDates || []).indexOf(date) >= 0) return '臨時休業';
+  if ((rule.openDates || []).indexOf(date) >= 0) return '';
   if ((rule.closedDays || []).indexOf('日月火水木金土'[new Date(date + 'T12:00:00Z').getUTCDay()]) < 0) return '';
   return rule.holidayOpen && holidayName(date) ? '' : '定休日';
 }

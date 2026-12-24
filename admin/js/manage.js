@@ -920,8 +920,9 @@ function renderShiftRule(data) {
 }
 function showShiftRule(data) {
   const loc = (data.locations || []).find(function (l) { return l.name === $('sr-loc').value; }) || {};
-  const r = loc.rule || { closedDays: [], closedDates: [], holidayOpen: true, notice: 'すべて', showHopes: true };
+  const r = loc.rule || { closedDays: [], closedDates: [], openDates: [], holidayOpen: true, notice: 'すべて', showHopes: true };
   srDates = (r.closedDates || []).slice();
+  srOpens = (r.openDates || []).slice();
   renderSrDates();
   $('sr-days').innerHTML = '月火水木金土日'.split('').map(function (d) {
     return '<label><input type="checkbox" value="' + d + '"' + (r.closedDays.indexOf(d) >= 0 ? ' checked' : '') + '> ' + d + '曜</label>';
@@ -930,38 +931,47 @@ function showShiftRule(data) {
   $('sr-notice').value = r.notice;
   $('sr-showhopes').checked = r.showHopes;
 }
-// 臨時休業の日の一覧（保存するまでは画面の中だけ）
-let srDates = [];
-function renderSrDates() {
+// 臨時休業・臨時営業の日の一覧（保存するまでは画面の中だけ）
+let srDates = [], srOpens = [];
+function renderSrList(boxId, get, set) {
   const today = todayText();
-  $('sr-dates').innerHTML = srDates.map(function (d) {
+  $(boxId).innerHTML = get().map(function (d) {
     const dt = new Date(d + 'T00:00:00');
     return '<span class="sr-date' + (d < today ? ' past' : '') + '">' + dt.getFullYear() + '/' + (dt.getMonth() + 1) + '/' + dt.getDate() + '(' + '日月火水木金土'[dt.getDay()] + ')' +
       '<button type="button" data-d="' + d + '" title="消す">×</button></span>';
   }).join('') || '<span class="note">まだありません</span>';
-  Array.prototype.forEach.call($('sr-dates').querySelectorAll('button'), function (b) {
-    b.onclick = function () { srDates = srDates.filter(function (x) { return x !== b.dataset.d; }); renderSrDates(); };
+  Array.prototype.forEach.call($(boxId).querySelectorAll('button'), function (b) {
+    b.onclick = function () { set(get().filter(function (x) { return x !== b.dataset.d; })); renderSrDates(); };
   });
 }
-$('sr-date-add').onclick = function () {
-  const from = $('sr-date').value, to = $('sr-date-to').value || from;
-  if (!from) return toast('休む日を選んでください', true);
-  if (to < from) return toast('「この日まで」は、休む日より後にしてください', true);
+function renderSrDates() {
+  renderSrList('sr-dates', function () { return srDates; }, function (v) { srDates = v; });
+  renderSrList('sr-opens', function () { return srOpens; }, function (v) { srOpens = v; });
+}
+// from〜to の日を list に足して返す（other に同じ日があれば、そちらからは外す）
+function srAddRange(fromId, toId, word, list, other) {
+  const from = $(fromId).value, to = $(toId).value || from;
+  if (!from) { toast(word + 'を選んでください', true); return null; }
+  if (to < from) { toast('「この日まで」は、' + word + 'より後にしてください', true); return null; }
   let n = 0;
   for (let d = new Date(from + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to && n < 62; d.setUTCDate(d.getUTCDate() + 1), n++) {
     const t = d.toISOString().slice(0, 10);
-    if (srDates.indexOf(t) < 0) srDates.push(t);
+    if (list.indexOf(t) < 0) list.push(t);
+    const k = other.indexOf(t);
+    if (k >= 0) other.splice(k, 1);
   }
-  srDates.sort();
-  $('sr-date').value = ''; $('sr-date-to').value = '';
+  list.sort();
+  $(fromId).value = ''; $(toId).value = '';
   renderSrDates();
   toast('追加しました。「保存する」を押すと決まります');
-};
+}
+$('sr-date-add').onclick = function () { srAddRange('sr-date', 'sr-date-to', '休む日', srDates, srOpens); };
+$('sr-open-add').onclick = function () { srAddRange('sr-open', 'sr-open-to', '営業する日', srOpens, srDates); };
 $('sr-loc').onchange = function () { showShiftRule(masterData); };
 $('sr-save').onclick = function () {
   const loc = $('sr-loc').value;
   const days = Array.prototype.filter.call($('sr-days').querySelectorAll('input'), function (i) { return i.checked; }).map(function (i) { return i.value; });
-  call('adminSaveShiftRule', admin.name, admin.pin, { location: loc, closedDays: days, closedDates: srDates, holidayOpen: $('sr-holiday').checked, notice: $('sr-notice').value, showHopes: $('sr-showhopes').checked }).then(function (res) {
+  call('adminSaveShiftRule', admin.name, admin.pin, { location: loc, closedDays: days, closedDates: srDates, openDates: srOpens, holidayOpen: $('sr-holiday').checked, notice: $('sr-notice').value, showHopes: $('sr-showhopes').checked }).then(function (res) {
     toast(loc + ' の設定を保存しました');
     renderMaster(res);
   }).catch(showError);

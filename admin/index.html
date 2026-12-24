@@ -6,7 +6,7 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261224c">
+  <link rel="stylesheet" href="admin.css?v=20261224d">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -252,6 +252,10 @@
             <div class="pay-tools"><label>休む日<input type="date" id="sr-date"></label><label>この日まで（1日だけなら空欄）<input type="date" id="sr-date-to"></label><button id="sr-date-add" class="tab">＋ 追加</button></div>
             <div class="sr-dates" id="sr-dates"></div>
           </div>
+          <div class="sr-block"><b>臨時営業</b>（定休日の曜日でも、この日だけ営業する。スタッフが希望を出せます）
+            <div class="pay-tools"><label>営業する日<input type="date" id="sr-open"></label><label>この日まで（1日だけなら空欄）<input type="date" id="sr-open-to"></label><button id="sr-open-add" class="tab">＋ 追加</button></div>
+            <div class="sr-dates" id="sr-opens"></div>
+          </div>
           <div class="sr-block"><label><b>シフトのお知らせ</b>（管理者がシフトを追加・変更・確定・削除したとき、本人のアプリの🔔に出すか）
             <select id="sr-notice">
               <option value="すべて">すべて知らせる</option>
@@ -261,7 +265,7 @@
           </div>
           <div class="sr-block"><label class="sr-check"><input type="checkbox" id="sr-showhopes"> スタッフが、同じ拠点のほかの人の希望（未確定のシフト）も見られる</label></div>
           <div class="row-left"><button id="sr-save" class="primary">保存する</button></div>
-          <p class="note">定休日・臨時休業でも、管理者はシフトを入れられます。臨時休業は、追加・消したあと「保存する」を押すと決まります。お知らせを止めても、シフトそのものは本人のカレンダーにすぐ出ます。休暇・給与明細などのお知らせは変わりません。</p>
+          <p class="note">定休日・臨時休業でも、管理者はシフトを入れられます。臨時休業・臨時営業は、追加・消したあと「保存する」を押すと決まります。お知らせを止めても、シフトそのものは本人のカレンダーにすぐ出ます。休暇・給与明細などのお知らせは変わりません。</p>
         </div>
 
         <div class="card" data-sec="manage" data-mtab="hope" hidden>
@@ -558,13 +562,13 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261224c"></script>
-  <script src="../js/calendar.js?v=20261224c"></script>
-  <script src="js/admin.js?v=20261224c"></script>
-  <script src="js/shiftui.js?v=20261224c"></script>
-  <script src="js/manage.js?v=20261224c"></script>
-  <script src="js/payslip.js?v=20261224c"></script>
-  <script src="js/csv.js?v=20261224c"></script>
+  <script src="../js/common.js?v=20261224d"></script>
+  <script src="../js/calendar.js?v=20261224d"></script>
+  <script src="js/admin.js?v=20261224d"></script>
+  <script src="js/shiftui.js?v=20261224d"></script>
+  <script src="js/manage.js?v=20261224d"></script>
+  <script src="js/payslip.js?v=20261224d"></script>
+  <script src="js/csv.js?v=20261224d"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
