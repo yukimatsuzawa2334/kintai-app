@@ -76,7 +76,7 @@ function bindCalendarMenu() {
   });
 }
 
-// 日付マスのメニューの中身（追加・テンプレで追加・その日のシフトの編集）
+// 日付マスのメニューの中身（追加・テンプレで追加・その日のシフトの編集・その日の未確定をまとめて確定）
 function dayMenuItems(date) {
   const d = new Date(date + 'T00:00:00');
   const label = (d.getMonth() + 1) + '/' + d.getDate();
@@ -89,6 +89,17 @@ function dayMenuItems(date) {
   list.forEach(function (s) {
     items.push({ label: '✎ ' + s.member + '　' + shiftTimeText(s), action: function () { openShiftDialog(s); } });
   });
+  // その日の未確定のシフトを、まとめて確定する
+  const tent = list.filter(function (s) { return s.status === '未確定'; });
+  if (tent.length) {
+    items.push({ label: '✅ ' + label + ' の未確定のシフトを確定する（' + tent.length + '件）', action: function () {
+      if (!confirm(label + ' の未確定のシフト ' + tent.length + '件を確定します。\n\n' + tent.map(function (s) { return '・' + s.member + '　' + shiftTimeText(s); }).join('\n') + '\n\nよろしいですか？')) return;
+      call('adminConfirmShifts', admin.name, admin.pin, { location: shiftLocation, from: date, to: date }).then(function (r) {
+        toast(r.count ? label + ' のシフト ' + r.count + '件を確定しました（' + (r.noticed ? r.noticed + '人にお知らせ' : 'お知らせなし') + '）' : '未確定のシフトはありませんでした');
+        loadShifts();
+      }).catch(showError);
+    } });
+  }
   items.push('-', { label: '🌴 ' + label + ' に休暇を入れる', action: function () { openLeaveDialog(null, date); } });
   adminLeaveList.filter(function (l) { return l.date === date; }).forEach(function (l) {
     items.push({ label: '✎ 休暇：' + l.member + (l.memo ? '（' + l.memo + '）' : ''), action: function () { openLeaveDialog(l); } });
