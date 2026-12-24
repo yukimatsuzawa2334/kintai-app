@@ -471,3 +471,22 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .side-guide .g-sec > summary { font-size: 15px; padding: 11px 36px 11px 12px; }
 .side-guide .g-body { font-size: 13.5px; }
 @media (min-width: 1180px) { body.side-guide-on .main { margin-right: 420px; } }
+
+/* スタッフをまとめて登録 */
+.dialog .card.import-card { max-width: 860px; }
+.im-steps { margin: 6px 0 10px; padding-left: 1.4em; line-height: 2; }
+.im-steps button { padding: 6px 12px; }
+.import-card textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, Menlo, monospace; font-size: 12px; padding: 8px; border: 1px solid #c5d0db; border-radius: 8px; white-space: pre; overflow: auto; }
+.im-summary { margin: 14px 0 8px; padding: 10px 12px; background: #f3f6f9; border-radius: 8px; line-height: 1.8; }
+.im-summary .im-ng { color: #c0392b; }
+.im-scroll { max-height: 38vh; overflow: auto; border: 1px solid #e1e6ee; border-radius: 8px; }
+.im-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.im-table th, .im-table td { padding: 6px 8px; border-bottom: 1px solid #eef1f5; text-align: left; vertical-align: top; }
+.im-table th { position: sticky; top: 0; background: #f3f6f9; white-space: nowrap; }
+.im-table td:nth-child(4) { white-space: nowrap; font-weight: bold; }
+.im-table tr.im-ok td:nth-child(4) { color: #1e7e46; }
+.im-table tr.im-skip td { color: #7a8a99; }
+.im-table tr.im-ng td { background: #fdf0ee; }
+.im-table tr.im-ng td:nth-child(4) { color: #c0392b; }
+#im-run { margin-top: 8px; padding: 12px 18px; font-size: 15px; }
+.im-table td:nth-child(2), .im-table td:nth-child(3) { white-space: nowrap; }
