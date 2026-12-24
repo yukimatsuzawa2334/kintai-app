@@ -68,7 +68,7 @@ function downloadImportTemplate() {
   const deds = ((masterData && masterData.deductionItems) || []).slice(0, 2).map(function (d) { return d.name; }).join('、');   // 登録してある天引きの項目を例に入れる
   const rows = [
     IMPORT_COLS.map(function (c) { return c.label; }),
-    ['例：山田 太郎', loc, '時給', '1200', '', '090-1234-5678', '〒000-0000 〇〇県〇〇市1-2-3', '振込', '月末締め翌月25日払い', '許可', '甲', '0', '', deds, '役職手当=10000、交通費=5000', '月、火 18:00〜22:00'],
+    ['例：山田 太郎', loc, '時給', '1200', '', '090-1234-5678', '〒000-0000 〇〇県〇〇市1-2-3', '振込', '月末締め翌月25日払い', '許可', '甲', '0', '', deds, '役職手当=10000、交通費=5000', '月（通学）、火 18:00〜22:00'],
     ['例：佐藤 花子', loc, '月給', '250000', '160', '', '', '', '', '', '甲', '1', '28500', '', '', ''],
   ];
   const text = '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
