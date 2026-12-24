@@ -490,3 +490,10 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .im-table tr.im-ng td:nth-child(4) { color: #c0392b; }
 #im-run { margin-top: 8px; padding: 12px 18px; font-size: 15px; }
 .im-table td:nth-child(2), .im-table td:nth-child(3) { white-space: nowrap; }
+.im-update { margin: 8px 0; padding: 10px 12px; background: #fff8e6; border: 1px solid #f0d9a0; border-radius: 8px; }
+.im-update .check { margin: 0; font-weight: bold; }
+.im-update .note { margin: 6px 0 0; }
+.im-update button { padding: 5px 10px; font-size: 13px; }
+.im-table tr.im-upd td { background: #fff8e6; }
+.im-table tr.im-upd td:nth-child(4) { color: #b26a00; }
+.im-summary .im-upd { color: #b26a00; }

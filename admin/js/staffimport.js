@@ -80,6 +80,40 @@ function downloadImportTemplate() {
   a.remove();
 }
 
+// 今のスタッフを、ひな形と同じ形の表（CSV）で保存する。Excel で直して貼りつければ、まとめて書きかえられる
+// 1行が「1人・1拠点」。ほかの拠点（担当していない拠点）の行と、退職した人は出さない
+function staffExportRows(staff) {
+  const rows = [IMPORT_COLS.map(function (c) { return c.label; })];
+  staff.filter(function (s) { return s.status !== '退職'; }).forEach(function (s) {
+    const al = s.allowances || [];
+    const cells = {
+      name: s.name, phone: s.phone, address: s.address, payMethod: s.payMethod, payDay: s.payDay, mobile: s.mobile ? '許可' : '不可',
+      taxKind: s.taxKind, dependents: s.taxKind === '甲' ? String(s.dependents) : '', socialIns: s.socialIns === '' ? '' : String(s.socialIns),
+      deductions: (s.deductions || []).join('、'),
+      // 金額が決まっていない手当がある人は、空にしておく（空の列は変わらない）
+      allowances: al.some(function (a) { return a.amount === null; }) ? '' : al.map(function (a) { return a.item + '=' + a.amount; }).join('、'),
+      unavailable: (s.unavailable || []).map(function (u) { return u.weekday + (u.start ? ' ' + u.start + '〜' + u.end : '') + (u.reason ? '（' + u.reason + '）' : ''); }).join('、'),
+    };
+    s.assignments.filter(function (a) { return !a.other; }).forEach(function (a) {
+      const row = Object.assign({}, cells, { location: a.location, payType: a.payType, amount: String(a.amount), monthlyHours: a.payType === '月給' ? String(a.monthlyHours || '') : '' });
+      rows.push(IMPORT_COLS.map(function (c) { return row[c.key] === undefined || row[c.key] === null ? '' : String(row[c.key]); }));
+    });
+  });
+  return rows;
+}
+
+function downloadStaffTable() {
+  const rows = staffExportRows((masterData && masterData.staff) || []);
+  if (rows.length <= 1) return toast('書き出すスタッフがいません', true);
+  const text = '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = '今のスタッフ_まとめて書きかえ用.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 // CSVファイルを読む（Excel の「CSV UTF-8」と、ふつうの「CSV」（Shift_JIS）のどちらでも）
 function readImportFile(file) {
   return file.arrayBuffer().then(function (buf) {
@@ -93,6 +127,7 @@ let importReady = null;   // 確かめ終わった行（登録ボタンで送る
 function openImportDialog() {
   $('im-text').value = '';
   $('im-file').value = '';
+  $('im-update').checked = false;
   $('im-locs').textContent = (adminInfo.locations || []).join('、');
   $('im-deds').textContent = ((masterData && masterData.deductionItems) || []).map(function (d) { return d.name; }).join('、') || '（まだ登録がありません）';
   resetImportResult();
@@ -110,37 +145,38 @@ function checkImport() {
   let rows;
   try { rows = importRows(parseTable($('im-text').value)); } catch (e) { return showError(e); }
   if (!rows.length) return toast('表を貼りつけるか、ファイルを選んでください', true);
-  call('adminImportStaff', admin.name, admin.pin, rows, false).then(function (res) {
-    importReady = rows;
+  const update = $('im-update').checked;
+  call('adminImportStaff', admin.name, admin.pin, rows, false, update).then(function (res) {
+    importReady = { rows: rows, update: update };
     renderImportResult(res);
   }).catch(showError);
 }
 
-const IMPORT_MARK = { new: ['ok', '◎ 新しく登録'], add: ['ok', '○ 所属を足す'], skip: ['skip', '－ 登録済み'], error: ['ng', '✕ 登録できません'] };
+const IMPORT_MARK = { new: ['ok', '◎ 新しく登録'], add: ['ok', '○ 所属を足す'], update: ['upd', '✎ 書きかえる'], skip: ['skip', '－ 登録済み'], error: ['ng', '✕ 登録できません'] };
 
 function renderImportResult(res) {
-  const c = res.counts, will = c.newRows + c.add;
+  const c = res.counts, will = c.newRows + c.add + (c.update || 0);
   $('im-summary').innerHTML = (res.done ? '<b>登録しました。</b>　' : '') +
-    '新しい人 <b>' + c.newPeople + '</b>人　／　今いる人に所属を足す <b>' + c.add + '</b>件　／　登録済み（何もしない） <b>' + c.skip + '</b>件　／　<span class="' + (c.error ? 'im-ng' : '') + '">登録できない行 <b>' + c.error + '</b>件</span>';
+    '新しい人 <b>' + c.newPeople + '</b>人　／　今いる人に所属を足す <b>' + c.add + '</b>件　／　' + (c.update ? '<span class="im-upd">情報を書きかえる <b>' + c.update + '</b>件</span>　／　' : '') + '何もしない <b>' + c.skip + '</b>件　／　<span class="' + (c.error ? 'im-ng' : '') + '">登録できない行 <b>' + c.error + '</b>件</span>';
   $('im-rows').innerHTML = res.rows.map(function (r) {
     const m = IMPORT_MARK[r.status];
     return '<tr class="im-' + m[0] + '"><td>' + r.line + '</td><td>' + escapeHtml(r.name) + '</td><td>' + escapeHtml(r.location) + '</td><td>' + m[1] + '</td><td>' + escapeHtml(r.message) + '</td></tr>';
   }).join('');
   $('im-result').hidden = false;
   $('im-run').hidden = res.done || !will;
-  $('im-run').textContent = will + '件を登録する' + (c.error ? '（✕の行は飛ばします）' : '');
+  $('im-run').textContent = will + '件を' + (c.update ? '登録・書きかえする' : '登録する') + (c.error ? '（✕の行は飛ばします）' : '');
   $('im-note').textContent = res.done ? '暗証番号は、本人がはじめて打刻用タブレットを使うときに自分で決めます。'
     : (c.error ? '✕の行は、表を直してからもう一度「内容を確かめる」を押すと登録できます。このまま登録して、✕の行だけあとで入れ直してもかまいません。' : '');
 }
 
 function runImport() {
   if (!importReady) return;
-  if (!confirm($('im-run').textContent.replace(/（.*$/, '') + 'します。よろしいですか？')) return;
-  call('adminImportStaff', admin.name, admin.pin, importReady, true).then(function (res) {
+  if (!confirm($('im-run').textContent.replace(/（.*$/, '').replace(/する$/, '') + 'します。' + (importReady.update ? '\n「✎ 書きかえる」の行は、今の登録が表の内容に変わります。' : '') + '\nよろしいですか？')) return;
+  call('adminImportStaff', admin.name, admin.pin, importReady.rows, true, importReady.update).then(function (res) {
     importReady = null;
     renderImportResult(res);
     renderMaster(res.master);
-    toast('スタッフをまとめて登録しました');
+    toast(res.counts.update ? 'スタッフをまとめて登録・書きかえしました' : 'スタッフをまとめて登録しました');
   }).catch(showError);
 }
 
@@ -150,6 +186,8 @@ $('im-template').onclick = downloadImportTemplate;
 $('im-check').onclick = checkImport;
 $('im-run').onclick = runImport;
 $('im-text').addEventListener('input', resetImportResult);
+$('im-update').onchange = resetImportResult;
+$('im-export').onclick = downloadStaffTable;
 $('im-file').onchange = function () {
   const f = this.files[0];
   if (!f) return;
