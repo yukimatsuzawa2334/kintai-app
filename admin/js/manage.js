@@ -21,6 +21,7 @@ function showSection(sec) {
   });
   currentSec = sec;
   updateSideGuide();
+  sideGuideJump();
   if (sec === 'manage') markMtab();
   $('filter-card').hidden = sec === 'manage';
   if (sec === 'manage') loadMaster();
@@ -1134,7 +1135,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-manual]'), functio
     }).catch(function (e) { if (tab) tab.close(); showError(e); });
   };
 });
-// ---------- 右側に出す説明（マスタ管理を見ながら読む。必要なときだけ） ----------
+// ---------- 右側に出す説明（画面を見ながら読む。必要なときだけ。どの画面でも） ----------
 
 var sideGuideOn = false;
 // マスタ管理の項目 → 説明のどこを開くか（[大きい項目, 小さい項目]。見出しの一部）
@@ -1146,9 +1147,12 @@ const SIDE_GUIDE_TOPIC = {
   ded: ['給料', '特別手当・天引き'], labor: ['給料', '拠点ごとの人件費'],
 };
 
-// 出す・しまう（マスタ管理のときだけ出す）
+// 打刻・シフト・給料の画面 → 説明のどこを開くか
+const SIDE_GUIDE_SEC = { records: ['打刻の確認と修正'], shifts: ['シフト', 'シフトを作る'], payroll: ['給料', '計算のきまり'] };
+
+// 出す・しまう
 function updateSideGuide() {
-  const show = sideGuideOn && currentSec === 'manage';
+  const show = sideGuideOn;
   $('side-guide').hidden = !show;
   document.body.classList.toggle('side-guide-on', show);
   $('side-guide-btn').classList.toggle('on', sideGuideOn);
@@ -1157,8 +1161,8 @@ function updateSideGuide() {
 
 // 今の項目に合わせて、説明を開く
 function sideGuideJump() {
-  if (!sideGuideOn || !guideData || currentSec !== 'manage') return;
-  const t = SIDE_GUIDE_TOPIC[currentMtab] || ['マスタ管理'];
+  if (!sideGuideOn || !guideData) return;
+  const t = currentSec === 'manage' ? (SIDE_GUIDE_TOPIC[currentMtab] || ['マスタ管理']) : (SIDE_GUIDE_SEC[currentSec] || ['このアプリでできること']);
   guideJump($('side-guide-box'), guideData.admin, t[0], t[1]);
 }
 

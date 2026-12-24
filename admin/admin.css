@@ -460,11 +460,9 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .shift-tabs .tab { cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y; -webkit-touch-callout: none; }
 .shift-tabs .tab.dragging { cursor: grabbing; opacity: .75; box-shadow: 0 4px 12px rgba(0,0,0,.25); transform: translateY(-2px); }
 
-/* マスタ管理：右側に出す説明（必要なときだけ。画面がせまいときは上にかぶせる） */
-.side-guide-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
-.side-guide-bar button { background: #fff; border: 1px solid #2c6aa0; color: #2c6aa0; font-weight: bold; white-space: nowrap; }
-.side-guide-bar button.on { background: #2c6aa0; color: #fff; }
-.side-guide-bar .note { margin: 0; }
+/* 右側に出す説明（必要なときだけ。どの画面でも。画面がせまいときは上にかぶせる） */
+.side-guide-toggle { margin-right: auto; margin-bottom: 2px; background: #fff; border: 1px solid #2c6aa0; color: #2c6aa0; font-weight: bold; white-space: nowrap; padding: 7px 12px; font-size: 13px; }
+.side-guide-toggle.on { background: #2c6aa0; color: #fff; }
 .side-guide { position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 94vw; z-index: 30; background: #f2f5f8; border-left: 1px solid #cfd8e3; box-shadow: -4px 0 16px rgba(16,24,40,.12); display: flex; flex-direction: column; }
 .side-guide[hidden] { display: none; }
 .side-guide-head { flex: none; display: flex; align-items: center; padding: 12px 14px; background: #1a2b45; color: #fff; font-size: 16px; font-weight: bold; }
