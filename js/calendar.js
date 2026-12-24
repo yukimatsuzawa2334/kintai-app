@@ -51,11 +51,12 @@ function holidayName(date) {
   const y = Number(String(date).slice(0, 4));
   return (HOLIDAY_CACHE[y] = HOLIDAY_CACHE[y] || holidaysOfYear(y))[date] || '';
 }
-// その日が拠点の定休日か（rule：{ closedDays: ['月'], holidayOpen }）
+// その日が拠点の休みか → '' 営業日 / '定休日' / '臨時休業'（rule：{ closedDays: ['月'], closedDates: ['2027-01-15'], holidayOpen }）
 function isClosedDay(rule, date) {
-  if (!rule || !rule.closedDays || !rule.closedDays.length) return false;
-  if (rule.closedDays.indexOf('日月火水木金土'[new Date(date + 'T12:00:00Z').getUTCDay()]) < 0) return false;
-  return !(rule.holidayOpen && holidayName(date));
+  if (!rule) return '';
+  if ((rule.closedDates || []).indexOf(date) >= 0) return '臨時休業';
+  if ((rule.closedDays || []).indexOf('日月火水木金土'[new Date(date + 'T12:00:00Z').getUTCDay()]) < 0) return '';
+  return rule.holidayOpen && holidayName(date) ? '' : '定休日';
 }
 
 // 月のカレンダーを描く
@@ -82,9 +83,9 @@ function dayCellHtml(date, d, shifts, opts) {
   const inner = opts.namesOnly ? namesHtml(date, shifts, opts) + leavesHtml(date, opts) : opts.countOnly ? countBadgesHtml(date, shifts, opts) : chipsHtml(date, shifts, opts);
   const extra = opts.dayExtra ? opts.dayExtra(date) : null;   // { cls, html }：必要人数の色など
   const hol = holidayName(date);
-  const closed = opts.closed ? opts.closed(date) : false;   // 定休日
+  const closed = opts.closed ? opts.closed(date) : '';   // 定休日・臨時休業
   return '<div class="cal-day w' + weekday + today + selected + (hol ? ' hol' : '') + (closed ? ' closed' : '') + (extra ? ' ' + extra.cls : '') + '" data-date="' + date + '"' + (hol ? ' title="' + hol + '"' : '') + '><span class="num">' + d +
-    (hol ? '<small class="hol-name">' + hol + '</small>' : '') + (closed ? '<small class="closed-mark">定休日</small>' : '') +
+    (hol ? '<small class="hol-name">' + hol + '</small>' : '') + (closed ? '<small class="closed-mark">' + closed + '</small>' : '') +
     (extra ? extra.html : '') + '</span>' + inner + '</div>';
 }
 

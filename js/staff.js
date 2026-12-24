@@ -534,7 +534,7 @@ function renderHopeDays(res) {
     let lock = '';
     if (s && s.location !== loc) lock = escapeHtml(s.location) + ' ' + s.start + '〜' + s.end;
     else if (s && (s.status === '確定' || s.source !== '希望')) lock = (s.status === '確定' ? '確定 ' : '決まったシフト ') + s.start + '〜' + s.end;
-    else if (d.closed && !s) lock = '定休日';
+    else if (d.closed && !s) lock = d.closed;
     else if (!d.open) lock = s ? '締め切り（希望 ' + s.start + '〜' + s.end + '）・入りたいときは管理者に相談' : '締め切り・入りたいときは管理者に相談';
     if (lock) return '<div class="' + cls + ' locked"><span class="h-chk">' + label + '</span><span class="h-lock">' + lock + '</span></div>';
     const all = !!(s && String(s.memo).indexOf(HOPE_ALLDAY) === 0);
