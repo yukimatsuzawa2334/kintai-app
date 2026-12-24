@@ -186,7 +186,7 @@ function bindTimeline(items, range) {
   });
 }
 
-// 名前の行の空いているところを横にドラッグして、その時間でシフトを追加する（マウス・ペン。指は長押しのメニューで）
+// 名前の行の空いているところを横にドラッグして離すと、その時間のシフト（未確定）がそのまま入る（マウス・ペン。指は長押しのメニューで）
 function enableDragCreate(track, range) {
   track.addEventListener('pointerdown', function (e0) {
     if (e0.button !== 0 || e0.pointerType === 'touch') return;
@@ -220,7 +220,13 @@ function enableDragCreate(track, range) {
       if (!made || b - a < SNAP_MIN) return;
       // 表が翌日（または前日）にかかっているときは、始まりの時刻の日にする
       const date = a >= 1440 ? addDays(selectedDay, 1) : a < 0 ? addDays(selectedDay, -1) : selectedDay;
-      openShiftDialog(null, date, { start: minutesToTime(a), end: minutesToTime(b), member: track.dataset.member });
+      // 離したら、そのまま未確定のシフトとして保存する（直すときは、できた棒を押す）
+      const data = { date: date, member: track.dataset.member, location: shiftLocation, start: minutesToTime(a), end: minutesToTime(b), memo: '', task: '', status: '未確定' };
+      saveShiftChecked(data).then(function () {
+        window._lastShift = { start: data.start, end: data.end };
+        toast(data.member + ' さんのシフト（' + shiftTimeText(data) + '・未確定）を追加しました');
+        loadShifts();
+      }).catch(function (e) { showError(e); loadShifts(); });
     }
     try { track.setPointerCapture(e0.pointerId); } catch (err) {}
     track.addEventListener('pointermove', onMove);
