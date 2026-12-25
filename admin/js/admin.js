@@ -3,6 +3,30 @@ let admin = null;
 let adminInfo = null;
 let editingId = null;
 
+// ログイン中の管理者が、それをできるか（records / shifts / payroll / master。業務委託の人だけ、しぼられる）
+function can(perm) {
+  return !adminInfo || !adminInfo.perms || adminInfo.perms[perm] !== false;
+}
+
+// できることに合わせて、左のメニューとマスタ管理の項目を出し分ける。出せる最初の画面の名前を返す
+function applyPerms() {
+  let first = '';
+  Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
+    const ok = b.dataset.sec === 'manage' || can(b.dataset.sec);   // マスタ管理は、自分の暗証番号と取扱説明があるので、いつも出す
+    b.hidden = !ok;
+    if (ok && !first) first = b.dataset.sec;
+  });
+  const master = can('master');
+  Array.prototype.forEach.call(document.querySelectorAll('#mtabs button'), function (b) {
+    if (b.dataset.mtab === 'admins') { if (!master) b.hidden = true; return; }   // 管理者の項目は、登録データを読んでから出し分ける
+    b.hidden = !master && ['pin', 'manual'].indexOf(b.dataset.mtab) < 0;
+  });
+  const nav = document.querySelector('#admin-nav [data-sec=manage]');
+  nav.childNodes[1].nodeValue = master ? 'マスタ管理' : '設定・説明';
+  if (!master) { $('nav-manage-alert').hidden = true; if (['pin', 'manual'].indexOf(currentMtab) < 0) currentMtab = 'manual'; }
+  return first;
+}
+
 // 画面を切りかえる（指定した画面だけ表示）
 function showScreen(id) {
   ['admin-login-screen', 'admin-screen'].forEach(function (s) {
@@ -85,11 +109,11 @@ function showAdmin() {
   updateNavAlert(adminInfo.missingContact);
   navAlert.reports = adminInfo.openReports || 0; navAlert.autoOuts = adminInfo.autoOuts || 0;
   showNavAlert();
-  $('admin-label').textContent = adminInfo.name + '（' + adminInfo.locations.join('・') + '）';
+  $('admin-label').textContent = adminInfo.name + '（' + (adminInfo.kind === 'owner' ? '全拠点' : (adminInfo.kind === 'contract' ? '業務委託・' : '') + adminInfo.locations.join('・')) + '）';
   $('f-month').value = adminInfo.month;
   $('f-location').innerHTML = options(adminInfo.locations, 'すべての担当拠点');
   fillMemberFilter();
-  showSection('records');
+  showSection(applyPerms());
   loadRecords();
 }
 
@@ -119,6 +143,7 @@ function membersOf(location) {
 
 // 打刻の一覧を読みこむ
 function loadRecords() {
+  if (!can('records')) return;
   const filter = { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value };
   call('adminRecords', admin.name, admin.pin, filter).then(function (res) {
     renderRecords(res.records);
@@ -191,6 +216,7 @@ function renderShiftCounts() {
 
 // シフトを読みこむ（月は上の絞りこみ、拠点はシフト欄のタブ）
 function loadShifts() {
+  if (!can('shifts')) return;
   if (adminInfo.locations.indexOf(shiftLocation) < 0) shiftLocation = adminInfo.locations[0];
   renderShiftTabs();
   const filter = { month: $('f-month').value, location: shiftLocation, member: $('f-member').value, edges: true, withNeeds: true };
@@ -1182,6 +1208,7 @@ function yearOptions(sel, selected) {
   sel.innerHTML = list.map(function (v) { return '<option' + (v === String(selected) ? ' selected' : '') + '>' + v + '</option>'; }).join('');
 }
 function loadLaborCost() {
+  if (!can('payroll')) return;
   if (!$('lc-year').options.length) yearOptions($('lc-year'), $('f-month').value.slice(0, 4));
   const keep = $('lc-loc').value;
   $('lc-loc').innerHTML = '<option value="">担当拠点の合計</option>' + adminInfo.locations.map(function (l) {

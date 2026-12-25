@@ -536,3 +536,13 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .d-row-cancel select, .d-row-cancel input[type=datetime-local] { text-decoration: line-through; color: #999; }
 #d-row-add { margin-top: 6px; padding: 5px 10px; font-size: 13px; }
 #record-dialog .card { max-width: 560px; }
+
+/* 管理者の種類と、できること */
+.adm-kind { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: bold; background: #eef1f5; color: #445; white-space: nowrap; }
+.adm-kind.adm-owner { background: #1f4e79; color: #fff; }
+.adm-kind.adm-contract { background: #fff1d6; color: #8a5a00; }
+.adm-perms { margin-top: 4px; font-size: 12px; color: #667; }
+.adm-perms-box { margin: 6px 0 10px; padding: 10px 12px; background: #fff8e6; border: 1px solid #f0d9a0; border-radius: 8px; }
+.adm-perms-box .check { margin: 4px 0; font-size: 14px; color: #222; }
+.adm-perms-box .check input, #adm-kind-wrap .check input { width: auto !important; flex: none; margin: 0 !important; }
+.adm-perms-box .note { margin: 8px 0 0; }

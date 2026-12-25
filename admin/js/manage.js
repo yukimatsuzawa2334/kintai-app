@@ -47,6 +47,7 @@ function markMtab() {
 // 項目を切りかえる（管理者の項目が出せない人は会社の情報にもどす）
 function showMtab(key) {
   if (key === 'admins' && !(masterData && masterData.admins)) key = 'company';
+  if (!can('master') && ['pin', 'manual'].indexOf(key) < 0) key = 'manual';
   currentMtab = key;
   try { localStorage.setItem('kintai-mtab', key); } catch (e) {}
   Array.prototype.forEach.call(document.querySelectorAll('#content > [data-mtab]'), function (el) {
@@ -66,6 +67,7 @@ Array.prototype.forEach.call(document.querySelectorAll('#mtabs button'), functio
 
 // 拠点とスタッフを読みこむ
 function loadMaster() {
+  if (!can('master')) { showMtab(currentMtab); return; }   // マスタ管理ができない人は、自分の暗証番号と取扱説明だけ
   call('adminMasterData', admin.name, admin.pin).then(renderMaster).catch(showError);
 }
 
@@ -637,8 +639,11 @@ function renderAdminTable(data) {
   if (!data.admins && currentMtab === 'admins' && document.querySelector('#admin-nav [data-sec=manage].on')) showMtab('company');
   $('admin-card').hidden = !data.admins || currentMtab !== 'admins' || !document.querySelector('#admin-nav [data-sec=manage].on');
   if (!data.admins) return;
+  $('adm-add-btn').hidden = !!data.adminsLimited;
+  $('adm-limited-note').hidden = !data.adminsLimited;
   $('adm-body').innerHTML = data.admins.map(function (a, i) {
-    return '<tr><td class="mt-name">' + escapeHtml(a.name) + (a.isMe ? '<span class="mt-me">自分</span>' : '') + '</td><td>' +
+    const permText = a.kind !== 'contract' ? '' : '<div class="adm-perms">できること：' + ((data.permList || []).filter(function (p) { return a.perms[p.key]; }).map(function (p) { return escapeHtml(p.label.replace(/（.*$/, '')); }).join('・') || '<b>なし</b>') + '</div>';
+    return '<tr><td class="mt-name">' + escapeHtml(a.name) + (a.isMe ? '<span class="mt-me">自分</span>' : '') + '</td><td><span class="adm-kind adm-' + a.kind + '">' + escapeHtml(a.kindLabel || '') + '</span>' + permText + '</td><td>' +
       (a.all ? '<b class="al-loc al-all">全拠点</b>' : a.locations.map(function (l) { return '<b class="al-loc">' + escapeHtml(l) + '</b>'; }).join('')) +
       '</td><td>' + (a.hasPin ? '<span class="st-badge st-on">設定済み</span>' : '<span class="st-badge st-rest">まだ</span>') +
       '</td><td class="mt-act"><button class="mini btn-edit adm-edit" data-i="' + i + '">編集</button></td></tr>';
@@ -663,7 +668,20 @@ function openAdminDialog(a) {
   }).join('');
   $('adm-locs').classList.toggle('disabled', $('adm-all').checked);
   $('adm-delete').hidden = !a || a.isMe;
+  // 種類と、業務委託の人の「できること」
+  const limited = !!masterData.adminsLimited;   // 施設責任者（社員）：業務委託の人の「できること」だけ変えられる
+  $('adm-contract').checked = !!(a && a.kind === 'contract');
+  $('adm-perm-list').innerHTML = (masterData.permList || []).map(function (p) {
+    const on = a ? (a.kind === 'contract' && a.perms[p.key]) : (p.key === 'records' || p.key === 'shifts');
+    return '<label class="check"><input type="checkbox" value="' + p.key + '"' + (on ? ' checked' : '') + '> ' + escapeHtml(p.label) + '</label>';
+  }).join('');
+  $('adm-name').disabled = limited;
+  $('adm-basic').hidden = limited;
+  $('adm-kind-wrap').hidden = limited;
+  if (limited) $('adm-delete').hidden = true;
+  updateAdminKind();
   renderAdminPinState();
+  document.querySelector('#adm-dialog .pin-box').hidden = limited;   // 暗証番号のリセットは、オーナーだけ
   $('adm-dialog').hidden = false;
 }
 
@@ -678,7 +696,16 @@ function renderAdminPinState() {
   $('adm-pin-reset').parentNode.classList.toggle('reset', adminPinReset);
 }
 
-$('adm-all').onchange = function () { $('adm-locs').classList.toggle('disabled', this.checked); };
+// 種類に合わせて、「できること」の欄を出し分ける（全拠点＝オーナーは、業務委託にできない）
+function updateAdminKind() {
+  const all = $('adm-all').checked;
+  if (all) $('adm-contract').checked = false;
+  $('adm-contract').disabled = all;
+  $('adm-perms-wrap').hidden = !$('adm-contract').checked;
+  $('adm-kind-now').textContent = all ? 'オーナー（何でもできます。管理者の登録もできます）' : $('adm-contract').checked ? '施設責任者（業務委託）：担当する拠点の中で、下でチェックを入れたことだけできます' : '施設責任者（社員）：担当する拠点の中で、何でもできます（今までどおり）';
+}
+$('adm-contract').onchange = updateAdminKind;
+$('adm-all').onchange = function () { $('adm-locs').classList.toggle('disabled', this.checked); updateAdminKind(); };
 $('adm-pin-reset').onclick = function () {
   if (!confirm(editingAdmin.name + ' さんの暗証番号をリセットしますか？（仮の暗証番号を決めて保存し、本人に伝えます）')) return;
   adminPinReset = true;
@@ -689,7 +716,18 @@ $('adm-close').onclick = function () { $('adm-dialog').hidden = true; };
 
 // 管理者を保存する
 $('adm-save').onclick = function () {
+  const permKeys = Array.prototype.filter.call($('adm-perm-list').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+  if (masterData.adminsLimited) {   // 施設責任者（社員）：できることだけ保存する
+    call('adminSaveAdmin', admin.name, admin.pin, { permsOnly: true, name: editingAdmin.name, perms: permKeys }).then(function (d) {
+      $('adm-dialog').hidden = true;
+      toast(editingAdmin.name + ' さんの「できること」を保存しました');
+      renderMaster(d);
+    }).catch(showError);
+    return;
+  }
   const data = {
+    contract: $('adm-contract').checked,
+    perms: permKeys,
     isNew: !editingAdmin,
     oldName: editingAdmin ? editingAdmin.name : '',
     name: $('adm-name').value.trim(),
@@ -1077,6 +1115,7 @@ $('hd-save').onclick = function () {
 
 // 給料の表だけを読み直す
 function loadPayroll() {
+  if (!can('payroll')) return;
   const filter = { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value };
   call('adminPayroll', admin.name, admin.pin, filter).then(renderPayroll).catch(showError);
 }
