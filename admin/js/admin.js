@@ -861,8 +861,22 @@ function openDialog(r) {
   $('d-time').value = r ? r.input : nowInput();
   $('d-type').value = r ? r.type : '退勤';
   // 追加のときは、1日分（出勤・休憩・退勤）をまとめて入れる形にする
-  $('d-one').hidden = !r;
+  // 修正のときは、その勤務（出勤〜退勤）の打刻をまとめて直す形にする
+  $('d-one').hidden = true;
   $('d-day').hidden = !!r;
+  $('d-multi').hidden = !r;
+  if (r) {
+    $('d-rows').innerHTML = '';
+    addEditRow(r, true);   // まず押した1件を出しておき、同じ勤務の打刻が読めたら入れかえる
+    updateEditPreview();
+    const id = r.id;
+    call('adminRecordDay', admin.name, admin.pin, id).then(function (day) {
+      if (editingId !== id || $('record-dialog').hidden) return;
+      $('d-rows').innerHTML = '';
+      day.records.forEach(function (x) { addEditRow(x, String(x.id) === String(id)); });
+      updateEditPreview();
+    }).catch(showError);
+  }
   if (!r) {
     $('d-date').value = nowInput().slice(0, 10);
     $('d-in').value = '';
@@ -873,6 +887,46 @@ function openDialog(r) {
   }
   $('d-memo').value = r ? (r.memo || '') : '';
   $('record-dialog').hidden = false;
+}
+
+// まとめて直す画面の1行（x があれば今ある打刻、なければ足す行）
+function addEditRow(x, focus) {
+  const div = document.createElement('div');
+  div.className = 'd-row' + (focus ? ' d-row-on' : '') + (x ? '' : ' d-row-new');
+  if (x) { div.dataset.id = x.id; div.dataset.type = x.type; div.dataset.input = x.input; }
+  const last = $('d-rows').lastElementChild;
+  const input = x ? x.input : (last ? last.querySelector('.d-rt').value : nowInput());
+  div.innerHTML = '<select class="d-ry">' + ['出勤', '休憩開始', '休憩終了', '退勤'].map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select>' +
+    '<input class="d-rt" type="datetime-local">' +
+    (x ? '<label class="check"><input class="d-rc" type="checkbox"> 取消</label>' : '<button type="button" class="mini d-rx">やめる</button>');
+  div.querySelector('.d-ry').value = x ? x.type : '退勤';
+  div.querySelector('.d-rt').value = input;
+  if (!x) div.querySelector('.d-rx').onclick = function () { div.remove(); updateEditPreview(); };
+  $('d-rows').appendChild(div);
+  return div;
+}
+
+// まとめて直す画面の中身 → { rows: 送る形, changes: 変わるところの説明, error }
+function readEditRows() {
+  const rows = [], changes = [];
+  let error = '';
+  Array.prototype.forEach.call($('d-rows').querySelectorAll('.d-row'), function (div) {
+    const id = div.dataset.id || '', type = div.querySelector('.d-ry').value, input = div.querySelector('.d-rt').value;
+    const cancel = !!(div.querySelector('.d-rc') && div.querySelector('.d-rc').checked);
+    const hm = function (v) { return v.slice(5, 10).replace('-', '/') + ' ' + v.slice(11); };
+    div.classList.toggle('d-row-cancel', cancel);
+    if (!cancel && !input) error = '日時が空の行があります。';
+    if (cancel) changes.push('取消：' + div.dataset.type + ' ' + hm(div.dataset.input));
+    else if (!id) changes.push('追加：' + type + ' ' + hm(input || ''));
+    else if (type !== div.dataset.type || input !== div.dataset.input) changes.push('修正：' + div.dataset.type + ' ' + hm(div.dataset.input) + ' → ' + type + ' ' + hm(input || ''));
+    rows.push({ id: id, type: type, input: input, cancel: cancel });
+  });
+  return { rows: rows, changes: changes, error: error };
+}
+
+function updateEditPreview() {
+  const r = readEditRows();
+  $('d-multi-preview').textContent = r.changes.length ? '変わるところ：' + r.changes.join('、') : '（まだ何も変えていません）';
 }
 
 // 休憩の入力欄を1組足す
@@ -953,14 +1007,19 @@ function saveRecord() {
     }).catch(function (e) { done(); showError(e); });
     return;
   }
-  const data = {
-    id: editingId, member: $('d-member').value, location: $('d-location').value,
-    input: $('d-time').value, type: $('d-type').value, memo: $('d-memo').value,
-  };
-  call('adminSaveRecord', admin.name, admin.pin, data).then(function () {
+  // 修正：その勤務の打刻をまとめて
+  const ed = readEditRows();
+  if (ed.error) { done(); return toast(ed.error, true); }
+  const cancels = ed.rows.filter(function (x) { return x.cancel; }).length;
+  if (cancels && !confirm(cancels + '件の打刻を取り消します。よろしいですか？')) { done(); return; }
+  call('adminEditRecords', admin.name, admin.pin, { member: $('d-member').value, location: $('d-location').value, memo: $('d-memo').value, rows: ed.rows }).then(function (c) {
     done();
     $('record-dialog').hidden = true;
-    toast(editingId ? '修正しました' : '追加しました');
+    const parts = [];
+    if (c.edited) parts.push('修正 ' + c.edited + '件');
+    if (c.added) parts.push('追加 ' + c.added + '件');
+    if (c.cancelled) parts.push('取消 ' + c.cancelled + '件');
+    toast(parts.length ? '保存しました（' + parts.join('・') + '）' : '変えたところはありませんでした');
     loadRecords();
   }).catch(function (e) { done(); showError(e); });
 }
@@ -998,6 +1057,9 @@ $('add-record-btn').onclick = function () { openDialog(null); };
 $('d-cancel').onclick = function () { $('record-dialog').hidden = true; };
 $('d-save').onclick = saveRecord;
 $('d-break-add').onclick = function () { addBreakRow(); };
+$('d-row-add').onclick = function () { addEditRow(null); updateEditPreview(); };
+$('d-multi').addEventListener('input', updateEditPreview);
+$('d-multi').addEventListener('change', updateEditPreview);
 $('d-day').addEventListener('input', updateDayPreview);
 $('s-save').onclick = saveShift;
 $('s-delete').onclick = deleteShift;
