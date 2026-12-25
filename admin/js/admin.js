@@ -748,6 +748,8 @@ function deleteShift() {
 
 // 給料の計算結果を表に出す（掛け持ちの人は小計も出す）
 function renderPayroll(res) {
+  // スタッフの順番（シフトの画面で決めた順）で出す。同じ人の行（かけもち）は、まとまったまま
+  res.rows.sort(byStaffOrder(function (r) { return r.member; }));
   const counts = {};
   res.rows.forEach(function (r) { counts[r.member] = (counts[r.member] || 0) + 1; });
   let html = '';

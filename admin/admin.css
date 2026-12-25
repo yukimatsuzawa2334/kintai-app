@@ -569,3 +569,10 @@ body.no-staff #nav-manage-alert, body.no-staff #mtab-staff-alert { display: none
 .tl-row.sorting { background: #e3ecf7; box-shadow: 0 2px 8px rgba(0,0,0,.18); position: relative; z-index: 3; }
 .tl-row.sorting .tl-name { cursor: grabbing; }
 body.staff-sorting { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+
+/* 一覧の並び替え（見出しを押す） */
+th.sort-th { cursor: pointer; user-select: none; -webkit-user-select: none; white-space: nowrap; }
+th.sort-th:hover { background: #e9eef5; }
+th.sort-th::after { content: "↕"; margin-left: 4px; font-size: 11px; color: #b5bdc9; }
+th.sort-th[data-sort="asc"]::after { content: "▲"; color: #1f4e79; }
+th.sort-th[data-sort="desc"]::after { content: "▼"; color: #1f4e79; }
