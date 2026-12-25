@@ -860,8 +860,72 @@ function openDialog(r) {
   $('d-location').onchange = function () { fillMemberSelect('d-member', $('d-location').value, r ? r.member : ''); };
   $('d-time').value = r ? r.input : nowInput();
   $('d-type').value = r ? r.type : '退勤';
+  // 追加のときは、1日分（出勤・休憩・退勤）をまとめて入れる形にする
+  $('d-one').hidden = !r;
+  $('d-day').hidden = !!r;
+  if (!r) {
+    $('d-date').value = nowInput().slice(0, 10);
+    $('d-in').value = '';
+    $('d-out').value = '';
+    $('d-breaks').innerHTML = '';
+    addBreakRow();
+    updateDayPreview();
+  }
   $('d-memo').value = r ? (r.memo || '') : '';
   $('record-dialog').hidden = false;
+}
+
+// 休憩の入力欄を1組足す
+function addBreakRow() {
+  const n = $('d-breaks').children.length + 1;
+  const div = document.createElement('div');
+  div.className = 'd-break';
+  div.innerHTML = '<label>休憩' + (n > 1 ? n : '') + ' 開始<input type="time" class="d-bs"></label><label>休憩' + (n > 1 ? n : '') + ' 終了<input type="time" class="d-be"></label>';
+  $('d-breaks').appendChild(div);
+}
+
+// 1日分の入力を、送る形にする → { items: [{ type, input }], error, nextDay: [種類] }
+// 前の時刻より早い時刻は、翌日として扱う（夜勤）
+function dayPunchItems(date, inTime, breaks, outTime) {
+  const seq = [];
+  if (inTime) seq.push({ type: '出勤', t: inTime });
+  for (let i = 0; i < breaks.length; i++) {
+    const b = breaks[i];
+    // 片方だけでもよい（休憩終了だけ押し忘れた、など）
+    if (b.start) seq.push({ type: '休憩開始', t: b.start });
+    if (b.end) seq.push({ type: '休憩終了', t: b.end });
+  }
+  if (outTime) seq.push({ type: '退勤', t: outTime });
+  if (!seq.length) return { error: '時刻を1つ以上入れてください。' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return { error: '日付を入れてください。' };
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  let day = new Date(date + 'T00:00:00'), prev = '';
+  const nextDay = [];
+  const items = [];
+  for (let i = 0; i < seq.length; i++) {
+    const s = seq[i];
+    if (prev && s.t === prev) return { error: s.type + ' の時刻が、前の打刻と同じです。' };
+    if (prev && s.t < prev) day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+    const d = day.getFullYear() + '-' + p(day.getMonth() + 1) + '-' + p(day.getDate());
+    if (d !== date) nextDay.push(s.type + ' ' + (day.getMonth() + 1) + '/' + day.getDate() + ' ' + s.t);
+    items.push({ type: s.type, input: d + 'T' + s.t });
+    prev = s.t;
+  }
+  return { items: items, nextDay: nextDay };
+}
+
+function readDayPunch() {
+  const breaks = Array.prototype.map.call($('d-breaks').querySelectorAll('.d-break'), function (b) {
+    return { start: b.querySelector('.d-bs').value, end: b.querySelector('.d-be').value };
+  });
+  return dayPunchItems($('d-date').value, $('d-in').value, breaks, $('d-out').value);
+}
+
+// 入れた内容を、保存の前に言葉で見せる（翌日になる打刻があれば知らせる）
+function updateDayPreview() {
+  const r = readDayPunch();
+  $('d-preview').textContent = r.error ? '' : '追加する打刻：' + r.items.map(function (i) { return i.type + ' ' + i.input.slice(11); }).join(' → ') +
+    (r.nextDay.length ? '　⚠️ 前の時刻より早いので、翌日の打刻にします：' + r.nextDay.join('、') : '');
 }
 
 // 今の日時を、日時入力欄の形（2026-12-16T21:00）にする
@@ -877,6 +941,18 @@ function saveRecord() {
   window._saving = true;
   $('d-save').disabled = true;
   const done = function () { window._saving = false; $('d-save').disabled = false; };
+  if (!editingId) {   // 追加：1日分をまとめて
+    const day = readDayPunch();
+    if (!$('d-member').value) { done(); return toast('メンバーを選んでください', true); }
+    if (day.error) { done(); return toast(day.error, true); }
+    call('adminSaveRecords', admin.name, admin.pin, { member: $('d-member').value, location: $('d-location').value, memo: $('d-memo').value, items: day.items }).then(function (res) {
+      done();
+      $('record-dialog').hidden = true;
+      toast(res.added ? res.added + '件の打刻を追加しました' + (res.skipped ? '（' + res.skipped + '件は、同じ打刻がもうありました）' : '') : '同じ打刻がもう入っています（追加しませんでした）');
+      loadRecords();
+    }).catch(function (e) { done(); showError(e); });
+    return;
+  }
   const data = {
     id: editingId, member: $('d-member').value, location: $('d-location').value,
     input: $('d-time').value, type: $('d-type').value, memo: $('d-memo').value,
@@ -921,6 +997,8 @@ $('f-member').onchange = reloadForFilter;
 $('add-record-btn').onclick = function () { openDialog(null); };
 $('d-cancel').onclick = function () { $('record-dialog').hidden = true; };
 $('d-save').onclick = saveRecord;
+$('d-break-add').onclick = function () { addBreakRow(); };
+$('d-day').addEventListener('input', updateDayPreview);
 $('s-save').onclick = saveShift;
 $('s-delete').onclick = deleteShift;
 $('s-close').onclick = function () { $('shift-dialog').hidden = true; };
