@@ -1261,7 +1261,7 @@ function askConfirm(o) {
     $('aq-title').textContent = o.title;
     $('aq-lead').textContent = o.lead || '';
     $('aq-lines').innerHTML = (o.lines || []).map(function (l) {
-      const kind = l.indexOf('取消') === 0 ? 'del' : l.indexOf('追加') === 0 ? 'add' : 'fix';
+      const kind = l.indexOf('取消') === 0 ? 'del' : l.indexOf('追加') === 0 || l.indexOf('残す') === 0 ? 'add' : 'fix';
       return '<li class="aq-' + kind + '">' + escapeHtml(l) + '</li>';
     }).join('');
     $('aq-note').textContent = o.note || '';

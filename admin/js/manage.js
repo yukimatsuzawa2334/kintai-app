@@ -825,6 +825,49 @@ $('st-delete').onclick = function () {
   }).catch(showError);
 };
 
+// ---------- 二重に登録したスタッフを1人にまとめる ----------
+function mergeInfo(name) {
+  const st = ((masterData || {}).staff || []).find(function (x) { return x.name === name; });
+  if (!st) return '';
+  const locs = (st.assignments || []).map(function (a) { return a.location; }).join('・') || '所属なし';
+  return '拠点：' + locs + '　状態：' + (st.status || '在籍') + (st.hasRecords ? '　打刻の記録あり' : '　打刻の記録なし');
+}
+function updateMergeInfo() {
+  $('mg-to-info').textContent = mergeInfo($('mg-to').value);
+  $('mg-from-info').textContent = mergeInfo($('mg-from').value);
+  $('mg-run').disabled = !$('mg-to').value || !$('mg-from').value || $('mg-to').value === $('mg-from').value;
+}
+$('staff-merge-btn').onclick = function () {
+  const names = ((masterData || {}).staff || []).map(function (x) { return x.name; });
+  const opts = '<option value="">選んでください</option>' + names.map(function (n) { return '<option>' + escapeHtml(n) + '</option>'; }).join('');
+  $('mg-to').innerHTML = opts;
+  $('mg-from').innerHTML = opts;
+  updateMergeInfo();
+  $('merge-dialog').hidden = false;
+};
+$('mg-to').onchange = $('mg-from').onchange = updateMergeInfo;
+$('mg-close').onclick = function () { $('merge-dialog').hidden = true; };
+$('mg-run').onclick = function () {
+  const to = $('mg-to').value, from = $('mg-from').value;
+  if (!to || !from || to === from) return toast('ちがう2人を選んでください', true);
+  askConfirm({
+    title: '本当にまとめますか？',
+    lead: '「' + from + '」の記録を、全部「' + to + '」にまとめます。',
+    lines: ['残す名前：' + to, '取消：' + from + '（この名前は消えます）'],
+    note: 'まとめたあとは、元の2人にはもどせません。',
+    ok: 'まとめる',
+  }).then(function (yes) {
+    if (!yes) return;
+    $('mg-run').disabled = true;
+    call('adminMergeStaff', admin.name, admin.pin, { from: from, to: to }).then(function (res) {
+      $('merge-dialog').hidden = true;
+      const moved = Object.keys(res.result.moved || {}).map(function (k) { return k + ' ' + res.result.moved[k] + '件'; }).join('・');
+      toast('「' + from + '」を「' + to + '」にまとめました' + (moved ? '（' + moved + '）' : ''));
+      return refreshAdminInfo(res.master);
+    }).catch(function (e) { $('mg-run').disabled = false; showError(e); });
+  });
+};
+
 // ---------- 選択肢の共通 ----------
 
 function optionsHtml(list, selected) {
