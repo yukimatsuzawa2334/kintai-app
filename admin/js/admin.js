@@ -748,24 +748,51 @@ function deleteShift() {
 
 // 給料の計算結果を表に出す（掛け持ちの人は小計も出す）
 function renderPayroll(res) {
-  // スタッフの順番（シフトの画面で決めた順）で出す。同じ人の行（かけもち）は、まとまったまま
-  res.rows.sort(byStaffOrder(function (r) { return r.member; }));
-  const counts = {};
-  res.rows.forEach(function (r) { counts[r.member] = (counts[r.member] || 0) + 1; });
+  lastPayRows = res;
+  const view = payView();
+  Array.prototype.forEach.call(document.querySelectorAll('#pay-view button'), function (b) { b.classList.toggle('active', b.dataset.view === view); });
+  const counts = {}, sums = {};
+  res.rows.forEach(function (r) { counts[r.member] = (counts[r.member] || 0) + 1; sums[r.member] = (sums[r.member] || 0) + r.total; });
+  const rank = staffRankMap();
+  const rk = function (m) { return rank[m] === undefined ? 1e9 : rank[m]; };
   let html = '';
-  res.rows.forEach(function (r, i) {
-    r.firstOfMember = i === 0 || res.rows[i - 1].member !== r.member;
-    html += payRowHtml(r);
-    const next = res.rows[i + 1];
-    if (counts[r.member] > 1 && (!next || next.member !== r.member)) html += subtotalHtml(r.member, res.rows);
-  });
+  if (view === 'person') {
+    // 人ごと：スタッフの順番。かけもちの人は、拠点の行を続けて出して、すぐ下に本人の合計
+    const locPos = function (l) { const p = adminInfo.locations.indexOf(l); return p < 0 ? 1e9 : p; };
+    const rows = res.rows.slice().sort(function (a, b) { return rk(a.member) - rk(b.member) || (a.member < b.member ? -1 : a.member > b.member ? 1 : 0) || locPos(a.location) - locPos(b.location); });
+    rows.forEach(function (r, i) {
+      const first = i === 0 || rows[i - 1].member !== r.member;
+      const last = !rows[i + 1] || rows[i + 1].member !== r.member;
+      html += payRowHtml(r, { first: first, multi: counts[r.member] > 1, cls: (first ? 'p-first' : 'p-more') });
+      if (counts[r.member] > 1 && last) html += '<tr class="sub psub" data-member="' + escapeHtml(r.member) + '"><td colspan="10">' + escapeHtml(r.member) + ' さんの合計（' + counts[r.member] + '拠点）</td><td>' + yen(sums[r.member]) + '</td></tr>';
+    });
+  } else {
+    // 拠点ごと：拠点の見出し → その拠点のスタッフ（その拠点の順番）→ 拠点の小計
+    const locs = adminInfo.locations.filter(function (l) { return res.rows.some(function (r) { return r.location === l; }); });
+    res.rows.forEach(function (r) { if (locs.indexOf(r.location) < 0) locs.push(r.location); });
+    locs.forEach(function (loc) {
+      const order = (adminInfo.members || {})[loc] || [];
+      const pos = function (m) { const p = order.indexOf(m); return p < 0 ? 1e9 : p; };
+      const rows = res.rows.filter(function (r) { return r.location === loc; }).sort(function (a, b) { return pos(a.member) - pos(b.member); });
+      const sum = rows.reduce(function (t, r) { return t + r.total; }, 0);
+      html += '<tr class="loc-head"><td colspan="11">📍 ' + escapeHtml(loc) + '<small>' + rows.length + '人</small></td></tr>';
+      rows.forEach(function (r) { html += payRowHtml(r, { first: true, multi: counts[r.member] > 1, allSum: sums[r.member], n: counts[r.member] }); });
+      if (locs.length > 1) html += '<tr class="sub loc-sub"><td colspan="10">' + escapeHtml(loc) + ' 小計</td><td>' + yen(sum) + '</td></tr>';
+    });
+  }
   html += '<tr class="grand"><td colspan="10">合計</td><td>' + yen(res.total) + '</td></tr>';
+  $('pay-table').classList.toggle('by-loc', view !== 'person');
   $('pay-body').innerHTML = res.rows.length ? html : '<tr><td colspan="11">この条件の勤務はありません</td></tr>';
   $('payslip-all-btn').disabled = !res.rows.length;
   Array.prototype.forEach.call($('pay-body').querySelectorAll('.slip'), function (b) {
     b.onclick = function () { makePayslip(b.dataset.member); };
   });
-  Array.prototype.forEach.call($('pay-body').querySelectorAll('.pick'), function (c) { c.onchange = updatePicked; });
+  Array.prototype.forEach.call($('pay-body').querySelectorAll('.pick'), function (c) {
+    c.onchange = function () {
+      Array.prototype.forEach.call($('pay-body').querySelectorAll('.pick'), function (x) { if (x.value === c.value) x.checked = c.checked; });
+      updatePicked();
+    };
+  });
   $('pick-all').checked = false;
   renderNetTable(res);
   filterPayRows();
@@ -865,24 +892,38 @@ function taxMonthRows(p) {
 }
 
 // 給料の表の1行
-function payRowHtml(r) {
+function payRowHtml(r, o) {
+  o = o || { first: true };
   const md = function (d) { return Number(d.slice(5, 7)) + '/' + Number(d.slice(8)); };
   const pay = r.periods && r.periods.length > 1 ? r.periods.map(function (p, i) {
     return '<span class="pay-period">' + p.payType + ' ' + yen(p.amount) + '（' + (i === 0 ? '〜' + md(p.to) : i === r.periods.length - 1 ? md(p.from) + '〜' : md(p.from) + '〜' + md(p.to)) + '）</span>';
   }).join('') : r.payType === '月給' ? '月給 ' + yen(r.amount) + '<span class="off">時間単価 ' + yen(r.rate) + '</span>' : r.payType + ' ' + yen(r.amount);
   const off = function (on) { return on ? '' : '<span class="off">割増なし</span>'; };
-  const slip = r.firstOfMember ? '<button class="mini slip" data-member="' + escapeHtml(r.member) + '">明細</button>' : '';
-  const pick = r.firstOfMember ? '<input type="checkbox" class="pick" value="' + escapeHtml(r.member) + '">' : '';
-  return '<tr data-member="' + escapeHtml(r.member) + '"><td>' + pick + escapeHtml(r.member) + slip + '</td><td>' + escapeHtml(r.location) + '</td><td>' + pay + '</td><td>' +
+  const m = escapeHtml(r.member);
+  // 名前の欄：チェックと「明細」は、その人の最初の行に。かけもちの人には印を付ける
+  let name;
+  if (o.first) {
+    name = '<label class="pay-name"><input type="checkbox" class="pick" value="' + m + '"><b>' + m + '</b></label><button class="mini slip" data-member="' + m + '">明細</button>' +
+      (o.multi ? '<span class="multi-tag csv-skip">かけもち</span>' : '') +
+      (o.multi && o.allSum !== undefined ? '<span class="off csv-skip">' + o.n + '拠点の合計 ' + yen(o.allSum) + '</span>' : '');
+  } else {
+    name = '<span class="pay-more csv-skip">└ 同じ人</span><span hidden>' + m + '</span>';
+  }
+  return '<tr class="' + (o.cls || '') + '" data-member="' + m + '"><td>' + name + '</td><td>' + escapeHtml(r.location) + '</td><td>' + pay + '</td><td>' +
     r.days + '日</td><td>' + r.work + '</td><td>' + r.overtimeTime + off(r.overtimeOn) + '</td><td>' + r.nightTime + off(r.nightOn) +
     '</td><td>' + yen(r.base) + '</td><td>' + yen(r.overtimePay) + '</td><td>' + yen(r.nightPay) + '</td><td><b>' + yen(r.total) + '</b></td></tr>';
 }
 
-// 掛け持ちの人の小計の行
-function subtotalHtml(member, rows) {
-  const sum = rows.filter(function (r) { return r.member === member; }).reduce(function (s, r) { return s + r.total; }, 0);
-  return '<tr class="sub" data-member="' + escapeHtml(member) + '"><td colspan="10">' + escapeHtml(member) + ' さん 小計</td><td>' + yen(sum) + '</td></tr>';
-}
+// 給料の表の出し方（拠点ごと／人ごと）。選んだものは、その端末が覚える
+const PAY_VIEW_KEY = 'kintai-pay-view';
+let lastPayRows = null;
+function payView() { return localStorage.getItem(PAY_VIEW_KEY) === 'person' ? 'person' : 'loc'; }
+Array.prototype.forEach.call(document.querySelectorAll('#pay-view button'), function (b) {
+  b.onclick = function () {
+    try { localStorage.setItem(PAY_VIEW_KEY, b.dataset.view); } catch (e) {}
+    if (lastPayRows) { renderPayroll(lastPayRows); filterPayRows(); }
+  };
+});
 
 // 打刻の一覧を表に出す
 function renderRecords(list) {
@@ -1280,10 +1321,17 @@ function filterPayRows() {
       tr.hidden = !!q && tr.dataset.member.replace(/[\s　]/g, '').toLowerCase().indexOf(q) < 0;
     });
   });
+  // 名前で探しているあいだは、拠点の見出しと小計はしまう（1人だけの拠点の小計が並ぶと見づらいため）
+  Array.prototype.forEach.call($('pay-body').querySelectorAll('.loc-sub'), function (tr) { tr.hidden = !!q; });
+  Array.prototype.forEach.call($('pay-body').querySelectorAll('.loc-head'), function (tr) {
+    let n = tr.nextElementSibling, any = false;
+    while (n && n.dataset.member !== undefined && !n.classList.contains('loc-head')) { if (!n.hidden) any = true; n = n.nextElementSibling; }
+    tr.hidden = !!q && !any;
+  });
 }
 function pickedMembers() {
   return Array.prototype.filter.call($('pay-body').querySelectorAll('.pick'), function (c) { return c.checked; })
-    .map(function (c) { return c.value; });
+    .map(function (c) { return c.value; }).filter(function (m, i, a) { return a.indexOf(m) === i; });
 }
 function updatePicked() {
   const n = pickedMembers().length;

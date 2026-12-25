@@ -47,6 +47,21 @@ input[type=month], input[type=datetime-local], input[type=text], input[type=tel]
 .row { display: flex; gap: 10px; justify-content: flex-end; }
 .pay td:nth-child(n+8), .pay th:nth-child(n+8) { text-align: right; }
 .pay .sub td { background: #f4f6f9; font-weight: bold; }
+#pay-table .sub td, #pay-table .grand td { text-align: right; }
+.pay .loc-head td { background: #e3ecf6; color: #1f4e79; font-weight: bold; font-size: 14px; padding-top: 10px; padding-bottom: 10px; border-top: 2px solid #1f4e79; }
+.pay .loc-head small { margin-left: 10px; font-weight: normal; color: #5b6b7f; }
+.pay .loc-sub td { border-bottom: 14px solid #fff; }
+.pay.by-loc tr[data-member] td:nth-child(2) { color: #8a94a3; font-size: 12px; }   /* 拠点ごとの表では、拠点は見出しに出ているので、列はひかえめに */
+.pay .pay-name { display: inline-flex; align-items: center; gap: 6px; margin: 0 6px 0 0; cursor: pointer; }
+.pay .pay-name input { margin: 0; }
+.pay .multi-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; background: #fdecc8; color: #8a5a00; font-size: 11px; font-weight: bold; vertical-align: middle; }
+.pay .pay-more { color: #8a94a3; font-size: 12px; padding-left: 22px; }
+.pay tr.p-more td { border-top-color: transparent; padding-top: 2px; }
+.pay .scroll, .pay td { white-space: nowrap; }
+.pay .psub td { background: #fff7e6; }
+.pay-view { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 13px; color: #5b6b7f; }
+.pay-view button { padding: 6px 14px; border: 1px solid #c5cedb; background: #fff; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.pay-view button.active { background: #1f4e79; color: #fff; border-color: #1f4e79; font-weight: bold; }
 .pay .grand td { background: #1f4e79; color: #fff; font-weight: bold; }
 .off { color: #999; font-size: 11px; display: block; }
 .note { font-size: 12px; color: #666; margin: 10px 0 0; }
