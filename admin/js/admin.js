@@ -3,28 +3,50 @@ let admin = null;
 let adminInfo = null;
 let editingId = null;
 
-// ログイン中の管理者が、それをできるか（records / shifts / payroll / master。業務委託の人だけ、しぼられる）
+// ログイン中の管理者が、それをできるか（rec_view / shift_edit / pay_view / staff など。業務委託の人だけ、しぼられる）
 function can(perm) {
   return !adminInfo || !adminInfo.perms || adminInfo.perms[perm] !== false;
+}
+// マスタ管理の中の、どれかができるか
+function canMaster() {
+  return can('staff') || can('loc') || can('items');
+}
+// 左のメニューと、マスタ管理の項目を出すのに要る「できること」
+const NAV_PERM = { records: 'rec_view', shifts: 'shift_view', payroll: 'pay_view' };
+const MTAB_PERM = { loc: 'loc', staff: 'staff', device: 'loc', need: 'loc', hope: 'loc', tpl: 'shift_edit', ded: 'items', labor: 'items' };
+function canMtab(key) {
+  if (key === 'pin' || key === 'manual') return true;
+  if (!canMaster()) return false;
+  if (key === 'company') return adminInfo.kind !== 'contract';   // 会社の情報は、業務委託の人には変えられない
+  return !MTAB_PERM[key] || can(MTAB_PERM[key]);
 }
 
 // できることに合わせて、左のメニューとマスタ管理の項目を出し分ける。出せる最初の画面の名前を返す
 function applyPerms() {
   let first = '';
   Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
-    const ok = b.dataset.sec === 'manage' || can(b.dataset.sec);   // マスタ管理は、自分の暗証番号と取扱説明があるので、いつも出す
+    const ok = b.dataset.sec === 'manage' || can(NAV_PERM[b.dataset.sec]);   // マスタ管理は、自分の暗証番号と取扱説明があるので、いつも出す
     b.hidden = !ok;
     if (ok && !first) first = b.dataset.sec;
   });
-  const master = can('master');
+  const master = canMaster();
   Array.prototype.forEach.call(document.querySelectorAll('#mtabs button'), function (b) {
     if (b.dataset.mtab === 'admins') { if (!master) b.hidden = true; return; }   // 管理者の項目は、登録データを読んでから出し分ける
-    b.hidden = !master && ['pin', 'manual'].indexOf(b.dataset.mtab) < 0;
+    b.hidden = !canMtab(b.dataset.mtab);
   });
   const nav = document.querySelector('#admin-nav [data-sec=manage]');
   nav.childNodes[1].nodeValue = master ? 'マスタ管理' : '設定・説明';
-  if (!master) { $('nav-manage-alert').hidden = true; if (['pin', 'manual'].indexOf(currentMtab) < 0) currentMtab = 'manual'; }
+  if (!can('staff')) $('nav-manage-alert').hidden = true;
+  if (!canMtab(currentMtab)) currentMtab = firstMtab();
+  // できないことのボタンは、CSS でかくす（body に no-〇〇 を付ける）
+  Object.keys(adminInfo.perms || {}).forEach(function (k) { document.body.classList.toggle('no-' + k, !can(k)); });
+  document.body.classList.toggle('is-contract', adminInfo.kind === 'contract');
   return first;
+}
+// 出せる最初の項目（なければ取扱説明）
+function firstMtab() {
+  const b = Array.prototype.filter.call(document.querySelectorAll('#mtabs button'), function (x) { return x.dataset.mtab !== 'admins' && canMtab(x.dataset.mtab); })[0];
+  return b ? b.dataset.mtab : 'manual';
 }
 
 // 画面を切りかえる（指定した画面だけ表示）
@@ -143,7 +165,7 @@ function membersOf(location) {
 
 // 打刻の一覧を読みこむ
 function loadRecords() {
-  if (!can('records')) return;
+  if (!can('rec_view')) return;
   const filter = { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value };
   call('adminRecords', admin.name, admin.pin, filter).then(function (res) {
     renderRecords(res.records);
@@ -216,7 +238,7 @@ function renderShiftCounts() {
 
 // シフトを読みこむ（月は上の絞りこみ、拠点はシフト欄のタブ）
 function loadShifts() {
-  if (!can('shifts')) return;
+  if (!can('shift_view')) return;
   if (adminInfo.locations.indexOf(shiftLocation) < 0) shiftLocation = adminInfo.locations[0];
   renderShiftTabs();
   const filter = { month: $('f-month').value, location: shiftLocation, member: $('f-member').value, edges: true, withNeeds: true };
@@ -1208,7 +1230,7 @@ function yearOptions(sel, selected) {
   sel.innerHTML = list.map(function (v) { return '<option' + (v === String(selected) ? ' selected' : '') + '>' + v + '</option>'; }).join('');
 }
 function loadLaborCost() {
-  if (!can('payroll')) return;
+  if (!can('pay_view')) return;
   if (!$('lc-year').options.length) yearOptions($('lc-year'), $('f-month').value.slice(0, 4));
   const keep = $('lc-loc').value;
   $('lc-loc').innerHTML = '<option value="">担当拠点の合計</option>' + adminInfo.locations.map(function (l) {

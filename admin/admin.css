@@ -546,3 +546,19 @@ button { font-size: 14px; padding: 9px 14px; border-radius: 8px; }
 .adm-perms-box .check { margin: 4px 0; font-size: 14px; color: #222; }
 .adm-perms-box .check input, #adm-kind-wrap .check input { width: auto !important; flex: none; margin: 0 !important; }
 .adm-perms-box .note { margin: 8px 0 0; }
+
+/* できることの細かい設定 */
+.adm-perm-group { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; padding-top: 8px; border-top: 1px dashed #e6cf95; font-size: 13px; color: #6b4a00; }
+.adm-perm-group:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.adm-perm-group b { margin-right: auto; }
+.adm-perm-group .mini { padding: 2px 8px; font-size: 12px; }
+.adm-perms div { line-height: 1.5; }
+/* できないことのボタンをかくす（サーバーでも止めている） */
+body.no-rec_edit #add-record-btn, body.no-rec_edit #record-body .mini, body.no-rec_edit #reports-card button, body.no-rec_edit #autoouts-card button { display: none !important; }
+body.no-shift_edit #shift-import-btn, body.no-shift_edit #a-day-add { display: none !important; }
+body.no-shift_confirm #confirm-open { display: none !important; }
+body.no-leave #leave-import-btn, body.no-leave #a-day-leave { display: none !important; }
+body.no-pay_edit #mb-open, body.no-pay_edit .dm-open { display: none !important; }
+body.no-payslip #payslip-picked-btn, body.no-payslip #payslip-all-btn, body.no-payslip .mini.slip { display: none !important; }
+body.is-contract #loc-add, body.is-contract [data-ren], body.is-contract [data-del] { display: none !important; }
+body.no-staff #nav-manage-alert, body.no-staff #mtab-staff-alert { display: none !important; }

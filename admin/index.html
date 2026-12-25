@@ -6,8 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261225c">
-  <link rel="stylesheet" href="../css/guide.css?v=20261225c">
+  <link rel="stylesheet" href="admin.css?v=20261225d">
+  <link rel="stylesheet" href="../css/guide.css?v=20261225d">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -427,7 +427,7 @@
       <p id="adm-kind-now" class="note"></p>
       <div id="adm-perms-wrap" class="adm-perms-box" hidden>
         <div id="adm-perm-list"></div>
-        <p class="note">チェックのないものは、メニューに出ず、使えません。どれも、担当する拠点の分だけです。<br>「マスタ管理」にチェックを入れると、スタッフの給料や連絡先も見えます。<br>管理者の登録と会社の情報の変更は、業務委託の人にはできません。</p>
+        <p class="note">チェックのないものは、画面に出ず、使えません。どれも、担当する拠点の分だけです。<br>「直す」などにチェックを入れると、「見る」にも自動でチェックが入ります。<br>給料の金額が見えるのは、「給料と人件費を見る」と「スタッフの登録・変更」です。<br>管理者の登録と会社の情報の変更は、業務委託の人にはできません。</p>
       </div>
       <div class="pin-box">
         <span id="adm-pin-state"></span>
@@ -714,24 +714,24 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261225c"></script>
-  <script src="../js/calendar.js?v=20261225c"></script>
-  <script src="js/admin.js?v=20261225c"></script>
-  <script src="js/shiftui.js?v=20261225c"></script>
+  <script src="../js/common.js?v=20261225d"></script>
+  <script src="../js/calendar.js?v=20261225d"></script>
+  <script src="js/admin.js?v=20261225d"></script>
+  <script src="js/shiftui.js?v=20261225d"></script>
   <!-- 右側に出す説明（必要なときだけ。どの画面でも） -->
   <aside id="side-guide" class="side-guide" hidden>
     <div class="side-guide-head">📖 取扱説明<button type="button" id="side-guide-close">✕ 閉じる</button></div>
     <div class="side-guide-scroll"><div id="side-guide-box" class="guide-box"></div></div>
   </aside>
 
-  <script src="../js/guide.js?v=20261225c"></script>
-  <script src="js/manage.js?v=20261225c"></script>
-  <script src="js/payslip.js?v=20261225c"></script>
-  <script src="js/csv.js?v=20261225c"></script>
-  <script src="js/staffimport.js?v=20261225c"></script>
-<script src="js/monthbulk.js?v=20261225c"></script>
-<script src="js/leaveimport.js?v=20261225c"></script>
-<script src="js/shiftimport.js?v=20261225c"></script>
+  <script src="../js/guide.js?v=20261225d"></script>
+  <script src="js/manage.js?v=20261225d"></script>
+  <script src="js/payslip.js?v=20261225d"></script>
+  <script src="js/csv.js?v=20261225d"></script>
+  <script src="js/staffimport.js?v=20261225d"></script>
+<script src="js/monthbulk.js?v=20261225d"></script>
+<script src="js/leaveimport.js?v=20261225d"></script>
+<script src="js/shiftimport.js?v=20261225d"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {
