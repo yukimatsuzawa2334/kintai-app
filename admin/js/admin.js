@@ -477,24 +477,35 @@ function renderDayTimeline() {
     items = adminShiftList.filter(function (s) { return s.date === selectedDay; }).map(function (s) { return { s: s, off: 0 }; });
     range = timelineRange(items.map(function (v) { return v.s; }));
   }
-  items.sort(function (a, b) { return (shiftSpan(a.s)[0] + a.off) - (shiftSpan(b.s)[0] + b.off); });
+  // 行の順：その拠点のスタッフの並び順（名前を上下にドラッグして変えられる）。同じ人のシフトは時間の順
+  const staffOrder = $('f-member').value ? [] : ((adminInfo.members || {})[shiftLocation] || []);
+  const orderOf = function (n) { const p = staffOrder.indexOf(n); return p < 0 ? staffOrder.length : p; };
+  items.sort(function (a, b) { return (orderOf(a.s.member) - orderOf(b.s.member)) || ((shiftSpan(a.s)[0] + a.off) - (shiftSpan(b.s)[0] + b.off)); });
+  const sortable = canSortStaff() && staffOrder.length > 1;
   const people = items.reduce(function (list, v) { if (list.indexOf(v.s.member) < 0) list.push(v.s.member); return list; }, []);
   const windowText = view.start && view.end ? '　' + view.start + '〜' + (toMinutes(view.end) <= toMinutes(view.start) ? '翌' : '') + view.end : '';
   const st = dayNeedStatus(selectedDay);
   $('a-day').innerHTML = '<h3>' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ') ' +
     escapeHtml(shiftLocation) + windowText + '　' + people.length + '人' + (st ? '<b class="need need-' + st + '">' + { short: '必要人数より不足', ok: '必要人数ちょうど', over: '必要人数より多い' }[st] + '</b>' : '') + '<button id="a-day-add" class="tab">＋ この日に追加</button><button id="a-day-leave" class="tab leave-btn">🌴 休暇を入れる</button></h3>' +
     dayLeavesHtml(selectedDay) +
-    '<div class="tl">' + timelineScaleHtml(range) + timelineCountHtml(items, range) + items.map(function (v, i) {
-      return timelineRowHtml(v.s, i, [range[0] - v.off, range[1] - v.off], v.off);
-    }).join('') + emptyRowsHtml(people) + '</div>' +
-    (items.length ? '' : '<p class="note">この時間のシフトはまだありません。名前の行を横にドラッグするか、右クリック（スマホは長押し）すると追加できます。</p>');
+    '<div class="tl' + (sortable ? ' sortable' : '') + '">' + timelineScaleHtml(range) + timelineCountHtml(items, range) +
+    // スタッフの並び順に、シフトのある人はその行、ない人は空の行。並びにいない人（所属を外した人など）のシフトは最後
+    staffOrder.map(function (n) {
+      const mine = items.map(function (v, i) { return v.s.member === n ? timelineRowHtml(v.s, i, [range[0] - v.off, range[1] - v.off], v.off) : ''; }).join('');
+      return mine || emptyRowsHtml([], n);
+    }).join('') +
+    items.map(function (v, i) { return staffOrder.indexOf(v.s.member) < 0 ? timelineRowHtml(v.s, i, [range[0] - v.off, range[1] - v.off], v.off) : ''; }).join('') + '</div>' +
+    (items.length ? '' : '<p class="note">この時間のシフトはまだありません。名前の行を横にドラッグするか、右クリック（スマホは長押し）すると追加できます。</p>') +
+    (sortable ? '<p class="note">名前を上下にドラッグすると、スタッフの順番を変えられます（この拠点のみんなの画面で同じ順になります）。</p>' : '');
   $('a-day-add').onclick = function () { openShiftDialog(null, selectedDay); };
   $('a-day-leave').onclick = function () { openLeaveDialog(null, selectedDay); };
   Array.prototype.forEach.call($('a-day').querySelectorAll('.day-leave'), function (el) {
     el.onclick = function () { openLeaveDialog(adminLeaveList.find(function (l) { return l.id === el.dataset.id; })); };
   });
   Array.prototype.forEach.call($('a-day').querySelectorAll('.tl-name'), function (el) {
+    if (sortable) enableStaffSort(el);
     el.onclick = function () {
+      if (el._dragged) { el._dragged = false; return; }
       if (el.dataset.i !== undefined) openShiftDialog(items[el.dataset.i].s);
       else openShiftDialog(null, selectedDay, { member: el.dataset.member });
     };
@@ -503,10 +514,77 @@ function renderDayTimeline() {
   bindNeedInputs();
 }
 
+// スタッフの並び順を変えられる人か（シフトを入れられる人・スタッフや拠点の設定ができる人）
+function canSortStaff() {
+  return can('shift_edit') || can('shift_confirm') || can('staff') || can('loc');
+}
+
+// 名前を上下に引っぱって、スタッフの順番を変える（マウス・ペン・指。離したときに保存）
+// 同じ人の行が2つ以上あるとき（1日に2回入っている人）は、まとめて動かす
+function enableStaffSort(nameEl) {
+  nameEl.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const box = nameEl.closest('.tl');
+    const who = function (row) { return row.querySelector('.tl-name').dataset.member; };
+    const member = nameEl.dataset.member;
+    const startY = e.clientY;
+    let moving = false;
+    const rowsOf = function (n) { return Array.prototype.filter.call(box.querySelectorAll('.tl-row'), function (r) { return who(r) === n; }); };
+    const move = function (ev) {
+      if (!moving && Math.abs(ev.clientY - startY) < 8) return;
+      if (!moving) { moving = true; rowsOf(member).forEach(function (r) { r.classList.add('sorting'); }); document.body.classList.add('staff-sorting'); }
+      if (ev.cancelable) ev.preventDefault();
+      const mine = rowsOf(member);
+      const others = Array.prototype.filter.call(box.querySelectorAll('.tl-row'), function (r) { return who(r) !== member; });
+      // 指のある所より下にまん中がある最初の行の前に入れる（同じ人の行のあいだには入れない）
+      let before = others.find(function (r) { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+      if (before) { const first = rowsOf(who(before))[0]; if (first) before = first; }
+      mine.forEach(function (r) { if (before) box.insertBefore(r, before); else box.appendChild(r); });
+    };
+    const up = function () {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+      if (!moving) return;
+      document.body.classList.remove('staff-sorting');
+      rowsOf(member).forEach(function (r) { r.classList.remove('sorting'); });
+      nameEl._dragged = true;   // このあとに来る「押した」は、シフトの画面を開かない
+      setTimeout(function () { nameEl._dragged = false; }, 0);
+      const now = (adminInfo.members || {})[shiftLocation] || [];
+      const order = [];
+      Array.prototype.forEach.call(box.querySelectorAll('.tl-row'), function (r) { const n = who(r); if (now.indexOf(n) >= 0 && order.indexOf(n) < 0) order.push(n); });
+      if (order.join('\n') === now.join('\n')) { renderDayTimeline(); return; }
+      saveStaffOrder(shiftLocation, order);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+  });
+}
+
+// スタッフの並び順を保存して、表とメンバーの選択肢を描き直す（失敗したら元の順にもどす）
+function saveStaffOrder(location, order) {
+  const before = adminInfo.members[location];
+  adminInfo.members[location] = order;
+  renderDayTimeline();
+  call('adminSaveStaffOrder', admin.name, admin.pin, { location: location, order: order }).then(function (list) {
+    adminInfo.members[location] = list;
+    const keep = $('f-member').value;
+    fillMemberFilter();
+    $('f-member').value = keep;
+    if (location === shiftLocation) renderDayTimeline();
+    toast('スタッフの順番を保存しました');
+  }).catch(function (e) {
+    adminInfo.members[location] = before;
+    renderDayTimeline();
+    showError(e);
+  });
+}
+
 // シフトに入っていない在籍スタッフの行（空の行。右クリックで追加できる）
-function emptyRowsHtml(people) {
+function emptyRowsHtml(people, only) {
   if ($('f-member').value) return '';   // メンバーで絞りこんでいるときは出さない
-  return ((adminInfo.members || {})[shiftLocation] || []).filter(function (n) { return people.indexOf(n) < 0; }).map(function (n) {
+  return (only ? [only] : ((adminInfo.members || {})[shiftLocation] || [])).filter(function (n) { return people.indexOf(n) < 0; }).map(function (n) {
     return '<div class="tl-row empty"><span class="tl-name" data-member="' + escapeHtml(n) + '">' + escapeHtml(n) + '</span>' +
       '<div class="tl-track" data-member="' + escapeHtml(n) + '" style="' + window._tlGrid + '"></div></div>';
   }).join('');
@@ -585,7 +663,7 @@ function timelineRowHtml(s, i, range, off) {
   const tent = s.status === '未確定';
   // 本人が「所属の全拠点でOK」で出した希望（ほかの拠点にも同じ希望が出ている。どこかで確定すると、ほかの拠点の分は消える）
   const anyTag = tent && s.anywhere ? '<small class="tl-tag any">他拠点も可</small>' : '';
-  return '<div class="tl-row" title="' + escapeHtml((tent ? '未確定' + (s.source === '希望' ? '（本人の希望' + (s.anywhere ? '・所属の全拠点でOK' : '') + '）' : '') + '　' : '') + (s.memo || '')) + '"><span class="tl-name" data-i="' + i + '">' + escapeHtml(s.member) + tag + anyTag +
+  return '<div class="tl-row" title="' + escapeHtml((tent ? '未確定' + (s.source === '希望' ? '（本人の希望' + (s.anywhere ? '・所属の全拠点でOK' : '') + '）' : '') + '　' : '') + (s.memo || '')) + '"><span class="tl-name" data-i="' + i + '" data-member="' + escapeHtml(s.member) + '">' + escapeHtml(s.member) + tag + anyTag +
     '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '"><div class="tl-bar' + (tent ? ' tentative' : '') + '" data-i="' + i +
     '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl">' + shiftTimeText(s) + (s.task ? ' ' + escapeHtml(s.task) : '') +
     '</span><span class="h hl"></span><span class="h hr"></span></div></div></div>';

@@ -562,3 +562,10 @@ body.no-pay_edit #mb-open, body.no-pay_edit .dm-open { display: none !important;
 body.no-payslip #payslip-picked-btn, body.no-payslip #payslip-all-btn, body.no-payslip .mini.slip { display: none !important; }
 body.is-contract #loc-add, body.is-contract [data-ren], body.is-contract [data-del] { display: none !important; }
 body.no-staff #nav-manage-alert, body.no-staff #mtab-staff-alert { display: none !important; }
+
+/* シフトの日ごとの表：名前を上下にドラッグして、スタッフの順番を変える */
+.tl.sortable .tl-name { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tl.sortable .tl-name::before { content: "⠿"; color: #b5bdc9; margin-right: 3px; font-size: 12px; }
+.tl-row.sorting { background: #e3ecf7; box-shadow: 0 2px 8px rgba(0,0,0,.18); position: relative; z-index: 3; }
+.tl-row.sorting .tl-name { cursor: grabbing; }
+body.staff-sorting { cursor: grabbing; user-select: none; -webkit-user-select: none; }
