@@ -1211,8 +1211,21 @@ function saveRecord() {
   // 修正：その勤務の打刻をまとめて
   const ed = readEditRows();
   if (ed.error) { done(); return toast(ed.error, true); }
+  if (!ed.changes.length) { done(); $('record-dialog').hidden = true; return toast('変えたところはありませんでした'); }
   const cancels = ed.rows.filter(function (x) { return x.cancel; }).length;
-  if (cancels && !confirm(cancels + '件の打刻を取り消します。よろしいですか？')) { done(); return; }
+  // 保存の前に、変わるところを見せて確かめる
+  askConfirm({
+    title: cancels ? '本当に修正・取消しますか？' : '本当に修正しますか？',
+    lead: $('d-member').value + ' さん（' + $('d-location').value + '）の打刻を、次のように変えます。',
+    lines: ed.changes,
+    note: '給料の計算も、この内容に合わせて変わります。',
+    ok: cancels ? '修正・取消する' : '修正する',
+  }).then(function (yes) {
+    if (!yes) { done(); return; }
+    sendEditRecords(ed, done);
+  });
+}
+function sendEditRecords(ed, done) {
   call('adminEditRecords', admin.name, admin.pin, { member: $('d-member').value, location: $('d-location').value, memo: $('d-memo').value, rows: ed.rows }).then(function (c) {
     done();
     $('record-dialog').hidden = true;
@@ -1227,11 +1240,38 @@ function saveRecord() {
 
 // 打刻を取り消す（確認してから）
 function cancelRecord(r) {
-  if (!confirm(r.date + ' ' + r.time + ' ' + r.member + '（' + r.location + '）の「' + r.type + '」を取り消しますか？')) return;
-  call('adminCancelRecord', admin.name, admin.pin, r.id).then(function () {
-    toast('取り消しました');
-    loadRecords();
-  }).catch(showError);
+  askConfirm({
+    title: '本当に取り消しますか？',
+    lead: r.member + ' さん（' + r.location + '）の打刻を取り消します。',
+    lines: ['取消：' + r.type + ' ' + r.date + ' ' + r.time],
+    note: '取り消した打刻は、給料の計算から外れます。',
+    ok: '取り消す',
+  }).then(function (yes) {
+    if (!yes) return;
+    call('adminCancelRecord', admin.name, admin.pin, r.id).then(function () {
+      toast('取り消しました');
+      loadRecords();
+    }).catch(showError);
+  });
+}
+
+// 確認の画面（「やめる」か、赤いボタンで進むかを選ぶ）。進むなら true
+function askConfirm(o) {
+  return new Promise(function (resolve) {
+    $('aq-title').textContent = o.title;
+    $('aq-lead').textContent = o.lead || '';
+    $('aq-lines').innerHTML = (o.lines || []).map(function (l) {
+      const kind = l.indexOf('取消') === 0 ? 'del' : l.indexOf('追加') === 0 ? 'add' : 'fix';
+      return '<li class="aq-' + kind + '">' + escapeHtml(l) + '</li>';
+    }).join('');
+    $('aq-note').textContent = o.note || '';
+    $('aq-ok').textContent = o.ok || 'はい';
+    const close = function (yes) { $('ask-dialog').hidden = true; $('aq-ok').onclick = $('aq-no').onclick = null; resolve(yes); };
+    $('aq-ok').onclick = function () { close(true); };
+    $('aq-no').onclick = function () { close(false); };
+    $('ask-dialog').hidden = false;
+    $('aq-no').focus();   // まちがって Enter を押しても、進まないように
+  });
 }
 
 // 管理者のログアウト
