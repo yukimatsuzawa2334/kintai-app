@@ -9,6 +9,7 @@ const IMPORT_COLS = [
   { key: 'monthlyHours', label: '月の所定労働時間' },
   { key: 'phone', label: '電話番号' },
   { key: 'address', label: '住所' },
+  { key: 'birth', label: '生年月日' },
   { key: 'payMethod', label: '支払い方法' },
   { key: 'payDay', label: '支払日' },
   { key: 'mobile', label: 'スマホ打刻' },
@@ -89,7 +90,7 @@ function staffExportRows(staff) {
   staff.filter(function (s) { return s.status !== '退職'; }).forEach(function (s) {
     const al = s.allowances || [];
     const cells = {
-      name: s.name, phone: s.phone, address: s.address, payMethod: s.payMethod, payDay: s.payDay, mobile: s.mobile ? '許可' : '不可',
+      name: s.name, phone: s.phone, address: s.address, birth: s.birth || '', payMethod: s.payMethod, payDay: s.payDay, mobile: s.mobile ? '許可' : '不可',
       taxKind: s.taxKind, dependents: s.taxKind === '甲' ? String(s.dependents) : '', socialIns: s.socialIns === '' ? '' : String(s.socialIns),
       deductions: (s.deductions || []).join('、'),
       // 金額が決まっていない手当がある人は、空にしておく（空の列は変わらない）

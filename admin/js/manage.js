@@ -337,12 +337,30 @@ $('loc-add-btn').onclick = function () {
 
 // ---------- スタッフ ----------
 
+// 生年月日から、今日の年齢を出す
+function todayText() { const d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+function ageOf(birth) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(birth || '')) return null;
+  const t = todayText();
+  const age = Number(t.slice(0, 4)) - Number(birth.slice(0, 4)) - (t.slice(5) < birth.slice(5) ? 1 : 0);
+  return age >= 0 && age < 130 ? age : null;
+}
+function birthLabel(birth) {
+  const a = ageOf(birth);
+  return Number(birth.slice(0, 4)) + '年' + Number(birth.slice(5, 7)) + '月' + Number(birth.slice(8)) + '日' + (a === null ? '' : '（' + a + '歳）');
+}
+function updateStaffAge() {
+  const a = ageOf($('st-birth').value);
+  $('st-age').textContent = a === null ? '' : '今日の年齢：' + a + '歳';
+}
+$('st-birth').oninput = $('st-birth').onchange = updateStaffAge;
+
 // スタッフの表
 function renderStaffTable(data) {
-  const missing = function (s) { return s.status !== '退職' && (!s.phone || !s.address); };
+  const missing = function (s) { return s.status !== '退職' && (!s.phone || !s.address || !s.birth); };
   const missList = data.staff.filter(missing);
   $('staff-alert').hidden = !missList.length;
-  $('staff-alert').textContent = '⚠️ 電話番号か住所が未入力のスタッフが ' + missList.length + ' 人います：' +
+  $('staff-alert').textContent = '⚠️ 電話番号・住所・生年月日のどれかが未入力のスタッフが ' + missList.length + ' 人います：' +
     missList.map(function (s) { return s.name; }).join('、') + '。「編集」から入力してください。';
   updateNavAlert(data.staff.filter(function (s) { return missing(s) && s.status !== '退職'; }).length);
   const q = $('staff-search').value.trim().toLowerCase().replace(/[\s　\-－ー]/g, '');
@@ -381,7 +399,8 @@ function renderStaffTable(data) {
       (s.socialIns ? '<span class="assign-line change">社会保険料：' + yen(s.socialIns) + '</span>' : '');
     const contact = (s.phone ? '<span class="contact-line">📞 ' + escapeHtml(s.phone) + '</span>' : '') +
       (s.address ? '<span class="contact-line">🏠 ' + escapeHtml(s.address) + '</span>' : '') +
-      (missing(s) ? '<span class="contact-missing">⚠️ ' + [!s.phone ? '電話番号' : '', !s.address ? '住所' : ''].filter(Boolean).join('・') + 'が未入力</span>' : '');
+      (s.birth ? '<span class="contact-line">🎂 ' + birthLabel(s.birth) + '</span>' : '') +
+      (missing(s) ? '<span class="contact-missing">⚠️ ' + [!s.phone ? '電話番号' : '', !s.address ? '住所' : '', !s.birth ? '生年月日' : ''].filter(Boolean).join('・') + 'が未入力</span>' : '');
     const stClass = s.status === '在籍' ? 'st-on' : s.status === '休業' ? 'st-rest' : 'st-off';
     return '<tr class="' + (s.status === '在籍' ? '' : 'retired') + '"><td class="st-name"><b>' + escapeHtml(s.name) + '</b>' + (s.mobile ? '<span class="mobile-ok">スマホ打刻OK</span>' : '') +
       '</td><td class="st-contact">' + (contact || '<span class="contact-line">—</span>') +
@@ -403,12 +422,16 @@ function openStaffDialog(s) {
   $('st-status').value = s ? s.status : '在籍';
   $('st-phone').value = s ? s.phone : '';
   $('st-address').value = s ? s.address : '';
+  $('st-birth').value = s ? (s.birth || '') : '';
+  $('st-birth').max = todayText();
+  updateStaffAge();
   updateReturnBox();
   $('st-mobile').checked = !!(s && s.mobile);
   const locked = s && !s.canEditBasics;
   $('st-status').disabled = locked;
   $('st-phone').disabled = locked;
   $('st-address').disabled = locked;
+  $('st-birth').disabled = locked;
   $('st-mobile').disabled = locked;
   const st = masterData.settings || {};
   $('st-paymethod').innerHTML = '<option value="">基本のまま（' + escapeHtml(st.payMethod || masterData.defaultPayMethod) + '）</option>' + optionsHtml(masterData.payMethods, s ? s.payMethod : '');
@@ -588,7 +611,7 @@ function collectStaff() {
       reason: l.querySelector('.unav-reason').value.trim() };
   });
   return { unavailable: unavailable, isNew: !editingStaff, oldName: editingStaff ? editingStaff.name : '', name: $('st-name').value.trim(), resetPin: pinReset, status: $('st-status').value, mobile: $('st-mobile').checked,
-    phone: $('st-phone').value.trim(), address: $('st-address').value.trim(),
+    phone: $('st-phone').value.trim(), address: $('st-address').value.trim(), birth: $('st-birth').value,
     taxKind: $('st-taxkind').value, dependents: $('st-dependents').value, socialIns: $('st-social').value,
     payMethod: $('st-paymethod').value, payDay: $('st-payday').value, deductions: deductions, allowances: allowances, assignments: assignments };
 }
@@ -601,7 +624,7 @@ $('st-save').onclick = function () {
   if (!$('st-return').hidden && Array.prototype.some.call(document.querySelectorAll('.rt-check'), function (c) { return !c.checked; })) {
     return toast('復帰の確認の項目を、すべてチェックしてください', true);
   }
-  const blank = [!data.phone ? '電話番号' : '', !data.address ? '住所' : ''].filter(Boolean);
+  const blank = [!data.phone ? '電話番号' : '', !data.address ? '住所' : '', !data.birth ? '生年月日' : ''].filter(Boolean);
   if (blank.length && data.status !== '退職' && !confirm(blank.join('と') + 'が未入力です。\nあとで必ず入力してください（マスタ管理に⚠️が出ます）。\nこのまま保存しますか？')) return;
   if (!data.isNew && data.oldName !== data.name && !confirm('「' + data.oldName + '」さんの名前を「' + data.name + '」に変えますか？\n\n・これまでの打刻・シフト・給料などの記録も、新しい名前に変わります\n・暗証番号はそのままです。次からはログイン画面で新しい名前を選びます')) return;
   if (!data.assignments.length && !confirm('働く拠点が選ばれていません。このまま保存しますか？（ログインしても打刻できません）')) return;
@@ -930,7 +953,7 @@ $('staff-loc').onchange = function () { if (masterData) renderStaffTable(masterD
 function updateNavAlert(count) {
   $('nav-manage-alert').hidden = !count;
   $('mtab-staff-alert').hidden = !count;
-  $('nav-manage-alert').title = count ? '電話番号か住所が未入力のスタッフが ' + count + ' 人います' : '';
+  $('nav-manage-alert').title = count ? '電話番号・住所・生年月日のどれかが未入力のスタッフが ' + count + ' 人います' : '';
 }
 
 // 休業・退職から在籍に戻すときだけ、確認のチェック項目を出す
