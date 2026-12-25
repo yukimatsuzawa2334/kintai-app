@@ -9,7 +9,6 @@ const IMPORT_COLS = [
   { key: 'monthlyHours', label: '月の所定労働時間' },
   { key: 'phone', label: '電話番号' },
   { key: 'address', label: '住所' },
-  { key: 'birth', label: '生年月日' },
   { key: 'payMethod', label: '支払い方法' },
   { key: 'payDay', label: '支払日' },
   { key: 'mobile', label: 'スマホ打刻' },
@@ -20,6 +19,7 @@ const IMPORT_COLS = [
   { key: 'allowances', label: '特別手当' },
   { key: 'unavailable', label: '出られない曜日' },
   { key: 'newName', label: '新しい名前' },
+  { key: 'birth', label: '生年月日' },   // 列をあとから足したので、いちばん右（見出しなしで貼る古い表の列がずれないように）
   { key: 'payStart', label: '給料をいつから' },   // 入れると、その日からの給料の変更として予約する（書きかえのとき）   // 名前を変えるときだけ（書きかえのとき）
 ];
 
@@ -71,8 +71,8 @@ function downloadImportTemplate() {
   const deds = ((masterData && masterData.deductionItems) || []).slice(0, 2).map(function (d) { return d.name; }).join('、');   // 登録してある天引きの項目を例に入れる
   const rows = [
     IMPORT_COLS.map(function (c) { return c.label; }),
-    ['例：山田 太郎', loc, '時給', '1200', '', '090-1234-5678', '〒000-0000 〇〇県〇〇市1-2-3', '振込', '月末締め翌月25日払い', '許可', '甲', '0', '', deds, '役職手当=10000、交通費=5000', '月（通学）、火 18:00〜22:00'],
-    ['例：佐藤 花子', loc, '月給', '250000', '160', '', '', '', '', '', '甲', '1', '28500', '', '', ''],
+    ['例：山田 太郎', loc, '時給', '1200', '', '090-1234-5678', '〒000-0000 〇〇県〇〇市1-2-3', '振込', '月末締め翌月25日払い', '許可', '甲', '0', '', deds, '役職手当=10000、交通費=5000', '月（通学）、火 18:00〜22:00', '', '1990-04-01'],
+    ['例：佐藤 花子', loc, '月給', '250000', '160', '', '', '', '', '', '甲', '1', '28500', '', '', '', '', '1985/7/9'],
   ];
   const text = '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
   const a = document.createElement('a');
