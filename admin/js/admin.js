@@ -805,7 +805,10 @@ function renderNetTable(res) {
   lastPayroll = res;
   const people = res.people || [];
   const alwItems = res.allowanceItems || [];
-  $('net-body').innerHTML = people.length ? people.map(function (p, i) {
+  // かけもちかどうか・どの拠点の人かは、上の給料の表の行（拠点ごとの行）から数える
+  const locsOf = {};
+  (res.rows || []).forEach(function (r) { (locsOf[r.member] = locsOf[r.member] || []).indexOf(r.location) < 0 && locsOf[r.member].push(r.location); });
+  const rowHtml = function (p, i, showLocs) {
     const alw = (p.allowances || []).length ? '<div class="ded-lines">' + p.allowances.map(function (a) {
       return '<span>' + escapeHtml(a.item) + (a.taxType ? '（' + a.taxType + '）' : '') + '：' + (a.changed && a.kind === '毎月' ? '今月 ' : '') + yen(a.amount) + '</span>';
     }).join('') + '</div><b>' + yen(p.allowanceTotal) + '</b>' : '—';
@@ -816,9 +819,38 @@ function renderNetTable(res) {
     }).join('') + warn + '</div><b>' + yen(p.deductionTotal) + '</b>' : (warn ? '<div class="ded-lines">' + warn + '</div>' : '—');
     const editable = p.canEditDeductions;   // 項目がまだなくても押せる（押すと作り方を案内する）
     const btn = editable ? '<button class="mini btn-edit dm-open" data-i="' + i + '">手当・天引きを入力</button>' : '';
-    return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + '</td><td>' + yen(p.gross) + '</td><td>' + alw + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
+    const locs = locsOf[p.member] || [];
+    const tag = locs.length > 1 ? '<span class="multi-tag csv-skip">かけもち</span>' + (showLocs ? '<span class="off csv-skip">' + locs.map(escapeHtml).join('・') + '</span>' : '') : '';
+    return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + tag + '</td><td>' + yen(p.gross) + '</td><td>' + alw + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
       yen(p.net) + '</b></td><td>' + escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + (p.published ? '<span class="pub">公開 ' + escapeHtml(p.published) + '</span>' : '—') + '</td><td>' + btn + '</td></tr>';
-  }).join('') + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.allowanceTotal || 0) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="4"></td></tr>'
+  };
+  const sumRow = function (cls, label, list) {
+    const sum = function (k) { return list.reduce(function (t, x) { return t + (x.p[k] || 0); }, 0); };
+    return '<tr class="' + cls + '"><td>' + label + '</td><td>' + yen(sum('gross')) + '</td><td>' + yen(sum('allowanceTotal')) + '</td><td>' + yen(sum('deductionTotal')) + '</td><td>' + yen(sum('net')) + '</td><td colspan="4"></td></tr>';
+  };
+  const all = people.map(function (p, i) { return { p: p, i: i }; });
+  let body = '';
+  if (payView() === 'person') {
+    body = all.slice().sort(byStaffOrder(function (x) { return x.p.member; })).map(function (x) { return rowHtml(x.p, x.i, true); }).join('');
+  } else {
+    // 拠点ごと：1つの拠点だけの人は、その拠点に。かけもちの人は、差引支給額を拠点に分けられないので、最後にまとめる
+    const groups = [];
+    const locs = adminInfo.locations.slice();
+    all.forEach(function (x) { (locsOf[x.p.member] || []).forEach(function (l) { if (locs.indexOf(l) < 0) locs.push(l); }); });
+    locs.forEach(function (loc) {
+      const order = (adminInfo.members || {})[loc] || [];
+      const pos = function (m) { const k = order.indexOf(m); return k < 0 ? 1e9 : k; };
+      const list = all.filter(function (x) { const l = locsOf[x.p.member] || []; return l.length === 1 && l[0] === loc; }).sort(function (a, b) { return pos(a.p.member) - pos(b.p.member); });
+      if (list.length) groups.push({ title: '📍 ' + escapeHtml(loc), sub: escapeHtml(loc) + ' 小計', list: list });
+    });
+    const multi = all.filter(function (x) { return (locsOf[x.p.member] || []).length !== 1; }).sort(byStaffOrder(function (x) { return x.p.member; }));
+    if (multi.length) groups.push({ title: '👥 かけもちの人', note: '2つ以上の拠点の給料を合わせた金額です', sub: 'かけもちの人 小計', list: multi });
+    groups.forEach(function (g) {
+      body += '<tr class="loc-head"><td colspan="9">' + g.title + '<small>' + g.list.length + '人' + (g.note ? '　' + g.note : '') + '</small></td></tr>' +
+        g.list.map(function (x) { return rowHtml(x.p, x.i, true); }).join('') + (groups.length > 1 ? sumRow('sub loc-sub', g.sub, g.list) : '');
+    });
+  }
+  $('net-body').innerHTML = people.length ? body + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.allowanceTotal || 0) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="4"></td></tr>'
     : '<tr><td colspan="9">この条件の勤務はありません</td></tr>';
   Array.prototype.forEach.call($('net-body').querySelectorAll('.dm-open'), function (b) {
     b.onclick = function () { openDeductionMonth(people[b.dataset.i]); };
@@ -1322,8 +1354,8 @@ function filterPayRows() {
     });
   });
   // 名前で探しているあいだは、拠点の見出しと小計はしまう（1人だけの拠点の小計が並ぶと見づらいため）
-  Array.prototype.forEach.call($('pay-body').querySelectorAll('.loc-sub'), function (tr) { tr.hidden = !!q; });
-  Array.prototype.forEach.call($('pay-body').querySelectorAll('.loc-head'), function (tr) {
+  Array.prototype.forEach.call(document.querySelectorAll('#pay-body .loc-sub, #net-body .loc-sub'), function (tr) { tr.hidden = !!q; });
+  Array.prototype.forEach.call(document.querySelectorAll('#pay-body .loc-head, #net-body .loc-head'), function (tr) {
     let n = tr.nextElementSibling, any = false;
     while (n && n.dataset.member !== undefined && !n.classList.contains('loc-head')) { if (!n.hidden) any = true; n = n.nextElementSibling; }
     tr.hidden = !!q && !any;

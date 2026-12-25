@@ -9,7 +9,7 @@
 const SORT_KEY = 'kintai-table-sort';
 // 並び替えできる一覧（tbody の id）。def：はじめの並び（名前の列でスタッフの順）
 const SORT_TABLES = {
-  'record-body': { def: '名前' }, 'count-body': { def: '名前' }, 'hopelog-body': {}, 'net-body': { def: '名前' },
+  'record-body': { def: '名前' }, 'count-body': { def: '名前' }, 'hopelog-body': {}, 'net-body': {},
   'staff-body': { def: '名前' }, 'dev-body': {}, 'tpl-body': {}, 'adm-body': {},
 };
 let sortState = {};
@@ -68,28 +68,38 @@ function applyTableSort(tbody) {
   heads.forEach(function (h) { h.dataset.sort = st && !st.auto && headText(h) === st.col ? (st.dir > 0 ? 'asc' : 'desc') : ''; });
   // 並べるのは、ふつうの行だけ。「合計」や「ありません」の行（列をまとめた行）は、うしろにそのまま置く
   const all = Array.prototype.slice.call(tbody.rows);
-  const fixed = function (r) { return r.cells.length !== heads.length || r.classList.contains('grand'); };
-  const rows = all.filter(function (r) { return !fixed(r); });
-  const rest = all.filter(fixed);
-  if (!st || rows.length < 2) return;
+  // 見出しや小計の行（動かさない行）で区切られたまとまりごとに、その中だけを並べる
+  const fixed = function (r) { return r.cells.length !== heads.length || r.classList.contains('grand') || r.classList.contains('sub') || r.classList.contains('loc-head'); };
+  if (!st) return;
+  const runs = [];
+  let run = null;
+  all.forEach(function (r) {
+    if (fixed(r)) { run = null; return; }
+    if (!run) { run = { rows: [], before: null }; runs.push(run); }
+    run.rows.push(r);
+  });
+  runs.forEach(function (g) { g.before = g.rows[g.rows.length - 1].nextElementSibling; });
   const idx = heads.findIndex(function (h) { return headText(h) === st.col; });
   const rank = st.col === '名前' ? staffRankMap() : null;
-  const keyed = rows.map(function (r, i) {
-    const text = r.cells[idx].textContent;
-    let key = sortKey(text);
-    if (rank) {
-      // 名前の列：セルの文字の先頭が、スタッフの名前と合う人の順番（「自分」「未設定」などの印が付いていてもよい）
-      const t = text.replace(/\s+/g, ' ').trim();
-      let best = null;
-      Object.keys(rank).forEach(function (n) { if (t.indexOf(n) === 0 && (best === null || n.length > best.length)) best = n; });
-      key = best === null ? 1e9 : rank[best];
-    }
-    return { r: r, i: i, key: key };
+  runs.forEach(function (g) {
+    const rows = g.rows;
+    if (rows.length < 2) return;
+    const keyed = rows.map(function (r, i) {
+      const text = r.cells[idx].textContent;
+      let key = sortKey(text);
+      if (rank) {
+        // 名前の列：セルの文字の先頭が、スタッフの名前と合う人の順番（「自分」「未設定」などの印が付いていてもよい）
+        const t = text.replace(/\s+/g, ' ').trim();
+        let best = null;
+        Object.keys(rank).forEach(function (n) { if (t.indexOf(n) === 0 && (best === null || n.length > best.length)) best = n; });
+        key = best === null ? 1e9 : rank[best];
+      }
+      return { r: r, i: i, key: key };
+    });
+    keyed.sort(function (a, b) { return compareKeys(a.key, b.key) * st.dir || a.i - b.i; });
+    if (keyed.every(function (k, i) { return k.r === rows[i]; })) return;
+    keyed.forEach(function (k) { tbody.insertBefore(k.r, g.before); });
   });
-  keyed.sort(function (a, b) { return compareKeys(a.key, b.key) * st.dir || a.i - b.i; });
-  if (keyed.every(function (k, i) { return k.r === all[i]; })) return;
-  keyed.forEach(function (k) { tbody.appendChild(k.r); });
-  rest.forEach(function (r) { tbody.appendChild(r); });
 }
 
 // 見出しを押したとき：昇順 → 降順 → 元の順
