@@ -1200,12 +1200,23 @@ function saveRecord() {
     const day = readDayPunch();
     if (!$('d-member').value) { done(); return toast('メンバーを選んでください', true); }
     if (day.error) { done(); return toast(day.error, true); }
-    call('adminSaveRecords', admin.name, admin.pin, { member: $('d-member').value, location: $('d-location').value, memo: $('d-memo').value, items: day.items }).then(function (res) {
-      done();
-      $('record-dialog').hidden = true;
-      toast(res.added ? res.added + '件の打刻を追加しました' + (res.skipped ? '（' + res.skipped + '件は、同じ打刻がもうありました）' : '') : '同じ打刻がもう入っています（追加しませんでした）');
-      loadRecords();
-    }).catch(function (e) { done(); showError(e); });
+    // 保存の前に、追加する打刻を見せて確かめる
+    const hm = function (v) { return Number(v.slice(5, 7)) + '/' + Number(v.slice(8, 10)) + ' ' + v.slice(11); };
+    askConfirm({
+      title: '本当に追加しますか？',
+      lead: $('d-member').value + ' さん（' + $('d-location').value + '）に、次の打刻を追加します。',
+      lines: day.items.map(function (i) { return '追加：' + i.type + ' ' + hm(i.input); }),
+      note: (day.nextDay.length ? '前の時刻より早い打刻は、翌日の打刻として入ります。' : '') + '給料の計算にも入ります。',
+      ok: '追加する',
+    }).then(function (yes) {
+      if (!yes) { done(); return; }
+      call('adminSaveRecords', admin.name, admin.pin, { member: $('d-member').value, location: $('d-location').value, memo: $('d-memo').value, items: day.items }).then(function (res) {
+        done();
+        $('record-dialog').hidden = true;
+        toast(res.added ? res.added + '件の打刻を追加しました' + (res.skipped ? '（' + res.skipped + '件は、同じ打刻がもうありました）' : '') : '同じ打刻がもう入っています（追加しませんでした）');
+        loadRecords();
+      }).catch(function (e) { done(); showError(e); });
+    });
     return;
   }
   // 修正：その勤務の打刻をまとめて
