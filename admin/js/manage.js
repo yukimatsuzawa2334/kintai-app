@@ -416,18 +416,19 @@ function renderStaffTable(data) {
       (s.socialIns ? '<span class="assign-line change">社会保険料：' + yen(s.socialIns) + '</span>' : '');
     const contact = (s.phone ? '<span class="contact-line">📞 ' + escapeHtml(s.phone) + '</span>' : '') +
       (s.address ? '<span class="contact-line">🏠 ' + escapeHtml(s.address) + '</span>' : '') +
-      (s.birth ? '<span class="contact-line">🎂 ' + birthLabel(s.birth) + '</span>' : '') +
+      (s.birth ? '<span class="contact-line">🎂 ' + birthLabel(s.birth).replace(/（.*$/, '') + '</span>' : '') +
       (missing(s) ? '<span class="contact-missing">⚠️ ' + [!s.phone ? '電話番号' : '', !s.address ? '住所' : '', !s.birth ? '生年月日' : ''].filter(Boolean).join('・') + 'が未入力</span>' : '');
     const stClass = s.status === '在籍' ? 'st-on' : s.status === '休業' ? 'st-rest' : 'st-off';
     return '<tr class="' + (s.status === '在籍' ? '' : 'retired') + '"><td class="st-name"><b>' + escapeHtml(s.name) + '</b>' + (s.mobile ? '<span class="mobile-ok">スマホ打刻OK</span>' : '') +
       '</td><td class="st-contact">' + (contact || '<span class="contact-line">—</span>') +
+      '</td><td class="st-age-cell">' + (ageOf(s.birth) === null ? '—' : ageOf(s.birth) + '歳') +
       '</td><td><span class="st-badge ' + stClass + '">' + s.status + '</span></td><td class="st-assign">' + lines + extra +
       '</td><td><button class="mini btn-edit" data-i="' + i + '">編集</button></td></tr>';
-  }).join('') || '<tr><td colspan="5">' + (q ? '「' + escapeHtml($('staff-search').value.trim()) + '」に合うスタッフはいません' + (loc ? '（' + escapeHtml(loc) + '）' : '') : loc ? escapeHtml(loc) + ' で働く' + (showAll ? '' : '在籍の') + 'スタッフはいません' : data.staff.length ? '在籍のスタッフはいません（「休業・退職の人も表示」で見られます）' : 'スタッフがまだいません') + '</td></tr>';
+  }).join('') || '<tr><td colspan="6">' + (q ? '「' + escapeHtml($('staff-search').value.trim()) + '」に合うスタッフはいません' + (loc ? '（' + escapeHtml(loc) + '）' : '') : loc ? escapeHtml(loc) + ' で働く' + (showAll ? '' : '在籍の') + 'スタッフはいません' : data.staff.length ? '在籍のスタッフはいません（「休業・退職の人も表示」で見られます）' : 'スタッフがまだいません') + '</td></tr>';
   Array.prototype.forEach.call($('staff-body').querySelectorAll('.btn-edit'), function (b) {
     b.onclick = function () { openStaffDialog(data.staff[b.dataset.i]); };
   });
-  if (ageOn && !shown.length) $('staff-body').innerHTML = '<tr><td colspan="5">' + (ageSel === 'none' ? '生年月日が未入力のスタッフはいません' : 'この年齢に合うスタッフはいません（生年月日が未入力の人は出ません）') + '</td></tr>';
+  if (ageOn && !shown.length) $('staff-body').innerHTML = '<tr><td colspan="6">' + (ageSel === 'none' ? '生年月日が未入力のスタッフはいません' : 'この年齢に合うスタッフはいません（生年月日が未入力の人は出ません）') + '</td></tr>';
   fitStaffScroll();
 }
 

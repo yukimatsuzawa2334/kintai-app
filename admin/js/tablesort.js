@@ -45,6 +45,8 @@ function sortKey(text) {
   if (yens) return Number(yens[yens.length - 1].replace(/,/g, ''));
   m = /^(\d+)時間(?:(\d+)分)?/.exec(t);
   if (m) return Number(m[1]) * 60 + Number(m[2] || 0);
+  m = /^(\d+)歳$/.exec(t);
+  if (m) return Number(m[1]);
   if (/^-?[\d,]+(\.\d+)?$/.test(t)) return Number(t.replace(/,/g, ''));
   return t === '—' ? '' : t;
 }
@@ -96,7 +98,12 @@ function applyTableSort(tbody) {
       }
       return { r: r, i: i, key: key };
     });
-    keyed.sort(function (a, b) { return compareKeys(a.key, b.key) * st.dir || a.i - b.i; });
+    // 空（—）の行は、昇順でも降順でも、いちばんうしろ
+    keyed.sort(function (a, b) {
+      const ea = a.key === '', eb = b.key === '';
+      if (ea !== eb) return ea ? 1 : -1;
+      return compareKeys(a.key, b.key) * st.dir || a.i - b.i;
+    });
     if (keyed.every(function (k, i) { return k.r === rows[i]; })) return;
     keyed.forEach(function (k) { tbody.insertBefore(k.r, g.before); });
   });

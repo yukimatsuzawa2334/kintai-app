@@ -6,8 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261226a">
-  <link rel="stylesheet" href="../css/guide.css?v=20261226a">
+  <link rel="stylesheet" href="admin.css?v=20261226b">
+  <link rel="stylesheet" href="../css/guide.css?v=20261226b">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -244,7 +244,7 @@
           </div>
           <div class="scroll" id="staff-scroll">
             <table class="table staff-table">
-              <thead><tr><th>名前</th><th>連絡先</th><th>状態</th><th>働く拠点と給料</th><th></th></tr></thead>
+              <thead><tr><th>名前</th><th>連絡先</th><th>年齢</th><th>状態</th><th>働く拠点と給料</th><th></th></tr></thead>
               <tbody id="staff-body"></tbody>
             </table>
           </div>
@@ -763,25 +763,25 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261226a"></script>
-  <script src="../js/calendar.js?v=20261226a"></script>
-  <script src="js/admin.js?v=20261226a"></script>
-  <script src="js/shiftui.js?v=20261226a"></script>
+  <script src="../js/common.js?v=20261226b"></script>
+  <script src="../js/calendar.js?v=20261226b"></script>
+  <script src="js/admin.js?v=20261226b"></script>
+  <script src="js/shiftui.js?v=20261226b"></script>
   <!-- 右側に出す説明（必要なときだけ。どの画面でも） -->
   <aside id="side-guide" class="side-guide" hidden>
     <div class="side-guide-head">📖 取扱説明<button type="button" id="side-guide-close">✕ 閉じる</button></div>
     <div class="side-guide-scroll"><div id="side-guide-box" class="guide-box"></div></div>
   </aside>
 
-  <script src="../js/guide.js?v=20261226a"></script>
-  <script src="js/manage.js?v=20261226a"></script>
-  <script src="js/payslip.js?v=20261226a"></script>
-  <script src="js/csv.js?v=20261226a"></script>
-  <script src="js/staffimport.js?v=20261226a"></script>
-<script src="js/monthbulk.js?v=20261226a"></script>
-<script src="js/leaveimport.js?v=20261226a"></script>
-<script src="js/shiftimport.js?v=20261226a"></script>
-<script src="js/tablesort.js?v=20261226a"></script>
+  <script src="../js/guide.js?v=20261226b"></script>
+  <script src="js/manage.js?v=20261226b"></script>
+  <script src="js/payslip.js?v=20261226b"></script>
+  <script src="js/csv.js?v=20261226b"></script>
+  <script src="js/staffimport.js?v=20261226b"></script>
+<script src="js/monthbulk.js?v=20261226b"></script>
+<script src="js/leaveimport.js?v=20261226b"></script>
+<script src="js/shiftimport.js?v=20261226b"></script>
+<script src="js/tablesort.js?v=20261226b"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

@@ -616,3 +616,4 @@ body.no-staff #staff-merge-btn { display: none; }
 .staff-age-range { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
 .staff-age-range input { width: 64px; margin: 0; padding: 8px 6px; border: 1px solid #ccd; border-radius: 6px; font-size: 14px; text-align: right; }
 .staff-age-count { font-size: 13px; font-weight: 700; color: #2c5d94; background: #eaf2fb; padding: 4px 10px; border-radius: 999px; }
+.staff-table .st-age-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
