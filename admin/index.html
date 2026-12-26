@@ -6,8 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261225m">
-  <link rel="stylesheet" href="../css/guide.css?v=20261225m">
+  <link rel="stylesheet" href="admin.css?v=20261226a">
+  <link rel="stylesheet" href="../css/guide.css?v=20261226a">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -223,6 +223,21 @@
             <button id="staff-import-btn">📥 まとめて登録</button>
             <button id="staff-merge-btn">👥 同じ人をまとめる</button>
             <select id="staff-loc" class="staff-loc"><option value="">すべての拠点</option></select>
+            <select id="staff-age" class="staff-loc" title="年齢で絞り込む（今日の年齢）">
+              <option value="">すべての年齢</option>
+              <option value="0-17">18歳未満</option>
+              <option value="18-19">18〜19歳</option>
+              <option value="20-29">20代</option>
+              <option value="30-39">30代</option>
+              <option value="40-49">40代</option>
+              <option value="50-59">50代</option>
+              <option value="60-64">60〜64歳</option>
+              <option value="65-200">65歳以上</option>
+              <option value="custom">年齢を指定…</option>
+              <option value="none">生年月日が未入力</option>
+            </select>
+            <span id="staff-age-range" class="staff-age-range" hidden><input id="staff-age-min" type="number" min="0" max="120" inputmode="numeric" placeholder="下">歳 〜 <input id="staff-age-max" type="number" min="0" max="120" inputmode="numeric" placeholder="上">歳</span>
+            <span id="staff-age-count" class="staff-age-count" hidden></span>
             <input id="staff-search" type="search" placeholder="🔍 名前・電話番号・住所で探す（休業・退職の人も出ます）">
             <label class="check"><input id="staff-show-all" type="checkbox"> 休業・退職の人も表示</label>
             <button class="tab csv-btn" data-csv="staff">⬇ CSVで書き出す</button>
@@ -748,25 +763,25 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261225m"></script>
-  <script src="../js/calendar.js?v=20261225m"></script>
-  <script src="js/admin.js?v=20261225m"></script>
-  <script src="js/shiftui.js?v=20261225m"></script>
+  <script src="../js/common.js?v=20261226a"></script>
+  <script src="../js/calendar.js?v=20261226a"></script>
+  <script src="js/admin.js?v=20261226a"></script>
+  <script src="js/shiftui.js?v=20261226a"></script>
   <!-- 右側に出す説明（必要なときだけ。どの画面でも） -->
   <aside id="side-guide" class="side-guide" hidden>
     <div class="side-guide-head">📖 取扱説明<button type="button" id="side-guide-close">✕ 閉じる</button></div>
     <div class="side-guide-scroll"><div id="side-guide-box" class="guide-box"></div></div>
   </aside>
 
-  <script src="../js/guide.js?v=20261225m"></script>
-  <script src="js/manage.js?v=20261225m"></script>
-  <script src="js/payslip.js?v=20261225m"></script>
-  <script src="js/csv.js?v=20261225m"></script>
-  <script src="js/staffimport.js?v=20261225m"></script>
-<script src="js/monthbulk.js?v=20261225m"></script>
-<script src="js/leaveimport.js?v=20261225m"></script>
-<script src="js/shiftimport.js?v=20261225m"></script>
-<script src="js/tablesort.js?v=20261225m"></script>
+  <script src="../js/guide.js?v=20261226a"></script>
+  <script src="js/manage.js?v=20261226a"></script>
+  <script src="js/payslip.js?v=20261226a"></script>
+  <script src="js/csv.js?v=20261226a"></script>
+  <script src="js/staffimport.js?v=20261226a"></script>
+<script src="js/monthbulk.js?v=20261226a"></script>
+<script src="js/leaveimport.js?v=20261226a"></script>
+<script src="js/shiftimport.js?v=20261226a"></script>
+<script src="js/tablesort.js?v=20261226a"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

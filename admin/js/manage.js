@@ -376,9 +376,26 @@ function renderStaffTable(data) {
   const hits = function (s) {
     return [s.name, s.phone, s.address].some(function (t) { return String(t || '').toLowerCase().replace(/[\s　\-－ー]/g, '').indexOf(q) >= 0; });
   };
+  // 年齢の絞り込み（今日の年齢。生年月日が空の人は「未入力」を選んだときだけ出る）
+  const ageSel = $('staff-age').value;
+  $('staff-age-range').hidden = ageSel !== 'custom';
+  let ageMin = null, ageMax = null;
+  if (ageSel === 'custom') {
+    ageMin = $('staff-age-min').value === '' ? null : Number($('staff-age-min').value);
+    ageMax = $('staff-age-max').value === '' ? null : Number($('staff-age-max').value);
+  } else if (/^\d+-\d+$/.test(ageSel)) { ageMin = Number(ageSel.split('-')[0]); ageMax = Number(ageSel.split('-')[1]); }
+  const ageOn = ageSel === 'none' || ageMin !== null || ageMax !== null;
+  const ageOk = function (s) {
+    if (!ageOn) return true;
+    const a = ageOf(s.birth);
+    if (ageSel === 'none') return a === null;
+    return a !== null && (ageMin === null || a >= ageMin) && (ageMax === null || a <= ageMax);
+  };
   const shown = data.staff.map(function (s, i) { return { s: s, i: i }; }).filter(function (x) {
-    return atLoc(x.s) && (q ? hits(x.s) : (showAll || x.s.status === '在籍'));
+    return atLoc(x.s) && ageOk(x.s) && (q ? hits(x.s) : (showAll || x.s.status === '在籍'));
   });
+  $('staff-age-count').hidden = !ageOn;
+  $('staff-age-count').textContent = shown.length + '人';
   const hidden = data.staff.filter(function (s) { return atLoc(s) && s.status !== '在籍'; }).length;
   $('staff-show-all').parentNode.lastChild.textContent = ' 休業・退職の人も表示（' + hidden + '人）';
   $('staff-body').innerHTML = shown.map(function (x) {
@@ -410,6 +427,7 @@ function renderStaffTable(data) {
   Array.prototype.forEach.call($('staff-body').querySelectorAll('.btn-edit'), function (b) {
     b.onclick = function () { openStaffDialog(data.staff[b.dataset.i]); };
   });
+  if (ageOn && !shown.length) $('staff-body').innerHTML = '<tr><td colspan="5">' + (ageSel === 'none' ? '生年月日が未入力のスタッフはいません' : 'この年齢に合うスタッフはいません（生年月日が未入力の人は出ません）') + '</td></tr>';
   fitStaffScroll();
 }
 
@@ -947,6 +965,7 @@ $('ded-add-btn').onclick = function () {
 
 $('staff-search').oninput = function () { if (masterData) renderStaffTable(masterData); };
 $('staff-show-all').onchange = function () { if (masterData) renderStaffTable(masterData); };
+$('staff-age').onchange = $('staff-age-min').oninput = $('staff-age-max').oninput = function () { if (masterData) renderStaffTable(masterData); };
 $('staff-loc').onchange = function () { if (masterData) renderStaffTable(masterData); };
 
 // 左のメニューの「マスタ管理」に⚠️を出す（電話番号・住所が未入力の人がいるとき）

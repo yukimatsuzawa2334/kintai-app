@@ -611,3 +611,8 @@ th.sort-th[data-sort="desc"]::after { content: "▼"; color: #1f4e79; }
 .mg-rules { margin: 6px 0 12px; padding: 10px 12px 10px 28px; background: #f6f7f9; border-radius: 8px; font-size: 13px; line-height: 1.7; }
 .mg-rules b { color: #c62828; }
 body.no-staff #staff-merge-btn { display: none; }
+
+/* スタッフの表：年齢で絞り込む */
+.staff-age-range { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
+.staff-age-range input { width: 64px; margin: 0; padding: 8px 6px; border: 1px solid #ccd; border-radius: 6px; font-size: 14px; text-align: right; }
+.staff-age-count { font-size: 13px; font-weight: 700; color: #2c5d94; background: #eaf2fb; padding: 4px 10px; border-radius: 999px; }
