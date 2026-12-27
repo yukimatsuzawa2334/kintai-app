@@ -367,12 +367,30 @@ function renderDay(r) {
 
   $('d-body').innerHTML = r.locations.map(function (loc) {
     const list = r.shifts.filter(function (s) { return s.location === loc; });
-    const rows = list.length ? list.map(function (s) {
+    const groups = (r.groups && r.groups[loc]) || [];
+    const rowHtml = function (s) {
       const g = dayRange_(s, r.date);
-      const label = (s.date !== r.date ? '前日〜' + s.end.replace(/^0/, '') : shiftTimeText(s)) + (s.task ? ' ' + escapeHtml(s.task) : '') + (s.hope ? ' <span class="tt-hope">希望</span>' : s.status === '未確定' ? ' <span class="tt-hope">未確定</span>' : '');
+      const label = (s.date !== r.date ? '前日〜' + s.end.replace(/^0/, '') : shiftTimeText(s)) + (s.task && !groups.length ? ' ' + escapeHtml(s.task) : '') + (s.hope ? ' <span class="tt-hope">希望</span>' : s.status === '未確定' ? ' <span class="tt-hope">未確定</span>' : '');
       return '<div class="tt-row' + (s.mine ? ' mine' : '') + '"><div class="tt-name">' + escapeHtml(s.member) + '<small>' + label + '</small></div>' +
         '<div class="tt-track"><div class="tt-bar' + (s.status === '未確定' ? ' tentative' : '') + '" style="left:' + pct(g[0]) + ';width:calc(' + pct(g[1]) + ' - ' + pct(g[0]) + ')"></div></div></div>';
-    }).join('') : '<div class="tt-empty">この日のシフトはありません</div>';
+    };
+    let rows = '<div class="tt-empty">この日のシフトはありません</div>';
+    if (list.length && !groups.length) rows = list.map(rowHtml).join('');
+    else if (list.length) {
+      // 区分（朝食・昼食など）ごとに分ける。並び：決めてある区分の順 → 区分にない業務内容 → 区分なし
+      const keys = groups.slice(), by = {};
+      list.forEach(function (s) {
+        const k = String(s.task || '').trim();
+        if (k && keys.indexOf(k) < 0) keys.push(k);
+        (by[k] = by[k] || []).push(s);
+      });
+      if (by['']) keys.push('');
+      rows = keys.map(function (k) {
+        if (!by[k]) return '';
+        const i = groups.indexOf(k);
+        return '<div class="tt-grp ' + (i >= 0 ? 'g' + (i % 8) : 'gx') + (by[k].some(function (s) { return s.mine; }) ? ' mine' : '') + '"><b>' + escapeHtml(k || '区分なし') + '</b><span>' + by[k].length + '人</span></div>' + by[k].map(rowHtml).join('');
+      }).join('');
+    }
     return '<div class="tt"><h4>' + escapeHtml(loc) + '　' + list.length + '人</h4>' + (list.length ? '<div class="tt-axis">' + axis + '</div>' : '') + rows + '</div>';
   }).join('');
 }
