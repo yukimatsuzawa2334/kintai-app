@@ -293,3 +293,6 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .tt-row { border-top: 1px solid #c3cbd6; border-bottom: 1px solid #c3cbd6; margin-top: -1px; }
 .tt-track { background: none; border-left: 1px solid #c3cbd6; border-right: 1px solid #c3cbd6; height: 100%; display: flex; align-items: center; }
 .tt-track .tt-bar { top: 50%; bottom: auto; height: 26px; transform: translateY(-50%); }
+
+.tt-short { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4a5568; margin: 4px 2px 10px; }
+.tt-short input { width: auto; margin: 0; }

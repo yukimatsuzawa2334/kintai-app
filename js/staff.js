@@ -351,7 +351,22 @@ function dayRange_(s, date) {
   if (s.date !== date) return [0, m(s.end)];                 // 前の日の夜から
   return [m(s.start), overnight ? 24 * 60 : m(s.end)];      // 夜をまたぐなら24時まで
 }
+// タイムテーブルの名前の出し方：「名字だけ」にしているときは、スペースの前だけを出す
+// （スペースのない名前と、その日に同じ名字の人がいる名前は、フルネームのまま）
+const TT_SHORT_KEY = 'kintai-tt-short-names';
+let lastDay = null;
+function ttNameOf(shifts) {
+  if (localStorage.getItem(TT_SHORT_KEY) !== '1') return function (m) { return m; };
+  const sur = function (n) { const p = String(n).trim().split(/[\s　]+/); return p.length > 1 ? p[0] : ''; };
+  const names = {}, count = {};
+  shifts.forEach(function (s) { names[s.member] = 1; });
+  Object.keys(names).forEach(function (n) { const k = sur(n) || n; count[k] = (count[k] || 0) + 1; });
+  return function (m) { const k = sur(m); return k && count[k] === 1 ? k : m; };
+}
 function renderDay(r) {
+  lastDay = r;
+  $('tt-short').checked = localStorage.getItem(TT_SHORT_KEY) === '1';
+  const nameOf = ttNameOf(r.shifts);
   if (!r.locations.length) { $('d-body').innerHTML = '<div class="tt tt-empty">所属している拠点がありません</div>'; return; }
   // 見る範囲：その日のシフトに合わせる（少し広めに・最低8時間）
   let from = 24 * 60, to = 0;
@@ -371,7 +386,7 @@ function renderDay(r) {
     const rowHtml = function (s) {
       const g = dayRange_(s, r.date);
       const label = (s.date !== r.date ? '前日〜' + s.end.replace(/^0/, '') : shiftTimeText(s)) + (s.task && !groups.length ? ' ' + escapeHtml(s.task) : '') + (s.hope ? ' <span class="tt-hope">希望</span>' : s.status === '未確定' ? ' <span class="tt-hope">未確定</span>' : '');
-      return '<div class="tt-row' + (s.mine ? ' mine' : '') + '"><div class="tt-name">' + escapeHtml(s.member) + '<small>' + label + '</small></div>' +
+      return '<div class="tt-row' + (s.mine ? ' mine' : '') + '"><div class="tt-name" title="' + escapeHtml(s.member) + '">' + escapeHtml(nameOf(s.member)) + '<small>' + label + '</small></div>' +
         '<div class="tt-track"><div class="tt-bar' + (s.status === '未確定' ? ' tentative' : '') + '" style="left:' + pct(g[0]) + ';width:calc(' + pct(g[1]) + ' - ' + pct(g[0]) + ')"></div></div></div>';
     };
     let rows = '<div class="tt-empty">この日のシフトはありません</div>';
@@ -842,3 +857,8 @@ function start() {
 }
 
 start();
+
+$('tt-short').onchange = function () {
+  localStorage.setItem(TT_SHORT_KEY, $('tt-short').checked ? '1' : '0');
+  if (lastDay) renderDay(lastDay);
+};
