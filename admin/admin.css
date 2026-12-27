@@ -669,3 +669,6 @@ body.no-staff #staff-merge-btn { display: none; }
 .tl .tl-row:last-of-type { border-bottom: 1px solid #c3cbd6; }
 .tl-track { background-image: linear-gradient(to right, #c3cbd6 1px, transparent 1px); border-right: 1px solid #c3cbd6; }
 .tl-row.empty .tl-name { color: #6b7480; }
+
+/* カレンダー：マスの枠を濃くして見やすく（今日・選んだ日の枠はそのまま） */
+.cal-day { border-color: #c3cbd6; }
