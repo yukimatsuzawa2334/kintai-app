@@ -288,3 +288,8 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 /* カレンダー：マスに枠を付けて見やすく（今日の太い枠はそのまま） */
 .cal-day { border: 1px solid #c3cbd6; box-sizing: border-box; }
 .cal-day.empty { border: none; }
+
+/* タイムテーブル：線を濃くして見やすく */
+.tt-row { border-top: 1px solid #c3cbd6; border-bottom: 1px solid #c3cbd6; margin-top: -1px; }
+.tt-track { background: none; border-left: 1px solid #c3cbd6; border-right: 1px solid #c3cbd6; height: 100%; display: flex; align-items: center; }
+.tt-track .tt-bar { top: 50%; bottom: auto; height: 26px; transform: translateY(-50%); }
