@@ -198,7 +198,7 @@ function bindTimeline(items, range) {
   });
 }
 
-// 名前の行の空いているところを横にドラッグして離すと、その時間のシフト（未確定）がそのまま入る（マウス・ペン。指は長押しのメニューで）
+// 名前の行の空いているところを横にドラッグして離すと、その時間のシフト（確定。確定できない人は未確定）がそのまま入る（マウス・ペン。指は長押しのメニューで）
 function enableDragCreate(track, range) {
   track.addEventListener('pointerdown', function (e0) {
     if (e0.button !== 0 || e0.pointerType === 'touch') return;
@@ -232,13 +232,13 @@ function enableDragCreate(track, range) {
       if (!made || b - a < SNAP_MIN) return;
       // 表が翌日（または前日）にかかっているときは、始まりの時刻の日にする
       const date = a >= 1440 ? addDays(selectedDay, 1) : a < 0 ? addDays(selectedDay, -1) : selectedDay;
-      // 離したら、そのまま未確定のシフトとして保存する（直すときは、できた棒を押す）
-      const data = { date: date, member: track.dataset.member, location: shiftLocation, start: minutesToTime(a), end: minutesToTime(b), memo: '', task: '', status: '未確定' };
+      // 離したら、そのままシフトとして保存する（直すときは、できた棒を押す）
+      const data = { date: date, member: track.dataset.member, location: shiftLocation, start: minutesToTime(a), end: minutesToTime(b), memo: '', task: '', status: newShiftStatus() };
       const save = function (task) {
         data.task = task;
         saveShiftChecked(data).then(function () {
           window._lastShift = { start: data.start, end: data.end };
-          toast(data.member + ' さんのシフト（' + shiftTimeText(data) + (task ? '・' + task : '') + '・未確定）を追加しました');
+          toast(data.member + ' さんのシフト（' + shiftTimeText(data) + (task ? '・' + task : '') + '・' + data.status + '）を追加しました');
           loadShifts();
         }).catch(function (e) { showError(e); loadShifts(); });
       };

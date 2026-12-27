@@ -698,7 +698,7 @@ function openShiftDialog(s, date, preset) {
   preset = preset || {};
   editingShiftId = s ? s.id : null;
   $('s-title').textContent = s ? (s.source === '希望' ? 'シフト希望を修正（' + s.member + ' さんの希望' + (s.anywhere && s.status === '未確定' ? '・他拠点も可' : '') + '）' : 'シフトを修正') : 'シフトを追加';
-  $('s-status').value = s ? s.status : '未確定';
+  $('s-status').value = s ? s.status : newShiftStatus();
   // 「他拠点も可」の希望（未確定）だけ：この拠点だけにする
   $('s-onlyhere-wrap').hidden = !(s && s.anywhere && s.status === '未確定' && s.source === '希望');
   $('s-onlyhere').checked = false;
@@ -757,6 +757,9 @@ function markTaskPick() {
   const v = $('s-task').value.trim();
   Array.prototype.forEach.call($('s-task-picks').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.g === v); });
 }
+
+// 管理者が手で入れるシフトの、最初の状態：確定（「確定する」ができない人は未確定）
+function newShiftStatus() { return can('shift_confirm') ? '確定' : '未確定'; }
 
 // シフトを保存する
 function saveShift() {
