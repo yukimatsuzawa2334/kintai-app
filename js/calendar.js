@@ -1,6 +1,14 @@
 // 拠点ごとの色（拠点の並び順で決める）
 const LOCATION_COLORS = ['#1f77b4', '#2e7d32', '#c2185b', '#ef6c00', '#6a1b9a', '#00838f', '#5d4037', '#455a64'];
 
+// シフトの区分（朝食・昼食など）の色（区分の並び順で決める。admin.css / app.css の .g0〜.g7 と同じ色）
+const GROUP_COLORS = ['#ef6c00', '#2e7d32', '#6a1b9a', '#1565c0', '#c2185b', '#00838f', '#5d4037', '#455a64'];
+// 区分のある拠点のシフトの色（group：区分の何番目か。どの区分でもなければ灰色）。区分のない拠点（group が null）は null を返す
+function groupColor(s) {
+  if (s.group === null || s.group === undefined) return null;
+  return s.group >= 0 ? GROUP_COLORS[s.group % GROUP_COLORS.length] : '#90a4ae';
+}
+
 // 拠点名から色を返す（locations は拠点名の一覧）
 function colorOf(location, locations) {
   const i = locations.indexOf(location);

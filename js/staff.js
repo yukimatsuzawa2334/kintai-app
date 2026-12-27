@@ -278,7 +278,7 @@ function renderShifts(month, shifts, leaves) {
   $('m-shift-title').textContent = month.replace('-', '年') + '月';
   renderCalendar($('m-calendar'), month, shifts, {
     label: function (s) { return shiftTimeText(s) + (s.task ? ' ' + s.task : ''); },
-    color: function (s) { return colorOf(s.location, locs); },
+    color: function (s) { return groupColor(s) || colorOf(s.location, locs); },   // 区分のある拠点は、区分ごとの色
     leaves: leaves,
     onShift: function (s) { if (s.status === '未確定' && s.source === '希望') openHope(s); else openDay(s.date); },
     onDay: function (date) { openDay(date); },
@@ -296,7 +296,7 @@ function renderShifts(month, shifts, leaves) {
     const d = new Date(s.date + 'T00:00:00');
     const past = s.date < todayText() ? ' class="past"' : '';
     return '<li' + past + '><b>' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ')</b>' +
-      shiftTimeText(s) + (s.task ? ' <b>' + escapeHtml(s.task) + '</b>' : '') + (s.status === '未確定' ? ' <span class="tent-legend">未確定' + (s.source === '希望' ? '（希望）' : '') + '</span>' : '') +
+      shiftTimeText(s) + (s.task ? (groupColor(s) ? ' <b class="task-chip" style="background:' + groupColor(s) + '">' : ' <b>') + escapeHtml(s.task) + '</b>' : '') + (s.status === '未確定' ? ' <span class="tent-legend">未確定' + (s.source === '希望' ? '（希望）' : '') + '</span>' : '') +
       '<span class="muted">' + escapeHtml(s.location) + (s.memo ? '・' + escapeHtml(s.memo) : '') + '</span></li>';
   }).join('') : '<li class="muted">この月のシフトはまだありません</li>';
 }
