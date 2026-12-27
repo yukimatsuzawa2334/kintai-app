@@ -37,7 +37,7 @@ function downloadShiftTemplate() {
   const y = new Date().getFullYear();
   const rows = [
     SHIFT_COLS.map(function (c) { return c.label; }),
-    ['例：山田 太郎', shiftLocation || '', y + '/1/5', '9:00', '17:00', '確定', 'フロント', ''],
+    ['例：山田 太郎', shiftLocation || '', y + '/1/5', '9:00', '17:00', '', 'フロント', ''],
     ['例：佐藤 花子', shiftLocation || '', y + '/1/5', '13:00', '22:00', '未確定', '', '研修あり'],
   ];
   const text = '\uFEFF' + rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
