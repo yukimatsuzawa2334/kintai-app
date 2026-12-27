@@ -877,7 +877,10 @@ function loadMonthTable() {
     if (r.month === shiftMonthValue && shiftView === 'month') renderMonthTable(r);
   }).catch(showError);
 }
+let lastMonthTable = null;
 function renderMonthTable(r) {
+  lastMonthTable = r;
+  const short = localStorage.getItem(TT_SHORT_KEY) === '1';
   const month = r.month, y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
   const last = new Date(y, m, 0).getDate(), days = [];
   for (let d = 1; d <= last; d++) days.push(month + '-' + String(d).padStart(2, '0'));
@@ -886,8 +889,10 @@ function renderMonthTable(r) {
     const wd = new Date(date + 'T00:00:00').getDay();
     return (wd === 0 || holidayName(date) ? ' sun' : wd === 6 ? ' sat' : '') + (date === todayText() ? ' today' : '');
   };
-  $('m-table').innerHTML = r.locations.map(function (loc) {
+  $('m-table').innerHTML = '<label class="tt-short"><input type="checkbox" id="mt-short"' + (short ? ' checked' : '') + '> 名前を、名字だけで出す</label>' + r.locations.map(function (loc) {
     const shifts = r.shifts.filter(function (s) { return s.location === loc; });
+    // 名字だけ：この表に同じ名字の人がいるとき・スペースのない名前は、フルネームのまま
+    const nameOf = ttNameOf((r.members[loc] || []).map(function (n) { return { member: n }; }));
     const groups = r.groups[loc] || [];
     const head = '<tr><th class="mt-name">名前（回数）</th>' + days.map(function (date) {
       const d = new Date(date + 'T00:00:00');
@@ -896,7 +901,7 @@ function renderMonthTable(r) {
     const body = (r.members[loc] || []).map(function (name) {
       const mine = shifts.filter(function (s) { return s.member === name; });
       const tent = mine.filter(function (s) { return s.status !== '確定'; }).length;
-      return '<tr' + (name === me.name ? ' class="me"' : '') + '><th class="mt-name">' + escapeHtml(name) + '<span class="mt-count">（' + mine.length + (tent ? '<small>・未' + tent + '</small>' : '') + '）</span></th>' +
+      return '<tr' + (name === me.name ? ' class="me"' : '') + '><th class="mt-name" title="' + escapeHtml(name) + '">' + escapeHtml(nameOf(name)) + '<span class="mt-count">（' + mine.length + (tent ? '<small>・未' + tent + '</small>' : '') + '）</span></th>' +
         days.map(function (date) {
           return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '">' + mine.filter(function (s) { return s.date === date; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }).map(function (s) {
             const g = groups.length ? groups.indexOf(s.task) : -2;
@@ -914,6 +919,11 @@ function renderMonthTable(r) {
   Array.prototype.forEach.call($('m-table').querySelectorAll('[data-date]'), function (el) {
     el.onclick = function () { openDay(el.dataset.date); };
   });
+  // タイムテーブルの「名字だけ」と同じ設定（このスマホに覚える）
+  $('mt-short').onchange = function () {
+    localStorage.setItem(TT_SHORT_KEY, $('mt-short').checked ? '1' : '0');
+    renderMonthTable(lastMonthTable);
+  };
   // 今月なら、今日のあたりまで横に送っておく
   Array.prototype.forEach.call($('m-table').querySelectorAll('.mt-scroll'), function (box) {
     const th = box.querySelector('th.today');
