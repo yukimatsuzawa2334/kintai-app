@@ -230,7 +230,7 @@ function refreshAdminInfo(data) {
     $('admin-label').textContent = info.name + '（' + info.locations.join('・') + '）';
     $('f-location').innerHTML = options(info.locations, 'すべての担当拠点');
     fillMemberFilter();
-    $('f-month').value = month;
+    $('f-month').value = month; syncMonthPick();
   });
 }
 
@@ -1110,6 +1110,30 @@ function showShiftRule(data) {
   $('sr-holiday').checked = r.holidayOpen;
   $('sr-notice').value = r.notice;
   $('sr-showhopes').checked = r.showHopes;
+  srGroups = (r.groups || []).slice();
+  renderSrGroups();
+}
+// シフトの区分（朝食・昼食など。保存するまでは画面の中だけ）
+let srGroups = [];
+function readSrGroups() {
+  srGroups = Array.prototype.map.call($('sr-groups').querySelectorAll('input'), function (i) { return i.value; });
+}
+function renderSrGroups() {
+  $('sr-groups').innerHTML = srGroups.map(function (g, i) {
+    return '<div class="sr-group"><span class="sr-group-no g' + (i % 8) + '">' + (i + 1) + '</span><input type="text" maxlength="30" placeholder="例：朝食" value="' + escapeHtml(g) + '">' +
+      '<button type="button" data-act="up" data-i="' + i + '" title="上へ"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      '<button type="button" data-act="down" data-i="' + i + '" title="下へ"' + (i === srGroups.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      '<button type="button" data-act="del" data-i="' + i + '" title="消す">×</button></div>';
+  }).join('') || '<span class="note">まだありません（区分を使わない拠点は、このままで大丈夫です）</span>';
+  Array.prototype.forEach.call($('sr-groups').querySelectorAll('button'), function (b) {
+    b.onclick = function () {
+      readSrGroups();
+      const i = Number(b.dataset.i), j = b.dataset.act === 'up' ? i - 1 : i + 1;
+      if (b.dataset.act === 'del') srGroups.splice(i, 1);
+      else { const t = srGroups[i]; srGroups[i] = srGroups[j]; srGroups[j] = t; }
+      renderSrGroups();
+    };
+  });
 }
 // 臨時休業・臨時営業の日の一覧（保存するまでは画面の中だけ）
 let srDates = [], srOpens = [];
@@ -1148,10 +1172,19 @@ function srAddRange(fromId, toId, word, list, other) {
 $('sr-date-add').onclick = function () { srAddRange('sr-date', 'sr-date-to', '休む日', srDates, srOpens); };
 $('sr-open-add').onclick = function () { srAddRange('sr-open', 'sr-open-to', '営業する日', srOpens, srDates); };
 $('sr-loc').onchange = function () { showShiftRule(masterData); };
+$('sr-group-add').onclick = function () {
+  readSrGroups();
+  if (srGroups.length >= 12) { toast('区分は12個までです', true); return; }
+  srGroups.push('');
+  renderSrGroups();
+  const inputs = $('sr-groups').querySelectorAll('input');
+  inputs[inputs.length - 1].focus();
+};
 $('sr-save').onclick = function () {
   const loc = $('sr-loc').value;
   const days = Array.prototype.filter.call($('sr-days').querySelectorAll('input'), function (i) { return i.checked; }).map(function (i) { return i.value; });
-  call('adminSaveShiftRule', admin.name, admin.pin, { location: loc, closedDays: days, closedDates: srDates, openDates: srOpens, holidayOpen: $('sr-holiday').checked, notice: $('sr-notice').value, showHopes: $('sr-showhopes').checked }).then(function (res) {
+  readSrGroups();
+  call('adminSaveShiftRule', admin.name, admin.pin, { location: loc, groups: srGroups, closedDays: days, closedDates: srDates, openDates: srOpens, holidayOpen: $('sr-holiday').checked, notice: $('sr-notice').value, showHopes: $('sr-showhopes').checked }).then(function (res) {
     toast(loc + ' の設定を保存しました');
     renderMaster(res);
   }).catch(showError);

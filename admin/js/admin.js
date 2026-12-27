@@ -133,6 +133,7 @@ function showAdmin() {
   showNavAlert();
   $('admin-label').textContent = adminInfo.name + '（' + (adminInfo.kind === 'owner' ? '全拠点' : (adminInfo.kind === 'contract' ? '業務委託・' : '') + adminInfo.locations.join('・')) + '）';
   $('f-month').value = adminInfo.month;
+  syncMonthPick();
   $('f-location').innerHTML = options(adminInfo.locations, 'すべての担当拠点');
   fillMemberFilter();
   showSection(applyPerms());
@@ -336,8 +337,11 @@ function refreshLocSelects() {
 function renderAdminShifts(shifts) {
   adminShiftList = shifts;
   if (!selectedDay || selectedDay.slice(0, 7) !== $('f-month').value) selectedDay = defaultShiftDay($('f-month').value);
+  const groups = (shiftRule && shiftRule.groups) || [];
+  $('a-calendar').classList.toggle('grouped', groups.length > 0);
   renderCalendar($('a-calendar'), $('f-month').value, shifts, {
     namesOnly: true,
+    groups: groups,   // 区分（朝食・昼食など）があれば、区分ごとに分けて出す
     leaves: adminLeaveList,
     selected: selectedDay,
     dayExtra: needBadge,
@@ -687,7 +691,7 @@ function openShiftDialog(s, date, preset) {
   $('s-member').innerHTML = '';
   fillMemberSelect('s-member', $('s-location').value, s ? s.member : '');
   if (!s) { const w = preset.member || $('f-member').value; if (w && membersOf($('s-location').value).indexOf(w) >= 0) $('s-member').value = w; }
-  $('s-location').onchange = function () { fillMemberSelect('s-member', $('s-location').value, s ? s.member : ''); };
+  $('s-location').onchange = function () { fillMemberSelect('s-member', $('s-location').value, s ? s.member : ''); renderTaskPicks(); };
   $('s-start').value = s ? s.start : (preset.start || (window._lastShift ? window._lastShift.start : '09:00'));
   $('s-end').value = s ? s.end : (preset.end || (window._lastShift ? window._lastShift.end : '17:00'));
   $('s-memo').value = s ? s.memo : '';
@@ -696,6 +700,8 @@ function openShiftDialog(s, date, preset) {
   const tasks = [];
   adminShiftList.forEach(function (x) { if (x.task && tasks.indexOf(x.task) < 0) tasks.push(x.task); });
   $('s-task-list').innerHTML = tasks.map(function (t) { return '<option value="' + escapeHtml(t) + '">'; }).join('');
+  renderTaskPicks();
+  $('s-task').oninput = markTaskPick;
   $('s-delete').hidden = !s;
   $('s-to-leave').hidden = !!s;
   renderTemplateChips();
@@ -713,6 +719,25 @@ function saveShiftChecked(data) {
     }
     return call('adminSaveShift', admin.name, admin.pin, Object.assign({}, data, { ignoreUnavailable: true }));
   });
+}
+
+// 区分（朝食・昼食など）のボタン：拠点に区分が決めてあれば出す。押すと業務内容に入る
+function renderTaskPicks() {
+  const groups = $('s-location').value === shiftLocation && shiftRule ? shiftRule.groups || [] : [];
+  const box = $('s-task-picks');
+  box.hidden = !groups.length;
+  $('s-task-cap').textContent = groups.length ? '区分・業務内容（上のボタンで選ぶか、自由に入力）' : '業務内容（任意・カレンダーの名前の右に出ます）';
+  box.innerHTML = '<span class="task-picks-cap">区分を選ぶ</span>' + groups.map(function (g, i) {
+    return '<button type="button" class="task-pick g' + (i % 8) + '" data-g="' + escapeHtml(g) + '">' + escapeHtml(g) + '</button>';
+  }).join('') + '<button type="button" class="task-pick none" data-g="">なし</button>';
+  Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
+    b.onclick = function () { $('s-task').value = b.dataset.g; markTaskPick(); };
+  });
+  markTaskPick();
+}
+function markTaskPick() {
+  const v = $('s-task').value.trim();
+  Array.prototype.forEach.call($('s-task-picks').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.g === v); });
 }
 
 // シフトを保存する
@@ -1303,6 +1328,27 @@ $('admin-pin2').onkeydown = function (e) { if (e.key === 'Enter') onAdminLogin()
 $('admin-name').onchange = updateAdminLoginMode;
 $('admin-logout-btn').onclick = adminLogout;
 $('f-month').onchange = reloadForFilter;
+
+// 月を選ぶ欄（年と月を別べつに選ぶ。◀ ▶ で前後の月へ。来年より先も選べる）
+function syncMonthPick() {
+  const v = $('f-month').value, y = Number(v.slice(0, 4)), m = Number(v.slice(5, 7));
+  const now = new Date().getFullYear();
+  let html = '';
+  for (let i = Math.min(y, now - 5); i <= Math.max(y, now + 5); i++) html += '<option value="' + i + '"' + (i === y ? ' selected' : '') + '>' + i + '年</option>';
+  $('fm-year').innerHTML = html;
+  html = '';
+  for (let i = 1; i <= 12; i++) html += '<option value="' + i + '"' + (i === m ? ' selected' : '') + '>' + i + '月</option>';
+  $('fm-mon').innerHTML = html;
+}
+function setMonth(v) {
+  if (!/^\d{4}-\d{2}$/.test(v) || v === $('f-month').value) return;
+  $('f-month').value = v;
+  syncMonthPick();
+  reloadForFilter();
+}
+$('fm-prev').onclick = function () { setMonth(shiftMonth($('f-month').value, -1)); };
+$('fm-next').onclick = function () { setMonth(shiftMonth($('f-month').value, 1)); };
+$('fm-year').onchange = $('fm-mon').onchange = function () { setMonth($('fm-year').value + '-' + ('0' + $('fm-mon').value).slice(-2)); };
 $('f-location').onchange = function () { fillMemberFilter(); reloadForFilter(); };
 $('f-member').onchange = reloadForFilter;
 $('add-record-btn').onclick = function () { openDialog(null); };

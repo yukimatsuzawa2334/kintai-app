@@ -107,6 +107,7 @@ const MAX_NAMES_IN_CELL = 3;
 function namesHtml(date, shifts, opts) {
   const list = shifts.filter(function (s) { return s.date === date; });
   if (!list.length) return '';
+  if (opts.groups && opts.groups.length) return groupedNamesHtml(list, opts.groups);
   const shown = list.length > MAX_NAMES_IN_CELL + 1 ? list.slice(0, MAX_NAMES_IN_CELL) : list;
   const rest = list.length - shown.length;
   return '<div class="names" style="border-color:' + (opts.color ? opts.color() : '#1f4e79') + '">' +
@@ -114,6 +115,24 @@ function namesHtml(date, shifts, opts) {
       return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + ' title="' + escapeHtml(s.member + (s.task ? '　' + s.task : '')) + '">' + escapeHtml(s.member) + (s.task ? '<small class="task">' + escapeHtml(s.task) + '</small>' : '') + '</span>';
     }).join('') +
     (rest ? '<span class="more">他' + rest + '人</span>' : '') + '</div>';
+}
+// 区分（朝食・昼食など）ごとに、入っている人を分けて並べる（全員出す）
+// 並び：決めてある区分の順 → 区分にない業務内容 → 区分なし
+function groupedNamesHtml(list, groups) {
+  const keys = groups.slice(), by = {};
+  list.forEach(function (s) {
+    const k = String(s.task || '').trim();
+    if (k && keys.indexOf(k) < 0) keys.push(k);
+    (by[k] = by[k] || []).push(s);
+  });
+  if (by['']) keys.push('');
+  return '<div class="grps">' + keys.map(function (k) {
+    if (!by[k]) return '';
+    const i = groups.indexOf(k);
+    return '<div class="grp ' + (i >= 0 ? 'g' + (i % 8) : 'gx') + '"><b>' + escapeHtml(k || '区分なし') + '</b><div class="grp-names">' + by[k].map(function (s) {
+      return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + ' title="' + escapeHtml(s.member + '　' + shiftTimeText(s)) + '">' + escapeHtml(s.member) + '</span>';
+    }).join('') + '</div></div>';
+  }).join('') + '</div>';
 }
 // その日の休暇（管理者のカレンダー用。人数には数えない）
 function leavesHtml(date, opts) {
