@@ -272,7 +272,9 @@ function renderMonth(month) {
 }
 
 function renderShifts(month, shifts, leaves) {
+  const monthChanged = shiftMonthValue !== month;
   shiftMonthValue = month;
+  if (shiftView === 'month' && monthChanged) loadMonthTable();
   leaves = leaves || [];
   const locs = view.locations.map(function (l) { return l.name; });
   $('m-shift-title').textContent = month.replace('-', '年') + '月';
@@ -323,6 +325,9 @@ function setShiftView(v) {
   $('m-calendar').hidden = v !== 'cal';
   $('cal-hint').hidden = v !== 'cal';
   $('m-shift-list').hidden = v !== 'list';
+  $('m-table').hidden = v !== 'month';
+  $('hope-open').hidden = v === 'month';
+  if (v === 'month') loadMonthTable();
   $('day-view').hidden = v !== 'day';
   if (v === 'day') loadDay(dayValue || todayText());
 }
@@ -862,3 +867,56 @@ $('tt-short').onchange = function () {
   localStorage.setItem(TT_SHORT_KEY, $('tt-short').checked ? '1' : '0');
   if (lastDay) renderDay(lastDay);
 };
+
+// ---------- 月の表（左に名前、上に日にち。名前の右のカッコは、その月のシフトの回数） ----------
+function loadMonthTable() {
+  const month = shiftMonthValue;
+  if (!month || !me) return;
+  $('m-table').innerHTML = '<div class="tt tt-empty">読みこみ中…</div>';
+  call('memberMonthTable', me.name, me.pin, month).then(function (r) {
+    if (r.month === shiftMonthValue && shiftView === 'month') renderMonthTable(r);
+  }).catch(showError);
+}
+function renderMonthTable(r) {
+  const month = r.month, y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
+  const last = new Date(y, m, 0).getDate(), days = [];
+  for (let d = 1; d <= last; d++) days.push(month + '-' + String(d).padStart(2, '0'));
+  const t = function (v) { return v.replace(/^0/, '').replace(/:00$/, ''); };
+  const dayClass = function (date) {
+    const wd = new Date(date + 'T00:00:00').getDay();
+    return (wd === 0 || holidayName(date) ? ' sun' : wd === 6 ? ' sat' : '') + (date === todayText() ? ' today' : '');
+  };
+  $('m-table').innerHTML = r.locations.map(function (loc) {
+    const shifts = r.shifts.filter(function (s) { return s.location === loc; });
+    const groups = r.groups[loc] || [];
+    const head = '<tr><th class="mt-name">名前（回数）</th>' + days.map(function (date) {
+      const d = new Date(date + 'T00:00:00');
+      return '<th class="mt-day' + dayClass(date) + '" data-date="' + date + '">' + d.getDate() + '<small>' + '日月火水木金土'[d.getDay()] + '</small></th>';
+    }).join('') + '</tr>';
+    const body = (r.members[loc] || []).map(function (name) {
+      const mine = shifts.filter(function (s) { return s.member === name; });
+      const tent = mine.filter(function (s) { return s.status !== '確定'; }).length;
+      return '<tr' + (name === me.name ? ' class="me"' : '') + '><th class="mt-name">' + escapeHtml(name) + '<span class="mt-count">（' + mine.length + (tent ? '<small>・未' + tent + '</small>' : '') + '）</span></th>' +
+        days.map(function (date) {
+          return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '">' + mine.filter(function (s) { return s.date === date; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }).map(function (s) {
+            const g = groups.length ? groups.indexOf(s.task) : -2;
+            return '<span class="mt-chip' + (s.status !== '確定' ? ' tentative' : '') + (g >= 0 ? ' g' + (g % 8) : g === -1 ? ' gx' : '') + '">' + t(s.start) + '<br>' + (s.end <= s.start ? '翌' : '') + t(s.end) + '</span>';
+          }).join('') + '</td>';
+        }).join('') + '</tr>';
+    }).join('');
+    const foot = '<tr class="mt-total"><th class="mt-name">人数</th>' + days.map(function (date) {
+      const n = {};
+      shifts.forEach(function (s) { if (s.date === date) n[s.member] = 1; });
+      return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '">' + (Object.keys(n).length || '') + '</td>';
+    }).join('') + '</tr>';
+    return '<div class="panel mt-panel"><h3>' + escapeHtml(loc) + '</h3><div class="mt-scroll"><table class="mt">' + head + body + foot + '</table></div></div>';
+  }).join('') + '<p class="hint">横にスクロールできます。名前の右のカッコは、この月のシフトの回数です（「未2」は、そのうち未確定が2回）。<span class="tent-legend">しま模様＝未確定</span>。日にちをタップすると、その日のタイムテーブルが見られます。</p>';
+  Array.prototype.forEach.call($('m-table').querySelectorAll('[data-date]'), function (el) {
+    el.onclick = function () { openDay(el.dataset.date); };
+  });
+  // 今月なら、今日のあたりまで横に送っておく
+  Array.prototype.forEach.call($('m-table').querySelectorAll('.mt-scroll'), function (box) {
+    const th = box.querySelector('th.today');
+    if (th) box.scrollLeft = Math.max(0, th.offsetLeft - box.querySelector('.mt-name').offsetWidth - 8);
+  });
+}
