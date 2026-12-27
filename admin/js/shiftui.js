@@ -322,6 +322,51 @@ function openGroupBulk() {
   $('group-bulk-dialog').hidden = false;
 }
 $('group-bulk-btn').onclick = openGroupBulk;
+
+// ---------- 区分を決める（シフトの画面から。マスタ管理の「シフトの区分」と同じもの） ----------
+let gsGroups = [];
+function readGsGroups() { gsGroups = Array.prototype.map.call($('gs-groups').querySelectorAll('input'), function (i) { return i.value; }); }
+function renderGsGroups() {
+  $('gs-groups').innerHTML = gsGroups.map(function (g, i) {
+    return '<div class="sr-group"><span class="sr-group-no g' + (i % 8) + '">' + (i + 1) + '</span><input type="text" maxlength="30" placeholder="例：朝食" value="' + escapeHtml(g) + '">' +
+      '<button type="button" data-act="up" data-i="' + i + '" title="上へ"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      '<button type="button" data-act="down" data-i="' + i + '" title="下へ"' + (i === gsGroups.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      '<button type="button" data-act="del" data-i="' + i + '" title="消す">×</button></div>';
+  }).join('') || '<span class="note">まだありません。「＋ 区分を追加」を押してください。</span>';
+  Array.prototype.forEach.call($('gs-groups').querySelectorAll('button'), function (b) {
+    b.onclick = function () {
+      readGsGroups();
+      const i = Number(b.dataset.i), j = b.dataset.act === 'up' ? i - 1 : i + 1;
+      if (b.dataset.act === 'del') gsGroups.splice(i, 1);
+      else { const t = gsGroups[i]; gsGroups[i] = gsGroups[j]; gsGroups[j] = t; }
+      renderGsGroups();
+    };
+  });
+}
+$('group-set-btn').onclick = function () {
+  gsGroups = ((shiftRule && shiftRule.groups) || []).slice();
+  $('gs-title').textContent = shiftLocation + ' のシフトの区分を決める';
+  renderGsGroups();
+  $('group-set-dialog').hidden = false;
+};
+$('gs-add').onclick = function () {
+  readGsGroups();
+  if (gsGroups.length >= 12) { toast('区分は12個までです', true); return; }
+  gsGroups.push('');
+  renderGsGroups();
+  const inputs = $('gs-groups').querySelectorAll('input');
+  inputs[inputs.length - 1].focus();
+};
+$('gs-close').onclick = function () { $('group-set-dialog').hidden = true; };
+$('gs-save').onclick = function () {
+  readGsGroups();
+  const loc = shiftLocation;
+  call('adminSaveShiftGroups', admin.name, admin.pin, { location: loc, groups: gsGroups }).then(function () {
+    $('group-set-dialog').hidden = true;
+    toast(loc + ' の区分を保存しました');
+    loadShifts();
+  }).catch(showError);
+};
 $('gb-close').onclick = function () { $('group-bulk-dialog').hidden = true; };
 
 // 表の上の横位置 x が何時何分か（step 分ごとに丸める）
