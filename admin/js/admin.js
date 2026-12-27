@@ -369,6 +369,7 @@ function renderAdminShifts(shifts) {
   });
   bindCalendarMenu();
   renderDayTimeline();
+  renderMonthTable();
   renderShiftCounts();
 }
 
@@ -1581,4 +1582,72 @@ function addOnceLine(item, amount) {
   div.querySelector('.alw-x').onclick = function () { div.remove(); };
   $('dm-once').appendChild(div);
   return div;
+}
+
+
+// ---------- 月の表（左に名前、上に日にち。その日の表の下に出す） ----------
+// 名前の右のカッコは、その月・その拠点のシフトの回数（未確定もふくむ。休暇はふくまない）
+function renderMonthTable() {
+  const box = $('a-month'), month = $('f-month').value;
+  box.hidden = !shiftLocation || !month;
+  if (box.hidden) return;
+  const y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
+  const last = new Date(y, m, 0).getDate();
+  const days = [];
+  for (let d = 1; d <= last; d++) days.push(month + '-' + String(d).padStart(2, '0'));
+  const shifts = adminShiftList.filter(function (s) { return s.date.slice(0, 7) === month; });
+  const leaves = adminLeaveList.filter(function (l) { return l.date.slice(0, 7) === month; });
+  // 行の順：その拠点のスタッフの並び順（その日の表と同じ）。絞りこみ中や、並びにいない人は後ろに足す
+  const names = ($('f-member').value ? [] : ((adminInfo.members || {})[shiftLocation] || [])).slice();
+  shifts.concat(leaves).forEach(function (x) { if (names.indexOf(x.member) < 0) names.push(x.member); });
+  const groups = (shiftRule && shiftRule.groups) || [];
+  const t = function (v) { return v.replace(/^0/, '').replace(/:00$/, ''); };
+  const dayClass = function (date) {
+    const wd = new Date(date + 'T00:00:00').getDay();
+    return (wd === 0 || holidayName(date) ? ' sun' : wd === 6 ? ' sat' : '') + (isClosedDay(shiftRule, date) ? ' closed' : '') + (date === selectedDay ? ' sel' : '');
+  };
+  const head = '<tr><th class="mt-name">名前（回数）</th>' + days.map(function (date) {
+    const d = new Date(date + 'T00:00:00');
+    return '<th class="mt-day' + dayClass(date) + '" data-date="' + date + '" title="' + escapeHtml(holidayName(date) || '') + '">' + d.getDate() + '<small>' + '日月火水木金土'[d.getDay()] + '</small></th>';
+  }).join('') + '</tr>';
+  const body = names.map(function (name) {
+    const mine = shifts.filter(function (s) { return s.member === name; });
+    const tent = mine.filter(function (s) { return s.status !== '確定'; }).length;
+    const cells = days.map(function (date) {
+      const list = mine.filter(function (s) { return s.date === date; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+      const off = leaves.filter(function (l) { return l.member === name && l.date === date; });
+      return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '">' + list.map(function (s) {
+        const g = groups.length ? groups.indexOf(s.task) : -2;
+        return '<button type="button" class="mt-chip' + (s.status !== '確定' ? ' tentative' : '') + (g >= 0 ? ' g' + (g % 8) : g === -1 ? ' gx' : '') + '" data-id="' + s.id + '" title="' +
+          escapeHtml(shiftTimeText(s) + '　' + s.status + (s.task ? '　' + s.task : '') + (s.memo ? '　' + s.memo : '')) + '">' + t(s.start) + '<br>' + (s.end <= s.start ? '翌' : '') + t(s.end) + '</button>';
+      }).join('') + off.map(function (l) {
+        return '<span class="mt-leave" title="' + escapeHtml('休暇' + (l.memo ? '（' + l.memo + '）' : '')) + '">休</span>';
+      }).join('') + '</td>';
+    }).join('');
+    return '<tr><th class="mt-name" title="' + escapeHtml(name + '　' + mine.length + '回' + (tent ? '（うち未確定 ' + tent + '）' : '')) + '">' + escapeHtml(name) +
+      '<span class="mt-count">（' + mine.length + (tent ? '<small>・未' + tent + '</small>' : '') + '）</span></th>' + cells + '</tr>';
+  }).join('');
+  const foot = '<tr class="mt-total"><th class="mt-name">人数</th>' + days.map(function (date) {
+    const n = shifts.filter(function (s) { return s.date === date; }).reduce(function (o, s) { o[s.member] = 1; return o; }, {});
+    const c = Object.keys(n).length;
+    return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '">' + (c || '') + '</td>';
+  }).join('') + '</tr>';
+  box.innerHTML = '<h3>' + y + '年' + m + '月　' + escapeHtml(shiftLocation) + '　月の表</h3>' +
+    '<div class="mt-scroll"><table class="mt">' + head + body + foot + '</table></div>' +
+    '<p class="note">名前の右のカッコは、この月のシフトの回数です（未確定もふくみます。「未3」は、そのうち未確定が3回。休暇はふくみません）。しま模様は未確定、「休」は休暇です。日にちを押すと、上の表がその日に切りかわります。シフトを押すと、直せます。</p>';
+  const canEdit = can('shift_edit') || can('shift_confirm');
+  box.querySelectorAll('[data-date]').forEach(function (el) {
+    el.onclick = function (e) {
+      const chip = e.target.closest('.mt-chip');
+      if (chip && canEdit) {
+        const s = adminShiftList.find(function (x) { return x.id === chip.dataset.id; });
+        if (s) return openShiftDialog(s);
+      }
+      if (el.dataset.date === selectedDay) return;
+      const left = box.querySelector('.mt-scroll').scrollLeft;
+      selectedDay = el.dataset.date;
+      renderAdminShifts(adminShiftList);
+      $('a-month').querySelector('.mt-scroll').scrollLeft = left;   // 横の位置はそのまま
+    };
+  });
 }

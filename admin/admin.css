@@ -681,3 +681,28 @@ body.no-staff #staff-merge-btn { display: none; }
 #a-calendar .leaves span { display: inline-block; overflow: visible; }
 .cal-short { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #445; margin: 6px 0; cursor: pointer; }
 .cal-short input { width: auto; margin: 0; }
+
+/* 月の表（名前×日にち） */
+.month-detail { margin-top: 16px; border-top: 1px solid #eee; padding-top: 10px; }
+.month-detail h3 { font-size: 15px; margin: 0 0 8px; }
+.mt-scroll { overflow-x: auto; border: 1px solid #c3cbd6; border-radius: 8px; }
+.mt { border-collapse: separate; border-spacing: 0; font-size: 12px; width: max-content; min-width: 100%; }
+.mt th, .mt td { border-right: 1px solid #c3cbd6; border-bottom: 1px solid #c3cbd6; padding: 2px; text-align: center; vertical-align: top; min-width: 38px; background: #fff; cursor: pointer; }
+.mt tr:last-child th, .mt tr:last-child td { border-bottom: none; }
+.mt th:last-child, .mt td:last-child { border-right: none; }
+.mt .mt-day { font-size: 13px; padding: 4px 2px; background: #f4f6f9; }
+.mt .mt-day small { display: block; font-size: 10px; font-weight: normal; }
+.mt .mt-name { position: sticky; left: 0; z-index: 1; text-align: left; white-space: nowrap; padding: 6px 8px; background: #f4f6f9; font-size: 13px; min-width: 0; cursor: default; }
+.mt .mt-count { color: #1565c0; font-weight: bold; margin-left: 2px; }
+.mt .mt-count small { color: #e67e22; font-weight: normal; }
+.mt .sat { color: #1565c0; } .mt .sun { color: #c62828; }
+.mt td.sat { background: #f5f9ff; } .mt td.sun { background: #fff6f6; }
+.mt .closed { background: #eceff3 !important; }
+.mt .sel { background: #fff3c4 !important; }
+.mt th.sel { box-shadow: inset 0 3px 0 #f39c12; }
+.mt-chip { display: block; width: 100%; margin: 0 0 2px; padding: 2px 0; border: none; border-radius: 4px; background: #2e7d32; color: #fff; font-size: 11px; line-height: 1.25; cursor: pointer; }
+.mt-chip.g0 { background: #ef6c00; } .mt-chip.g1 { background: #2e7d32; } .mt-chip.g2 { background: #6a1b9a; } .mt-chip.g3 { background: #1565c0; }
+.mt-chip.g4 { background: #c2185b; } .mt-chip.g5 { background: #00838f; } .mt-chip.g6 { background: #5d4037; } .mt-chip.g7 { background: #455a64; } .mt-chip.gx { background: #90a4ae; }
+.mt-chip.tentative { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 4px, transparent 4px 8px); outline: 2px dashed #e67e22; outline-offset: -2px; }
+.mt-leave { display: block; color: #00796b; font-weight: bold; font-size: 12px; }
+.mt .mt-total th, .mt .mt-total td { background: #f4f6f9; font-weight: bold; color: #333; padding: 4px 2px; }
