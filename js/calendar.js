@@ -110,23 +110,21 @@ function chipsHtml(date, shifts, opts) {
   }).join('');
 }
 
-// その日に入っている人の名前を並べる（多いときは「他N人」にまとめる）
-const MAX_NAMES_IN_CELL = 3;
+// その日に入っている人の名前を並べる（全員出す。マスは人数に合わせて大きくなる）
+// opts.nameOf：名前の出し方（名字だけ、など）。なければそのまま
+function cellName(opts, member) { return escapeHtml(opts.nameOf ? opts.nameOf(member) : member); }
 function namesHtml(date, shifts, opts) {
   const list = shifts.filter(function (s) { return s.date === date; });
   if (!list.length) return '';
-  if (opts.groups && opts.groups.length) return groupedNamesHtml(list, opts.groups);
-  const shown = list.length > MAX_NAMES_IN_CELL + 1 ? list.slice(0, MAX_NAMES_IN_CELL) : list;
-  const rest = list.length - shown.length;
+  if (opts.groups && opts.groups.length) return groupedNamesHtml(list, opts.groups, opts);
   return '<div class="names" style="border-color:' + (opts.color ? opts.color() : '#1f4e79') + '">' +
-    shown.map(function (s) {
-      return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + ' title="' + escapeHtml(s.member + (s.task ? '　' + s.task : '')) + '">' + escapeHtml(s.member) + (s.task ? '<small class="task">' + escapeHtml(s.task) + '</small>' : '') + '</span>';
-    }).join('') +
-    (rest ? '<span class="more">他' + rest + '人</span>' : '') + '</div>';
+    list.map(function (s) {
+      return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + ' title="' + escapeHtml(s.member + '　' + shiftTimeText(s) + (s.task ? '　' + s.task : '')) + '">' + cellName(opts, s.member) + (s.task ? '<small class="task">' + escapeHtml(s.task) + '</small>' : '') + '</span>';
+    }).join('') + '</div>';
 }
 // 区分（朝食・昼食など）ごとに、入っている人を分けて並べる（全員出す）
 // 並び：決めてある区分の順 → 区分にない業務内容 → 区分なし
-function groupedNamesHtml(list, groups) {
+function groupedNamesHtml(list, groups, opts) {
   const keys = groups.slice(), by = {};
   list.forEach(function (s) {
     const k = String(s.task || '').trim();
@@ -138,18 +136,17 @@ function groupedNamesHtml(list, groups) {
     if (!by[k]) return '';
     const i = groups.indexOf(k);
     return '<div class="grp ' + (i >= 0 ? 'g' + (i % 8) : 'gx') + '"><b>' + escapeHtml(k || '区分なし') + '</b><div class="grp-names">' + by[k].map(function (s) {
-      return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + ' title="' + escapeHtml(s.member + '　' + shiftTimeText(s)) + '">' + escapeHtml(s.member) + '</span>';
+      return '<span' + (s.status === '未確定' ? ' class="tentative"' : '') + ' title="' + escapeHtml(s.member + '　' + shiftTimeText(s)) + '">' + cellName(opts, s.member) + '</span>';
     }).join('') + '</div></div>';
   }).join('') + '</div>';
 }
-// その日の休暇（管理者のカレンダー用。人数には数えない）
+// その日の休暇（管理者のカレンダー用。人数には数えない。全員出す）
 function leavesHtml(date, opts) {
   const list = (opts.leaves || []).filter(function (l) { return l.date === date; });
   if (!list.length) return '';
-  const shown = list.length > 2 ? list.slice(0, 1) : list;
-  return '<div class="leaves">' + shown.map(function (l) {
-    return '<span title="' + escapeHtml(l.member + ' 休暇' + (l.memo ? '（' + l.memo + '）' : '')) + '">🌴' + escapeHtml(l.member) + '</span>';
-  }).join('') + (list.length > shown.length ? '<span class="more">休暇 他' + (list.length - shown.length) + '人</span>' : '') + '</div>';
+  return '<div class="leaves">' + list.map(function (l) {
+    return '<span title="' + escapeHtml(l.member + ' 休暇' + (l.memo ? '（' + l.memo + '）' : '')) + '">🌴' + cellName(opts, l.member) + '</span>';
+  }).join('') + '</div>';
 }
 
 // その日の人数を、拠点の色ごとに数字で表示する（管理者画面用）

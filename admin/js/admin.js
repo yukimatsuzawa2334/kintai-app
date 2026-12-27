@@ -333,6 +333,20 @@ function refreshLocSelects() {
   });
 }
 
+// カレンダーの名前の出し方：「名字だけ」にしているときは、スペースの前だけを出す
+// （スペースのない名前と、同じ名字の人がいる名前は、区別できないのでフルネームのまま）
+const SHORT_NAME_KEY = 'kintai-cal-short-names';
+function surnameOf(name) { const p = String(name).trim().split(/[\s　]+/); return p.length > 1 ? p[0] : ''; }
+function cellNameOf(shifts) {
+  if (localStorage.getItem(SHORT_NAME_KEY) !== '1') return null;
+  const names = {}, count = {};
+  shifts.forEach(function (s) { names[s.member] = 1; });
+  adminLeaveList.forEach(function (l) { names[l.member] = 1; });
+  try { membersOf(shiftLocation).forEach(function (m) { names[m] = 1; }); } catch (e) {}
+  Object.keys(names).forEach(function (n) { const k = surnameOf(n) || n; count[k] = (count[k] || 0) + 1; });
+  return function (member) { const k = surnameOf(member); return k && count[k] === 1 ? k : member; };
+}
+
 // 月のカレンダーに、その日に入っている人の名前を出す
 function renderAdminShifts(shifts) {
   adminShiftList = shifts;
@@ -340,10 +354,12 @@ function renderAdminShifts(shifts) {
   const groups = (shiftRule && shiftRule.groups) || [];
   $('a-calendar').classList.toggle('grouped', groups.length > 0);
   $('group-set-btn').hidden = !can('loc');
+  $('cal-short').checked = localStorage.getItem(SHORT_NAME_KEY) === '1';
   $('group-bulk-btn').hidden = !groups.length || !(can('shift_edit') || can('shift_confirm'));
   renderCalendar($('a-calendar'), $('f-month').value, shifts, {
     namesOnly: true,
     groups: groups,   // 区分（朝食・昼食など）があれば、区分ごとに分けて出す
+    nameOf: cellNameOf(shifts),
     leaves: adminLeaveList,
     selected: selectedDay,
     dayExtra: needBadge,
@@ -1330,6 +1346,10 @@ $('admin-pin2').onkeydown = function (e) { if (e.key === 'Enter') onAdminLogin()
 $('admin-name').onchange = updateAdminLoginMode;
 $('admin-logout-btn').onclick = adminLogout;
 $('f-month').onchange = reloadForFilter;
+$('cal-short').onchange = function () {
+  localStorage.setItem(SHORT_NAME_KEY, $('cal-short').checked ? '1' : '0');
+  renderAdminShifts(adminShiftList);
+};
 
 // 月を選ぶ欄（年と月を別べつに選ぶ。◀ ▶ で前後の月へ。来年より先も選べる）
 function syncMonthPick() {

@@ -672,3 +672,12 @@ body.no-staff #staff-merge-btn { display: none; }
 
 /* カレンダー：マスの枠を濃くして見やすく（今日・選んだ日の枠はそのまま） */
 .cal-day { border-color: #c3cbd6; }
+
+/* カレンダー：全員出す（マスは人数に合わせて大きくなる）。名前は横に並べて折り返す */
+#a-calendar .cal-day { height: auto; min-height: 96px; overflow: visible; }
+#a-calendar .names { display: flex; flex-wrap: wrap; gap: 0 8px; }
+#a-calendar .names span { display: inline-block; overflow: visible; }
+#a-calendar .leaves { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 2px; }
+#a-calendar .leaves span { display: inline-block; overflow: visible; }
+.cal-short { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #445; margin: 6px 0; cursor: pointer; }
+.cal-short input { width: auto; margin: 0; }
