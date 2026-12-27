@@ -1616,7 +1616,7 @@ function renderMonthTable() {
     const cells = days.map(function (date) {
       const list = mine.filter(function (s) { return s.date === date; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
       const off = leaves.filter(function (l) { return l.member === name && l.date === date; });
-      return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '">' + list.map(function (s) {
+      return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '" data-member="' + escapeHtml(name) + '">' + list.map(function (s) {
         const g = groups.length ? groups.indexOf(s.task) : -2;
         return '<button type="button" class="mt-chip' + (s.status !== '確定' ? ' tentative' : '') + (g >= 0 ? ' g' + (g % 8) : g === -1 ? ' gx' : '') + '" data-id="' + s.id + '" title="' +
           escapeHtml(shiftTimeText(s) + '　' + s.status + (s.task ? '　' + s.task : '') + (s.memo ? '　' + s.memo : '')) + '">' + t(s.start) + '<br>' + (s.end <= s.start ? '翌' : '') + t(s.end) + '</button>';
@@ -1634,7 +1634,7 @@ function renderMonthTable() {
   }).join('') + '</tr>';
   box.innerHTML = '<h3>' + y + '年' + m + '月　' + escapeHtml(shiftLocation) + '　月の表</h3>' +
     '<div class="mt-scroll"><table class="mt">' + head + body + foot + '</table></div>' +
-    '<p class="note">名前の右のカッコは、この月のシフトの回数です（未確定もふくみます。「未3」は、そのうち未確定が3回。休暇はふくみません）。しま模様は未確定、「休」は休暇です。日にちを押すと、上の表がその日に切りかわります。シフトを押すと、直せます。</p>';
+    '<p class="note">名前の右のカッコは、この月のシフトの回数です（未確定もふくみます。「未3」は、そのうち未確定が3回。休暇はふくみません）。しま模様は未確定、「休」は休暇です。日にちを押すと、上の表がその日に切りかわります。シフトを押すと、直せます。空いているマスを右クリック（スマホは長押し）すると、その人・その日にシフトや休暇を入れられます。</p>';
   const canEdit = can('shift_edit') || can('shift_confirm');
   box.querySelectorAll('[data-date]').forEach(function (el) {
     el.onclick = function (e) {
@@ -1650,4 +1650,24 @@ function renderMonthTable() {
       $('a-month').querySelector('.mt-scroll').scrollLeft = left;   // 横の位置はそのまま
     };
   });
+  // 右クリック（スマホは長押し）：空いているマスは、その人・その日のシフトや休暇を入れる。シフトの上は、いつものメニュー
+  if (canEdit) box.querySelectorAll('td[data-member]').forEach(function (td) {
+    onMenuGesture(td, function (x, y, e) {
+      const chip = e.target.closest ? e.target.closest('.mt-chip') : null;
+      const s = chip && adminShiftList.find(function (v) { return v.id === chip.dataset.id; });
+      showMenu(x, y, s ? barMenuItems(s) : monthCellMenuItems(td.dataset.member, td.dataset.date));
+    });
+  });
+}
+
+// 月の表のマスのメニュー（その人・その日に、シフトを追加・テンプレで追加・休暇を入れる）
+function monthCellMenuItems(member, date) {
+  const d = new Date(date + 'T00:00:00');
+  const label = (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ')';
+  const items = [{ title: member + '　' + label }, { label: '＋ シフトを追加', action: function () { openShiftDialog(null, date, { member: member }); } }];
+  usableTemplates(shiftLocation).forEach(function (t) {
+    items.push({ label: '　' + t.name + '（' + shiftTimeText(t) + '）で追加', action: function () { openShiftDialog(null, date, Object.assign({}, t, { member: member })); } });
+  });
+  items.push('-', { label: '🌴 休暇を入れる', action: function () { openLeaveDialog(null, date, member); } });
+  return items;
 }
