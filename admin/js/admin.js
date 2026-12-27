@@ -339,6 +339,7 @@ function renderAdminShifts(shifts) {
   if (!selectedDay || selectedDay.slice(0, 7) !== $('f-month').value) selectedDay = defaultShiftDay($('f-month').value);
   const groups = (shiftRule && shiftRule.groups) || [];
   $('a-calendar').classList.toggle('grouped', groups.length > 0);
+  $('group-bulk-btn').hidden = !groups.length || !(can('shift_edit') || can('shift_confirm'));
   renderCalendar($('a-calendar'), $('f-month').value, shifts, {
     namesOnly: true,
     groups: groups,   // 区分（朝食・昼食など）があれば、区分ごとに分けて出す

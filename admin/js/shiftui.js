@@ -17,6 +17,7 @@ function showMenu(x, y, items) {
   menu.id = 'ctx-menu';
   items.forEach(function (it) {
     if (it === '-') { menu.appendChild(document.createElement('hr')); return; }
+    if (it.title) { const t = document.createElement('div'); t.className = 'ctx-title'; t.textContent = it.title; menu.appendChild(t); return; }
     const b = document.createElement('button');
     b.textContent = it.label;
     if (it.danger) b.className = 'danger';
@@ -225,7 +226,7 @@ function enableDragCreate(track, range) {
       track.removeEventListener('pointerup', onUp);
       track.removeEventListener('pointercancel', cleanup);
     }
-    function onUp() {
+    function onUp(eUp) {
       const made = !!ghost;
       cleanup();
       if (!made || b - a < SNAP_MIN) return;
@@ -233,11 +234,20 @@ function enableDragCreate(track, range) {
       const date = a >= 1440 ? addDays(selectedDay, 1) : a < 0 ? addDays(selectedDay, -1) : selectedDay;
       // 離したら、そのまま未確定のシフトとして保存する（直すときは、できた棒を押す）
       const data = { date: date, member: track.dataset.member, location: shiftLocation, start: minutesToTime(a), end: minutesToTime(b), memo: '', task: '', status: '未確定' };
-      saveShiftChecked(data).then(function () {
-        window._lastShift = { start: data.start, end: data.end };
-        toast(data.member + ' さんのシフト（' + shiftTimeText(data) + '・未確定）を追加しました');
-        loadShifts();
-      }).catch(function (e) { showError(e); loadShifts(); });
+      const save = function (task) {
+        data.task = task;
+        saveShiftChecked(data).then(function () {
+          window._lastShift = { start: data.start, end: data.end };
+          toast(data.member + ' さんのシフト（' + shiftTimeText(data) + (task ? '・' + task : '') + '・未確定）を追加しました');
+          loadShifts();
+        }).catch(function (e) { showError(e); loadShifts(); });
+      };
+      // 拠点に区分（朝食・昼食など）があれば、離したところで区分を選ぶ（選ぶとそのまま入る。メニューの外を押すとやめる）
+      const groups = (shiftRule && shiftRule.groups) || [];
+      if (!groups.length) { save(''); return; }
+      showMenu(eUp.clientX, eUp.clientY, [{ title: data.member + '　' + shiftTimeText(data) + '　区分を選ぶと入ります' }].concat(
+        groups.map(function (g) { return { label: '🏷 ' + g, action: function () { save(g); } }; }),
+        ['-', { label: '区分なしで入れる', action: function () { save(''); } }, { label: '✕ やめる', action: function () {} }]));
     }
     try { track.setPointerCapture(e0.pointerId); } catch (err) {}
     track.addEventListener('pointermove', onMove);
@@ -258,8 +268,61 @@ function barMenuItems(s) {
       }).catch(function (e) { showError(e); loadShifts(); });
     } },
     { label: '🗑 削除する', danger: true, action: function () { editingShiftId = s.id; deleteShift(); } },
-  ];
+  ].concat(groupMenuItems(s));
 }
+// 区分（朝食・昼食など）を、メニューから1回で付けかえる
+function setShiftGroups(items, done) {
+  call('adminSetShiftTasks', admin.name, admin.pin, { location: shiftLocation, items: items }).then(function (r) {
+    done(r); loadShifts();
+  }).catch(function (e) { showError(e); loadShifts(); });
+}
+function groupMenuItems(s) {
+  const groups = (shiftRule && shiftRule.groups) || [];
+  if (!groups.length || s.location !== shiftLocation) return [];
+  const set = function (g) { return function () { setShiftGroups([{ id: s.id, task: g }], function () { toast(s.member + ' さんのシフトを' + (g ? '「' + g + '」にしました' : '区分なしにしました')); }); }; };
+  return ['-', { title: '区分：' + (s.task || 'なし') }].concat(
+    groups.filter(function (g) { return g !== s.task; }).map(function (g) { return { label: '🏷 ' + g + ' にする', action: set(g) }; }),
+    s.task ? [{ label: '区分をはずす', action: set('') }] : []);
+}
+
+// ---------- 区分をまとめて付ける（その月の「区分なし」のシフトを、時間ごとにまとめて） ----------
+function openGroupBulk() {
+  const groups = (shiftRule && shiftRule.groups) || [];
+  const month = $('f-month').value;
+  const slots = {}, keys = [];
+  adminShiftList.forEach(function (s) {
+    if (s.date.slice(0, 7) !== month || s.location !== shiftLocation || groups.indexOf(s.task) >= 0) return;
+    const k = s.start + '〜' + s.end + '\n' + (s.task || '');
+    if (!slots[k]) { slots[k] = []; keys.push(k); }
+    slots[k].push(s);
+  });
+  keys.sort();
+  $('gb-target').textContent = shiftLocation + '・' + month.replace('-', '年') + '月の、区分が付いていないシフト（' + keys.reduce(function (n, k) { return n + slots[k].length; }, 0) + '件）';
+  $('gb-body').innerHTML = keys.map(function (k, i) {
+    const list = slots[k], s = list[0];
+    const names = list.map(function (x) { return x.member; }).filter(function (v, j, a) { return a.indexOf(v) === j; });
+    return '<tr><td><b>' + shiftTimeText(s) + '</b>' + (s.task ? '<br><small>今の業務内容：' + escapeHtml(s.task) + '</small>' : '') + '</td><td>' + list.length + '件<br><small>' + escapeHtml(names.slice(0, 4).join('、')) + (names.length > 4 ? ' ほか' : '') + '</small></td>' +
+      '<td><select data-k="' + i + '"><option value="">付けない（そのまま）</option>' + groups.map(function (g) { return '<option>' + escapeHtml(g) + '</option>'; }).join('') + '</select></td></tr>';
+  }).join('') || '<tr><td colspan="3">区分が付いていないシフトは、この月にはありません。</td></tr>';
+  $('gb-save').hidden = !keys.length;
+  $('gb-save').onclick = function () {
+    const items = [];
+    Array.prototype.forEach.call($('gb-body').querySelectorAll('select'), function (sel) {
+      if (sel.value) slots[keys[Number(sel.dataset.k)]].forEach(function (s) { items.push({ id: s.id, task: sel.value }); });
+    });
+    if (!items.length) { toast('付ける区分を、どれか選んでください', true); return; }
+    $('gb-save').disabled = true;
+    call('adminSetShiftTasks', admin.name, admin.pin, { location: shiftLocation, items: items }).then(function (r) {
+      $('gb-save').disabled = false;
+      $('group-bulk-dialog').hidden = true;
+      toast(r.changed + '件のシフトに区分を付けました');
+      loadShifts();
+    }).catch(function (e) { $('gb-save').disabled = false; showError(e); });
+  };
+  $('group-bulk-dialog').hidden = false;
+}
+$('group-bulk-btn').onclick = openGroupBulk;
+$('gb-close').onclick = function () { $('group-bulk-dialog').hidden = true; };
 
 // 表の上の横位置 x が何時何分か（step 分ごとに丸める）
 function minuteAt(track, x, range, step) {
