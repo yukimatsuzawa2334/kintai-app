@@ -6,8 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261227p">
-  <link rel="stylesheet" href="../css/guide.css?v=20261227p">
+  <link rel="stylesheet" href="admin.css?v=20261228a">
+  <link rel="stylesheet" href="../css/guide.css?v=20261228a">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -130,10 +130,11 @@
           <div class="row-left"><button id="mb-open" class="tab">📝 手当・天引きをまとめて入力</button><button class="tab csv-btn" data-csv="net">⬇ CSVで書き出す</button></div>
           <div class="scroll">
             <table class="table small pay">
-              <thead><tr><th>名前</th><th>給与</th><th>特別手当</th><th>天引き</th><th>差引支給額</th><th>支払い方法</th><th>支払日</th><th>スマホ</th><th></th></tr></thead>
+              <thead><tr><th>名前</th><th>給与</th><th>特別手当</th><th>天引き</th><th>差引支給額</th><th>支払い方法</th><th>支払日</th><th>手渡しの支払い</th><th>スマホ</th><th></th></tr></thead>
               <tbody id="net-body"></tbody>
             </table>
           </div>
+          <p class="note">支払い方法が「手渡し」の人は、「手渡しの支払い」の欄に、払った金額（支払い済み）と、まだ払っていない金額（未払い）が出ます。「支払いを記録」を押して、払った日と金額を入れてください。払いきれなかった分は、次の月に「繰越」として足されます。</p>
           <p class="note" id="net-note-anchor">毎月の特別手当（通勤費など）は、スタッフの編集画面で人ごとに名前と金額を入れると自動で付きます。ボーナスなどその月だけの手当や、賄いの回数は「手当・天引きを入力」で入れます（毎月の手当・月額の天引きも、その月だけ金額を直せます）。源泉所得税は、スタッフの「編集」で区分（甲欄・乙欄）を選ぶと、国税庁の税額表で自動で計算して引きます（かけもちの人は全拠点の給与の合計で計算。住民税は含みません）。「スマホ」は、明細をスマホに公開した日時です（明細の画面で「スマホに公開する」）。</p>
         </div>
 
@@ -184,6 +185,8 @@
           <p class="note">スタッフごとの設定がない人は、この基本の支払い方法・支払日になります。</p>
           <label>源泉所得税・社会保険料を引き始める月（この月の勤務分から。空欄なら2026年12月）<input id="set-taxstart" type="month"></label>
           <p class="note">この月より前の給料は、所得税・社会保険料を引かずにそのまま残ります。だれから引くか（甲欄・乙欄）は、スタッフの「編集」で人ごとに選びます。</p>
+          <label>手渡しの支払いを記録し始める月（この月の給料から、未払いを数えます。空欄なら2026年12月）<input id="set-paytrack" type="month"></label>
+          <p class="note">この月より前の給料は、未払いに数えません。前から手渡しで払っている人がいて、記録を次の月から始めたいときは、ここを次の月にしてください。</p>
           <button id="set-save" class="primary">保存する</button>
           <p id="set-msg" class="note" hidden>会社の情報の変更は、全拠点を担当する管理者だけができます。</p>
         </div>
@@ -500,6 +503,27 @@
     </div>
   </div>
 
+  <!-- 手渡し（現金払い）の支払いの記録 -->
+  <div id="cash-dialog" class="dialog" hidden>
+    <div class="card">
+      <h2 id="cash-title">手渡しの支払い</h2>
+      <div id="cash-sum" class="cash-sum"></div>
+      <div class="pc-cap">この月の画面で記録した支払い</div>
+      <div id="cash-list" class="cash-list"></div>
+      <div id="cash-form">
+        <div class="pc-cap">支払いを記録する</div>
+        <div class="two">
+          <label>支払った日<input id="cash-date" type="date"></label>
+          <label>金額（円）<input id="cash-amount" type="number" min="1" inputmode="numeric"></label>
+        </div>
+        <label>メモ（なくてもかまいません）<input id="cash-memo" maxlength="100" placeholder="例：前半分・現金で手渡し"></label>
+        <button id="cash-add" class="primary">記録する</button>
+      </div>
+      <p class="note">何回かに分けて払ったときは、払うたびに記録します。まちがえたときは「消す」で消して、入れ直してください。前の月の残りを払ったときも、今ひらいている月に記録すれば、繰越から引かれます。</p>
+      <div class="row"><button id="cash-close" class="tab">閉じる</button></div>
+    </div>
+  </div>
+
   <!-- スタッフをまとめて登録 -->
   <div id="shift-import-dialog" class="dialog" hidden>
     <div class="card import-card">
@@ -802,25 +826,25 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261227p"></script>
-  <script src="../js/calendar.js?v=20261227p"></script>
-  <script src="js/admin.js?v=20261227p"></script>
-  <script src="js/shiftui.js?v=20261227p"></script>
+  <script src="../js/common.js?v=20261228a"></script>
+  <script src="../js/calendar.js?v=20261228a"></script>
+  <script src="js/admin.js?v=20261228a"></script>
+  <script src="js/shiftui.js?v=20261228a"></script>
   <!-- 右側に出す説明（必要なときだけ。どの画面でも） -->
   <aside id="side-guide" class="side-guide" hidden>
     <div class="side-guide-head">📖 取扱説明<button type="button" id="side-guide-close">✕ 閉じる</button></div>
     <div class="side-guide-scroll"><div id="side-guide-box" class="guide-box"></div></div>
   </aside>
 
-  <script src="../js/guide.js?v=20261227p"></script>
-  <script src="js/manage.js?v=20261227p"></script>
-  <script src="js/payslip.js?v=20261227p"></script>
-  <script src="js/csv.js?v=20261227p"></script>
-  <script src="js/staffimport.js?v=20261227p"></script>
-<script src="js/monthbulk.js?v=20261227p"></script>
-<script src="js/leaveimport.js?v=20261227p"></script>
-<script src="js/shiftimport.js?v=20261227p"></script>
-<script src="js/tablesort.js?v=20261227p"></script>
+  <script src="../js/guide.js?v=20261228a"></script>
+  <script src="js/manage.js?v=20261228a"></script>
+  <script src="js/payslip.js?v=20261228a"></script>
+  <script src="js/csv.js?v=20261228a"></script>
+  <script src="js/staffimport.js?v=20261228a"></script>
+<script src="js/monthbulk.js?v=20261228a"></script>
+<script src="js/leaveimport.js?v=20261228a"></script>
+<script src="js/shiftimport.js?v=20261228a"></script>
+<script src="js/tablesort.js?v=20261228a"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

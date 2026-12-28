@@ -855,6 +855,7 @@ function renderNetTable(res) {
   // かけもちかどうか・どの拠点の人かは、上の給料の表の行（拠点ごとの行）から数える
   const locsOf = {};
   (res.rows || []).forEach(function (r) { (locsOf[r.member] = locsOf[r.member] || []).indexOf(r.location) < 0 && locsOf[r.member].push(r.location); });
+  people.forEach(function (p) { if (p.carryOnly) locsOf[p.member] = p.locs || []; });   // その月の勤務がなく、繰越だけで出ている人
   const rowHtml = function (p, i, showLocs) {
     const alw = (p.allowances || []).length ? '<div class="ded-lines">' + p.allowances.map(function (a) {
       return '<span>' + escapeHtml(a.item) + (a.taxType ? '（' + a.taxType + '）' : '') + '：' + (a.changed && a.kind === '毎月' ? '今月 ' : '') + yen(a.amount) + '</span>';
@@ -868,12 +869,26 @@ function renderNetTable(res) {
     const btn = editable ? '<button class="mini btn-edit dm-open" data-i="' + i + '">手当・天引きを入力</button>' : '';
     const locs = locsOf[p.member] || [];
     const tag = locs.length > 1 ? '<span class="multi-tag csv-skip">かけもち</span>' + (showLocs ? '<span class="off csv-skip">' + locs.map(escapeHtml).join('・') + '</span>' : '') : '';
+    const cash = cashCellHtml(p, i);
+    if (p.carryOnly) {
+      return '<tr class="carry-only" data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + '<span class="off csv-skip">この月の勤務なし</span></td><td>—</td><td>—</td><td>—</td><td>—</td><td>' +
+        escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + cash + '</td><td>—</td><td></td></tr>';
+    }
     return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + tag + '</td><td>' + yen(p.gross) + '</td><td>' + alw + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
-      yen(p.net) + '</b></td><td>' + escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + (p.published ? '<span class="pub">公開 ' + escapeHtml(p.published) + '</span>' : '—') + '</td><td>' + btn + '</td></tr>';
+      yen(p.net) + '</b></td><td>' + escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + cash + '</td><td>' + (p.published ? '<span class="pub">公開 ' + escapeHtml(p.published) + '</span>' : '—') + '</td><td>' + btn + '</td></tr>';
+  };
+  // 手渡しの人の、支払い済み・未払いの合計（小計・合計の行に出す）
+  const cashSumHtml = function (ps) {
+    const list = ps.filter(function (p) { return p.cash; });
+    if (!list.length) return '';
+    const paid = list.reduce(function (t, p) { return t + p.cash.paid; }, 0);
+    const full = list.filter(function (p) { return p.cash.full; });
+    const rest = full.reduce(function (t, p) { return t + Math.max(0, p.cash.rest); }, 0);
+    return '<div class="ded-lines"><span>支払い済み：' + yen(paid) + '</span></div>' + (full.length ? '<b class="' + (rest > 0 ? 'cash-rest' : 'cash-done') + '">未払い ' + yen(rest) + '</b>' : '');
   };
   const sumRow = function (cls, label, list) {
     const sum = function (k) { return list.reduce(function (t, x) { return t + (x.p[k] || 0); }, 0); };
-    return '<tr class="' + cls + '"><td>' + label + '</td><td>' + yen(sum('gross')) + '</td><td>' + yen(sum('allowanceTotal')) + '</td><td>' + yen(sum('deductionTotal')) + '</td><td>' + yen(sum('net')) + '</td><td colspan="4"></td></tr>';
+    return '<tr class="' + cls + '"><td>' + label + '</td><td>' + yen(sum('gross')) + '</td><td>' + yen(sum('allowanceTotal')) + '</td><td>' + yen(sum('deductionTotal')) + '</td><td>' + yen(sum('net')) + '</td><td colspan="2"></td><td>' + cashSumHtml(list.map(function (x) { return x.p; })) + '</td><td colspan="2"></td></tr>';
   };
   const all = people.map(function (p, i) { return { p: p, i: i }; });
   let body = '';
@@ -893,16 +908,95 @@ function renderNetTable(res) {
     const multi = all.filter(function (x) { return (locsOf[x.p.member] || []).length !== 1; }).sort(byStaffOrder(function (x) { return x.p.member; }));
     if (multi.length) groups.push({ title: '👥 かけもちの人', note: '2つ以上の拠点の給料を合わせた金額です', sub: 'かけもちの人 小計', list: multi });
     groups.forEach(function (g) {
-      body += '<tr class="loc-head"><td colspan="9">' + g.title + '<small>' + g.list.length + '人' + (g.note ? '　' + g.note : '') + '</small></td></tr>' +
+      body += '<tr class="loc-head"><td colspan="10">' + g.title + '<small>' + g.list.length + '人' + (g.note ? '　' + g.note : '') + '</small></td></tr>' +
         g.list.map(function (x) { return rowHtml(x.p, x.i, true); }).join('') + (groups.length > 1 ? sumRow('sub loc-sub', g.sub, g.list) : '');
     });
   }
-  $('net-body').innerHTML = people.length ? body + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.allowanceTotal || 0) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="4"></td></tr>'
-    : '<tr><td colspan="9">この条件の勤務はありません</td></tr>';
+  $('net-body').innerHTML = people.length ? body + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.allowanceTotal || 0) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="2"></td><td>' + cashSumHtml(people) + '</td><td colspan="2"></td></tr>'
+    : '<tr><td colspan="10">この条件の勤務はありません</td></tr>';
+  Array.prototype.forEach.call($('net-body').querySelectorAll('.cash-open'), function (b) {
+    b.onclick = function () { openCashDialog(people[b.dataset.i]); };
+  });
+  // 支払いの画面を開いたまま表が新しくなったら、中身も新しくする
+  if (cashPerson && !$('cash-dialog').hidden) {
+    const again = people.find(function (p) { return p.member === cashPerson.member; });
+    if (again && again.cash) openCashDialog(again, true); else $('cash-dialog').hidden = true;
+  }
   Array.prototype.forEach.call($('net-body').querySelectorAll('.dm-open'), function (b) {
     b.onclick = function () { openDeductionMonth(people[b.dataset.i]); };
   });
 }
+
+// 「手渡しの支払い」の欄：繰越・支払い済み・未払いと、記録のボタン
+function cashCellHtml(p, i) {
+  const c = p.cash;
+  if (!c) return '—';
+  const btn = '<button class="mini btn-edit cash-open" data-i="' + i + '">' + (can('pay_edit') ? '支払いを記録' : '記録を見る') + '</button>';
+  if (!c.full) return '<div class="ded-lines"><span>支払い済み：' + yen(c.paid) + '</span><span class="off">未払いは、この人の全拠点を担当する管理者の画面に出ます</span></div>' + btn;
+  const state = c.rest > 0 ? '<b class="cash-rest">未払い ' + yen(c.rest) + '</b>' : c.rest < 0 ? '<b class="cash-over">払いすぎ ' + yen(-c.rest) + '</b>' : '<b class="cash-done">✓ 支払い済み</b>';
+  return '<div class="ded-lines">' + (c.carry ? '<span>前の月からの繰越：' + yen(c.carry) + '</span>' : '') +
+    (c.net !== p.net && !p.carryOnly ? '<span>全拠点の差引支給額：' + yen(c.net) + '</span>' : '') +
+    '<span>支払い済み：' + yen(c.paid) + '</span></div>' + state + btn;
+}
+
+// 手渡しの支払いを記録する画面
+let cashPerson = null;
+function cashDay(d) { return Number(d.slice(0, 4)) + '/' + Number(d.slice(5, 7)) + '/' + Number(d.slice(8)); }
+function openCashDialog(p, keep) {
+  cashPerson = p;
+  const c = p.cash, month = $('f-month').value;
+  const ym = function (m) { return Number(m.slice(0, 4)) + '年' + Number(m.slice(5)) + '月'; };
+  $('cash-title').textContent = p.member + ' さんへの手渡しの支払い（' + ym(month) + '分）';
+  const line = function (label, value, cls) { return '<div class="cash-line ' + (cls || '') + '"><span>' + label + '</span><b>' + value + '</b></div>'; };
+  if (c.full) {
+    $('cash-sum').innerHTML =
+      (c.carryList.length ? line('前の月からの繰越', yen(c.carry)) + c.carryList.map(function (x) {
+        return '<div class="cash-sub">' + ym(x.month) + '分：差引支給額 ' + yen(x.net) + ' − 支払い ' + yen(x.paid) + ' = ' + (x.rest < 0 ? '払いすぎ ' + yen(-x.rest) : '残り ' + yen(x.rest)) + '</div>';
+      }).join('') : '') +
+      line(ym(month) + '分の差引支給額' + (c.net !== p.net && !p.carryOnly ? '（全拠点の合計）' : ''), yen(c.net)) +
+      line('支払い済み（この月の記録の合計）', yen(c.paid)) +
+      (c.rest > 0 ? line('未払い', yen(c.rest), 'rest') : c.rest < 0 ? line('払いすぎ', yen(-c.rest), 'over') : line('未払い', '0円（✓ 支払い済み）', 'done'));
+  } else {
+    $('cash-sum').innerHTML = line('支払い済み（この月の記録の合計）', yen(c.paid)) +
+      '<p class="note">' + escapeHtml(p.member) + ' さんはほかの拠点でも働いているので、未払いの金額は、全拠点を担当する管理者の画面に出ます。</p>';
+  }
+  const canEdit = can('pay_edit');
+  $('cash-list').innerHTML = c.payments.length ? c.payments.map(function (x) {
+    return '<div class="cash-item"><span class="cash-date">' + cashDay(x.date) + '</span><b>' + yen(x.amount) + '</b><span class="cash-memo">' + escapeHtml(x.memo) +
+      '<small>記録：' + escapeHtml(x.by) + '</small></span>' + (canEdit ? '<button class="mini btn-del cash-del" data-id="' + escapeHtml(x.id) + '">消す</button>' : '') + '</div>';
+  }).join('') : '<p class="note">まだ記録がありません。</p>';
+  Array.prototype.forEach.call($('cash-list').querySelectorAll('.cash-del'), function (b) {
+    b.onclick = function () {
+      const x = c.payments.find(function (y) { return y.id === b.dataset.id; });
+      askConfirm({ title: '支払いの記録を消しますか？', lead: p.member + ' さんへの支払いの記録を消します。', lines: ['取消：' + cashDay(x.date) + '　' + yen(x.amount) + (x.memo ? '（' + x.memo + '）' : '')],
+        note: '消すと、その分が未払いにもどります。', ok: '消す' }).then(function (yes) {
+        if (!yes) return;
+        call('adminDeletePayment', admin.name, admin.pin, { id: x.id, filter: cashFilter() }).then(function (res) { toast('支払いの記録を消しました'); renderPayroll(res); }).catch(showError);
+      });
+    };
+  });
+  $('cash-form').hidden = !canEdit;
+  if (!keep) $('cash-date').value = todayText();
+  $('cash-amount').value = c.full && c.rest > 0 ? c.rest : '';
+  $('cash-memo').value = '';
+  $('cash-dialog').hidden = false;
+}
+function cashFilter() { return { month: $('f-month').value, location: $('f-location').value, member: $('f-member').value }; }
+$('cash-close').onclick = function () { $('cash-dialog').hidden = true; };
+$('cash-add').onclick = function () {
+  const p = cashPerson, c = p.cash;
+  const date = $('cash-date').value, amount = Number($('cash-amount').value), memo = $('cash-memo').value.trim();
+  if (!date) return showError(new Error('支払った日を入れてください。'));
+  if (!(amount > 0) || Math.floor(amount) !== amount) return showError(new Error('金額は、1円以上の数字で入れてください。'));
+  askConfirm({ title: '支払いを記録しますか？', lead: p.member + ' さんに払った、と記録します。', lines: ['追加：' + cashDay(date) + '　' + yen(amount) + (memo ? '（' + memo + '）' : '')],
+    note: c.full && amount > Math.max(0, c.rest) ? '⚠️ 未払い（' + yen(Math.max(0, c.rest)) + '）より多い金額です。多い分は「払いすぎ」として、次の月から引かれます。' : '', ok: '記録する' }).then(function (yes) {
+    if (!yes) return;
+    call('adminSavePayment', admin.name, admin.pin, { month: $('f-month').value, member: p.member, date: date, amount: amount, memo: memo, filter: cashFilter() }).then(function (res) {
+      toast(p.member + ' さんへの支払い ' + yen(amount) + ' を記録しました');
+      renderPayroll(res);
+    }).catch(showError);
+  });
+};
 
 // その月の天引き（回数・今月だけの金額）を入れる
 let dmPerson = null;

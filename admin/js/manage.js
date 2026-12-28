@@ -129,14 +129,15 @@ function renderSettings(data) {
   $('set-paymethod').innerHTML = optionsHtml(data.payMethods, st.payMethod || data.defaultPayMethod);
   $('set-payday').innerHTML = optionsHtml(data.payDays, st.payDay || data.defaultPayDay);
   $('set-taxstart').value = st.taxStart || '';
-  ['set-company', 'set-info', 'set-note', 'set-paymethod', 'set-payday', 'set-taxstart'].forEach(function (id) { $(id).disabled = !data.canEditSettings; });
+  $('set-paytrack').value = st.payTrackStart || '';
+  ['set-company', 'set-info', 'set-note', 'set-paymethod', 'set-payday', 'set-taxstart', 'set-paytrack'].forEach(function (id) { $(id).disabled = !data.canEditSettings; });
   $('set-save').hidden = !data.canEditSettings;
   $('set-msg').hidden = data.canEditSettings;
 }
 
 $('set-save').onclick = function () {
   const data = { companyName: $('set-company').value, companyInfo: $('set-info').value, payslipNote: $('set-note').value,
-    payMethod: $('set-paymethod').value, payDay: $('set-payday').value, taxStart: $('set-taxstart').value };
+    payMethod: $('set-paymethod').value, payDay: $('set-payday').value, taxStart: $('set-taxstart').value, payTrackStart: $('set-paytrack').value };
   call('adminSaveSettings', admin.name, admin.pin, data).then(function (d) {
     adminInfo.settings = d.settings;
     toast('会社の情報を保存しました');
