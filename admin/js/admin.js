@@ -830,6 +830,11 @@ function renderPayroll(res) {
   html += '<tr class="grand"><td colspan="10">合計</td><td>' + yen(res.total) + '</td></tr>';
   $('pay-table').classList.toggle('by-loc', view !== 'person');
   $('pay-body').innerHTML = res.rows.length ? html : '<tr><td colspan="11">この条件の勤務はありません</td></tr>';
+  // 狭い画面ではカード形で出すので、マスごとに見出しの名前を持たせる（CSS が data-label を出す）
+  const payLabels = ['', '拠点', '給与', '日数', '勤務', '残業', '深夜', '基本給', '残業代', '深夜手当', '合計'];
+  Array.prototype.forEach.call($('pay-body').querySelectorAll('tr'), function (tr) {
+    if (tr.children.length === 11) Array.prototype.forEach.call(tr.children, function (td, k) { if (payLabels[k]) td.dataset.label = payLabels[k]; });
+  });
   $('payslip-all-btn').disabled = !res.rows.length;
   Array.prototype.forEach.call($('pay-body').querySelectorAll('.slip'), function (b) {
     b.onclick = function () { makePayslip(b.dataset.member); };

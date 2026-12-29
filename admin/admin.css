@@ -779,3 +779,27 @@ tr.grand .cash-done { color: #c8f0cf; }
   .net-table tr[data-member] td:nth-child(8) { grid-column: 1 / -1; }
 }
 .net-box { container: netbox / inline-size; }
+
+/* 給料の計算の表：狭い画面では、1行ずつのカード形にして横スクロールをなくす */
+.pay-box { container: paybox / inline-size; }
+@container paybox (max-width: 920px) {
+  #pay-table, #pay-table tbody, #pay-table thead { display: block; width: 100%; }
+  #pay-table thead tr { display: block; padding: 6px 10px; background: #f7f9fc; }
+  #pay-table thead th { display: none; border: 0; padding: 0; background: transparent; }
+  #pay-table thead th:first-child { display: block; }
+  #pay-table tbody tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 10px; border-bottom: 1px solid #dfe4ec; }
+  #pay-table tbody td { display: block; border: 0 !important; padding: 0; text-align: left !important; white-space: normal; background: transparent !important; min-width: 0; }
+  #pay-table td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: normal; color: #8a94a6; margin-bottom: 1px; }
+  #pay-table tr[data-member] td:first-child { grid-column: 1 / -1; }
+  #pay-table tr.p-more { border-top: 0; padding-top: 4px; }
+  #pay-table tr.loc-head { display: block; background: #e3ecf6; border-top: 2px solid #1f4e79; }
+  #pay-table tr.sub, #pay-table tr.grand { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  #pay-table tr.sub { background: #f4f6f9; }
+  #pay-table tr.psub { background: #fff7e6; }
+  #pay-table tr.loc-sub { margin-bottom: 14px; }
+  #pay-table tr.grand { background: #1f4e79; }
+  #pay-table .pay-period { white-space: normal; }
+}
+@container paybox (max-width: 620px) {
+  #pay-table tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
