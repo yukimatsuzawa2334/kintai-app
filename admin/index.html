@@ -6,8 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20261229e">
-  <link rel="stylesheet" href="../css/guide.css?v=20261229e">
+  <link rel="stylesheet" href="admin.css?v=20261229f">
+  <link rel="stylesheet" href="../css/guide.css?v=20261229f">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -67,7 +67,7 @@
           <h2>打刻の一覧</h2>
           <div class="row-left"><button id="add-record-btn" class="primary">＋ 打刻を追加</button><button class="tab csv-btn" data-csv="records">⬇ CSVで書き出す</button></div>
           <div class="scroll">
-            <table class="table small">
+            <table class="table small" data-cards="0">
               <thead><tr><th>日付</th><th>時刻</th><th>名前</th><th>拠点</th><th>種類</th><th></th></tr></thead>
               <tbody id="record-body"></tbody>
             </table>
@@ -94,13 +94,13 @@
           <details class="fold" id="count-fold">
             <summary>📊 スタッフごとのシフト数（この月・この拠点）</summary>
             <div class="row-left"><button class="tab csv-btn" data-csv="shiftCount">⬇ CSVで書き出す</button></div>
-            <table class="table"><thead><tr><th>名前</th><th>出した希望</th><th>確定</th><th>未確定</th><th>合計</th><th>時間の合計</th><th>休暇</th></tr></thead><tbody id="count-body"></tbody></table>
+            <table class="table name-first" data-cards="520"><thead><tr><th>名前</th><th>出した希望</th><th>確定</th><th>未確定</th><th>合計</th><th>時間の合計</th><th>休暇</th></tr></thead><tbody id="count-body"></tbody></table>
             <p class="note">「出した希望」は本人が出した希望の日数、「確定」「未確定」は今入っているシフトの数です。</p>
           </details>
           <details class="fold" id="hope-fold">
             <summary>📝 出された希望の控え（確定・変更しても残ります）</summary>
             <div class="row-left"><button class="tab csv-btn" data-csv="hopeLog">⬇ CSVで書き出す</button></div>
-            <table class="table"><thead><tr><th>日付</th><th>名前</th><th>希望の時間</th><th>メモ</th><th>今のシフト</th></tr></thead><tbody id="hopelog-body"></tbody></table>
+            <table class="table" data-cards="520"><thead><tr><th>日付</th><th>名前</th><th>希望の時間</th><th>メモ</th><th>今のシフト</th></tr></thead><tbody id="hopelog-body"></tbody></table>
             <p class="note">スタッフが出した希望を、そのまま残しています。シフトを確定・変更・削除しても、ここは変わりません（本人が出し直す・取り消すと変わります）。</p>
           </details>
         </div>
@@ -146,7 +146,7 @@
             <button class="tab csv-btn" data-csv="labor">⬇ CSVで書き出す</button>
           </div>
           <div class="scroll">
-            <table class="table small pay lc">
+            <table class="table small pay lc" data-cards="0">
               <thead><tr><th>月</th><th>人件費</th><th>前年実績</th><th>昨対比</th><th>目標</th><th>目標比</th></tr></thead>
               <tbody id="lc-body"></tbody>
             </table>
@@ -207,7 +207,7 @@
         <div class="card" data-sec="manage" data-mtab="loc" hidden>
           <h2>拠点</h2>
           <div class="scroll">
-          <table class="table loc-table">
+          <table class="table loc-table name-first" data-cards="900">
             <thead><tr><th>拠点名</th><th>残業代</th><th>深夜手当</th><th>シフト表の時間（空欄なら自動）</th><th>勤怠の締め時間（空欄なら使わない）</th><th></th></tr></thead>
             <tbody id="loc-body"></tbody>
           </table>
@@ -250,7 +250,7 @@
             <button class="tab csv-btn" data-csv="staff">⬇ CSVで書き出す</button>
           </div>
           <div class="scroll" id="staff-scroll">
-            <table class="table staff-table">
+            <table class="table staff-table name-first" data-cards="860">
               <thead><tr><th>名前</th><th>連絡先</th><th>年齢</th><th>状態</th><th>働く拠点と給料</th><th></th></tr></thead>
               <tbody id="staff-body"></tbody>
             </table>
@@ -262,7 +262,7 @@
         <div class="card" data-sec="manage" data-mtab="device" hidden>
           <h2>打刻用の端末（勤務地のタブレットなど）</h2>
           <div class="pay-tools"><label>拠点<select id="dev-loc"><option value="">すべての拠点</option></select></label></div>
-          <table class="table mt-table">
+          <table class="table mt-table name-first" data-cards="480">
             <thead><tr><th>端末の名前</th><th>拠点</th><th>登録した人</th><th>登録日</th><th></th></tr></thead>
             <tbody id="dev-body"></tbody>
           </table>
@@ -322,7 +322,7 @@
             <label>区切り方<select id="hd-mode"><option value="日にち">日にちで区切る</option><option value="曜日">曜日で区切る（1週間ごと）</option></select></label></div>
           <div id="hd-day-box">
             <div class="presets">よく使う形：<button class="mini btn-edit hd-preset" data-p="1">月1回</button><button class="mini btn-edit hd-preset" data-p="2">2週間ごと（月2回）</button><button class="mini btn-edit hd-preset" data-p="4">1週間ごと（月4回）</button></div>
-            <table class="table hd-table mt-table">
+            <table class="table hd-table mt-table" data-cards="0">
               <thead><tr><th>対象の日</th><th>締め</th><th></th></tr></thead>
               <tbody id="hd-body"></tbody>
             </table>
@@ -340,7 +340,7 @@
 
         <div class="card" data-sec="manage" data-mtab="ded" hidden>
           <h2>天引きの項目（寮費・賄いなど）</h2>
-          <table class="table mt-table">
+          <table class="table mt-table name-first" data-cards="0">
             <thead><tr><th>項目</th><th>種類</th><th>金額（円）</th><th></th></tr></thead>
             <tbody id="ded-body"></tbody>
           </table>
@@ -359,7 +359,7 @@
             <label>年<select id="lg-year"></select></label>
             <label>拠点<select id="lg-loc"></select></label>
           </div>
-          <table class="table small lg mt-table">
+          <table class="table small lg mt-table" data-cards="0">
             <thead><tr><th>月</th><th>前年実績（円）</th><th>目標（円）</th></tr></thead>
             <tbody id="lg-body"></tbody>
           </table>
@@ -370,7 +370,7 @@
         <div class="card" data-sec="manage" data-mtab="tpl" hidden>
           <h2>シフトのテンプレ</h2>
           <div class="pay-tools"><label>拠点<select id="tpl-filter"><option value="">すべての拠点</option></select></label></div>
-          <table class="table mt-table">
+          <table class="table mt-table name-first" data-cards="0">
             <thead><tr><th>名前</th><th>拠点</th><th>時間</th><th></th></tr></thead>
             <tbody id="tpl-body"></tbody>
           </table>
@@ -389,7 +389,7 @@
         <div class="card" data-sec="manage" data-mtab="admins" id="admin-card" hidden>
           <h2>管理者</h2>
           <button id="adm-add-btn" class="primary">＋ 管理者を追加</button>
-          <table class="table mt-table">
+          <table class="table mt-table name-first" data-cards="520">
             <thead><tr><th>名前</th><th>種類</th><th>担当拠点</th><th>暗証番号</th><th></th></tr></thead>
             <tbody id="adm-body"></tbody>
           </table>
@@ -826,25 +826,26 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20261229e"></script>
-  <script src="../js/calendar.js?v=20261229e"></script>
-  <script src="js/admin.js?v=20261229e"></script>
-  <script src="js/shiftui.js?v=20261229e"></script>
+  <script src="../js/common.js?v=20261229f"></script>
+  <script src="../js/calendar.js?v=20261229f"></script>
+  <script src="js/admin.js?v=20261229f"></script>
+  <script src="js/shiftui.js?v=20261229f"></script>
   <!-- 右側に出す説明（必要なときだけ。どの画面でも） -->
   <aside id="side-guide" class="side-guide" hidden>
     <div class="side-guide-head">📖 取扱説明<button type="button" id="side-guide-close">✕ 閉じる</button></div>
     <div class="side-guide-scroll"><div id="side-guide-box" class="guide-box"></div></div>
   </aside>
 
-  <script src="../js/guide.js?v=20261229e"></script>
-  <script src="js/manage.js?v=20261229e"></script>
-  <script src="js/payslip.js?v=20261229e"></script>
-  <script src="js/csv.js?v=20261229e"></script>
-  <script src="js/staffimport.js?v=20261229e"></script>
-<script src="js/monthbulk.js?v=20261229e"></script>
-<script src="js/leaveimport.js?v=20261229e"></script>
-<script src="js/shiftimport.js?v=20261229e"></script>
-<script src="js/tablesort.js?v=20261229e"></script>
+  <script src="../js/guide.js?v=20261229f"></script>
+  <script src="js/manage.js?v=20261229f"></script>
+  <script src="js/payslip.js?v=20261229f"></script>
+  <script src="js/csv.js?v=20261229f"></script>
+  <script src="js/staffimport.js?v=20261229f"></script>
+<script src="js/monthbulk.js?v=20261229f"></script>
+<script src="js/leaveimport.js?v=20261229f"></script>
+<script src="js/shiftimport.js?v=20261229f"></script>
+<script src="js/tablesort.js?v=20261229f"></script>
+<script src="js/cards.js?v=20261229f"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

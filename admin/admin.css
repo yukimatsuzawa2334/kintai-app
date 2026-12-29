@@ -803,3 +803,21 @@ tr.grand .cash-done { color: #c8f0cf; }
 @container paybox (max-width: 620px) {
   #pay-table tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ほかの表：狭い画面ではカード形（cards.js が as-cards を付ける） */
+table.as-cards, table.as-cards tbody { display: block; width: 100%; }
+table.as-cards thead { display: none; }
+table.as-cards tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; padding: 12px 10px; border-bottom: 1px solid #dfe4ec; }
+table.as-cards tbody td { display: block; border: 0 !important; padding: 0; text-align: left !important; white-space: normal; min-width: 0; }
+table.as-cards td:empty { display: none; }
+table.as-cards td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: normal; color: #8a94a6; margin-bottom: 1px; }
+table.as-cards td[colspan], table.as-cards td:last-child:not([data-label]) { grid-column: 1 / -1; }
+table.as-cards.name-first td:first-child { grid-column: 1 / -1; font-weight: bold; font-size: 15px; }
+table.as-cards.name-first td:first-child::before { display: none; }
+table.as-cards td:last-child:not([data-label]) { display: flex; flex-wrap: wrap; gap: 6px; }
+table.as-cards.pay td { background: transparent; }
+table.as-cards.pay tr.grand { background: #1f4e79; }
+table.as-cards.pay tr.sub { background: #f4f6f9; }
+table.as-cards.loc-table tbody tr { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+table.as-cards td input, table.as-cards td select { max-width: 100%; }
+.lc td[colspan] { white-space: normal; }   /* 表の下の説明の行は折り返す（これで表がはみ出していた） */
