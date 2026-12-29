@@ -337,3 +337,4 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .cm-line { font-size: 12px; color: #4a5568; margin-top: 2px; }
 .cm-pays { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
 .cm-pays span { font-size: 12px; background: #eef3f9; border-radius: 8px; padding: 2px 8px; }
+.cm-wait { color: #8a94a6; font-size: 12px; }

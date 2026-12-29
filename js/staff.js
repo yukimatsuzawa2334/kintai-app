@@ -685,11 +685,16 @@ function renderCash(c) {
     : c.rest < 0 ? '<span>多く受け取っている金額（次の給料から引かれます）</span><b>' + yen(-c.rest) + '</b>'
     : '<span>未払い</span><b>0円（✓ 全部受け取り済み）</b>';
   $('cash-months').innerHTML = c.months.length ? c.months.map(function (m) {
+    if (!m.published) {   // 明細の公開前：受け取った記録だけ（未払いには数えない）
+      return '<li><div class="cm-head"><b>' + ym(m.month) + '</b><span class="cm-wait">明細の公開前</span></div>' +
+        '<div class="cm-line">受け取った金額 ' + yen(m.paid) + '（未払いには、明細が公開されてから入ります）</div>' +
+        '<div class="cm-pays">' + m.payments.map(function (p) { return '<span>' + md(p.date) + ' ' + yen(p.amount) + '</span>'; }).join('') + '</div></li>';
+    }
     return '<li><div class="cm-head"><b>' + ym(m.month) + '</b><span class="' + (m.rest > 0 ? 'cm-rest' : 'cm-done') + '">' +
       (m.rest > 0 ? '残り ' + yen(m.rest) : m.rest < 0 ? '多く受け取り ' + yen(-m.rest) : '✓ 受け取り済み') + '</span></div>' +
       '<div class="cm-line">差引支給額 ' + yen(m.net) + '　受け取った金額 ' + yen(m.paid) + '</div>' +
       (m.payments.length ? '<div class="cm-pays">' + m.payments.map(function (p) { return '<span>' + md(p.date) + ' ' + yen(p.amount) + '</span>'; }).join('') + '</div>' : '') + '</li>';
-  }).join('') : '<li class="muted">まだ給料の記録がありません</li>';
+  }).join('') : '<li class="muted">明細が公開されると、ここに出ます</li>';
 }
 function openSlip(month) {
   call('memberPayslip', me.name, me.pin, month).then(function (r) {
