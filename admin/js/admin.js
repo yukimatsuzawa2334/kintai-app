@@ -1199,7 +1199,9 @@ function openDialog(r) {
   $('d-member').innerHTML = '';
   fillMemberSelect('d-member', $('d-location').value, r ? r.member : '');
   if (!r) { const w = $('f-member').value; if (w && membersOf($('d-location').value).indexOf(w) >= 0) $('d-member').value = w; }
-  $('d-location').onchange = function () { fillMemberSelect('d-member', $('d-location').value, r ? r.member : ''); };
+  editOrig = r ? { member: r.member, location: r.location } : null;   // 直す前の人・拠点（変えたかどうかを見る）
+  $('d-location').onchange = function () { fillMemberSelect('d-member', $('d-location').value, r ? r.member : ''); if (r) updateEditPreview(); };
+  $('d-member').onchange = function () { if (r) updateEditPreview(); };
   $('d-time').value = r ? r.input : nowInput();
   $('d-type').value = r ? r.type : '退勤';
   // 追加のときは、1日分（出勤・休憩・退勤）をまとめて入れる形にする
@@ -1231,6 +1233,7 @@ function openDialog(r) {
   $('record-dialog').hidden = false;
 }
 
+let editOrig = null;
 // まとめて直す画面の1行（x があれば今ある打刻、なければ足す行）
 function addEditRow(x, focus) {
   const div = document.createElement('div');
@@ -1263,6 +1266,13 @@ function readEditRows() {
     else if (type !== div.dataset.type || input !== div.dataset.input) changes.push('修正：' + div.dataset.type + ' ' + hm(div.dataset.input) + ' → ' + type + ' ' + hm(input || ''));
     rows.push({ id: id, type: type, input: input, cancel: cancel });
   });
+  // 拠点・メンバーを変えたとき（この勤務の打刻が、まとめて移る）
+  if (editOrig && rows.some(function (x) { return x.id && !x.cancel; })) {
+    const loc = $('d-location').value, mem = $('d-member').value;
+    if (!mem) error = 'メンバーを選んでください。';
+    if (loc !== editOrig.location) changes.unshift('修正：拠点 ' + editOrig.location + ' → ' + loc + '（この勤務の打刻をまとめて移します）');
+    if (mem && mem !== editOrig.member) changes.unshift('修正：メンバー ' + editOrig.member + ' さん → ' + mem + ' さん（この勤務の打刻をまとめて移します）');
+  }
   return { rows: rows, changes: changes, error: error };
 }
 
@@ -1368,7 +1378,7 @@ function saveRecord() {
   // 保存の前に、変わるところを見せて確かめる
   askConfirm({
     title: cancels ? '本当に修正・取消しますか？' : '本当に修正しますか？',
-    lead: $('d-member').value + ' さん（' + $('d-location').value + '）の打刻を、次のように変えます。',
+    lead: (editOrig ? editOrig.member + ' さん（' + editOrig.location + '）' : $('d-member').value + ' さん（' + $('d-location').value + '）') + 'の打刻を、次のように変えます。',
     lines: ed.changes,
     note: '給料の計算も、この内容に合わせて変わります。',
     ok: cancels ? '修正・取消する' : '修正する',
