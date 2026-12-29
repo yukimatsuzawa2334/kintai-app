@@ -914,6 +914,13 @@ function renderNetTable(res) {
   }
   $('net-body').innerHTML = people.length ? body + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.allowanceTotal || 0) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="2"></td><td>' + cashSumHtml(people) + '</td><td colspan="2"></td></tr>'
     : '<tr><td colspan="10">この条件の勤務はありません</td></tr>';
+  // 狭い画面ではカード形で出すので、マスごとに見出しの名前を持たせる（CSS が data-label を出す）
+  const netLabels = ['', '給与', '特別手当', '天引き', '差引支給額', '支払い方法', '支払日', '手渡しの支払い', 'スマホ', ''];
+  Array.prototype.forEach.call($('net-body').querySelectorAll('tr'), function (tr) {
+    const tds = tr.children;
+    if (tds.length === 10) Array.prototype.forEach.call(tds, function (td, k) { if (netLabels[k]) td.dataset.label = netLabels[k]; });
+    else if (tds.length === 8) { [1, 2, 3, 4].forEach(function (k) { tds[k].dataset.label = netLabels[k]; }); if (tds[6].textContent) tds[6].dataset.label = '手渡しの支払い'; }
+  });
   Array.prototype.forEach.call($('net-body').querySelectorAll('.cash-open'), function (b) {
     b.onclick = function () { openCashDialog(people[b.dataset.i]); };
   });

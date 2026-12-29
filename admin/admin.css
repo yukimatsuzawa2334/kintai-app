@@ -748,3 +748,34 @@ tr.grand .cash-done { color: #c8f0cf; }
 .net-table .dm-open { min-width: 6.5em; }
 .net-table td:nth-child(4) { min-width: 8em; }
 .net-table td:nth-child(7) { min-width: 5em; }
+
+/* 差引支給額の表：狭い画面では、1人ずつのカード形にして横スクロールをなくす */
+@container netbox (max-width: 945px) {
+  .net-table, .net-table tbody { display: block; width: 100%; }
+  .net-table thead { display: none; }
+  .net-table tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 10px; border-bottom: 1px solid #dfe4ec; }
+  .net-table td { display: block; border: 0 !important; padding: 0; text-align: left !important; white-space: normal; min-width: 0 !important; max-width: none !important; background: transparent !important; }
+  .net-table td:empty { display: none; }
+  .net-table td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: normal; color: #8a94a6; margin-bottom: 1px; }
+  .net-table tr[data-member] td:nth-child(1) { grid-column: 1 / 4; grid-row: 1; font-weight: bold; font-size: 15px; }
+  .net-table tr[data-member] td:nth-child(10) { grid-column: 4; grid-row: 1; text-align: right !important; }
+  .net-table tr[data-member] td:nth-child(8) { grid-column: 3; }
+  .net-table tr[data-member] td:nth-child(8) .off { margin-left: 0; max-width: none; }
+  .net-table .dm-open { max-width: none; white-space: nowrap; }
+  .net-table .cash-open { display: inline-block; }
+  .net-table tr.loc-head { display: block; background: #e3ecf6; border-top: 2px solid #1f4e79; }
+  .net-table tr.sub { background: #f4f6f9; }
+  .net-table tr.loc-sub { margin-bottom: 14px; }
+  .net-table tr.sub td:first-child, .net-table tr.grand td:first-child { grid-column: 1 / -1; }
+  .net-table tr.sub td:nth-child(7), .net-table tr.grand td:nth-child(7) { grid-column: 1 / -1; }
+  .net-table tr.grand { background: #1f4e79; }
+  .net-table tr.grand td[data-label]::before { color: #c9d6e6; }
+  .net-table tr.carry-only { background: #fffaf0; }
+}
+@container netbox (max-width: 600px) {
+  .net-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .net-table tr[data-member] td:nth-child(1) { grid-column: 1 / -1; }
+  .net-table tr[data-member] td:nth-child(10) { grid-column: 1 / -1; grid-row: auto; text-align: left !important; }
+  .net-table tr[data-member] td:nth-child(8) { grid-column: 1 / -1; }
+}
+.net-box { container: netbox / inline-size; }
