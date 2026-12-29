@@ -196,6 +196,7 @@ function showHome(v) {
   renderBell(v.notices);
   renderProblems(v.problems || []);
   renderSlips(v.payslips || []);
+  renderCash(v.cash || null);
 }
 
 // 最初に選ぶ拠点（勤務中の拠点 → この端末の拠点 → 前に選んだ拠点 → 先頭）
@@ -672,6 +673,23 @@ function renderSlips(list) {
   Array.prototype.forEach.call($('slip-list').querySelectorAll('li[data-i]'), function (li) {
     li.onclick = function () { openSlip(list[li.dataset.i].month); };
   });
+}
+// 手渡しの給料：まだ受け取っていない金額（未払い）と、月ごとの受け取りの記録
+function renderCash(c) {
+  $('cash-box').hidden = !c;
+  if (!c) return;
+  const ym = function (m) { return Number(m.slice(0, 4)) + '年' + Number(m.slice(5)) + '月分'; };
+  const md = function (d) { return Number(d.slice(5, 7)) + '/' + Number(d.slice(8)); };
+  $('cash-top').className = 'cash-top ' + (c.rest > 0 ? 'rest' : c.rest < 0 ? 'over' : 'done');
+  $('cash-top').innerHTML = c.rest > 0 ? '<span>未払い（まだ受け取っていない金額）</span><b>' + yen(c.rest) + '</b>'
+    : c.rest < 0 ? '<span>多く受け取っている金額（次の給料から引かれます）</span><b>' + yen(-c.rest) + '</b>'
+    : '<span>未払い</span><b>0円（✓ 全部受け取り済み）</b>';
+  $('cash-months').innerHTML = c.months.length ? c.months.map(function (m) {
+    return '<li><div class="cm-head"><b>' + ym(m.month) + '</b><span class="' + (m.rest > 0 ? 'cm-rest' : 'cm-done') + '">' +
+      (m.rest > 0 ? '残り ' + yen(m.rest) : m.rest < 0 ? '多く受け取り ' + yen(-m.rest) : '✓ 受け取り済み') + '</span></div>' +
+      '<div class="cm-line">差引支給額 ' + yen(m.net) + '　受け取った金額 ' + yen(m.paid) + '</div>' +
+      (m.payments.length ? '<div class="cm-pays">' + m.payments.map(function (p) { return '<span>' + md(p.date) + ' ' + yen(p.amount) + '</span>'; }).join('') + '</div>' : '') + '</li>';
+  }).join('') : '<li class="muted">まだ給料の記録がありません</li>';
 }
 function openSlip(month) {
   call('memberPayslip', me.name, me.pin, month).then(function (r) {

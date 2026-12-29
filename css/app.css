@@ -320,3 +320,20 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .mt-chip.g4 { background: #c2185b; } .mt-chip.g5 { background: #00838f; } .mt-chip.g6 { background: #5d4037; } .mt-chip.g7 { background: #455a64; } .mt-chip.gx { background: #90a4ae; }
 .mt-chip.tentative { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 4px, transparent 4px 8px); outline: 2px dashed #e67e22; outline-offset: -2px; }
 .mt .mt-total th, .mt .mt-total td { background: #f4f6f9; font-weight: bold; padding: 4px 2px; }
+
+/* 手渡しの給料（未払いと受け取りの記録） */
+.cash-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #f3f6fa; margin-bottom: 8px; }
+.cash-top span { font-size: 13px; color: #4a5568; }
+.cash-top b { font-size: 20px; white-space: nowrap; }
+.cash-top.rest b { color: #c62828; }
+.cash-top.over b { color: #b45309; }
+.cash-top.done b { color: #2e7d32; font-size: 15px; }
+.cash-months { list-style: none; margin: 0; padding: 0; }
+.cash-months li { padding: 10px 4px; border-bottom: 1px solid #eef0f4; font-size: 14px; }
+.cash-months li:last-child { border-bottom: none; }
+.cm-head { display: flex; justify-content: space-between; gap: 8px; }
+.cm-rest { color: #c62828; font-weight: bold; }
+.cm-done { color: #2e7d32; }
+.cm-line { font-size: 12px; color: #4a5568; margin-top: 2px; }
+.cm-pays { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+.cm-pays span { font-size: 12px; background: #eef3f9; border-radius: 8px; padding: 2px 8px; }
