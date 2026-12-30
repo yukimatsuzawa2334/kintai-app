@@ -821,3 +821,8 @@ table.as-cards.pay tr.sub { background: #f4f6f9; }
 table.as-cards.loc-table tbody tr { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
 table.as-cards td input, table.as-cards td select { max-width: 100%; }
 .lc td[colspan] { white-space: normal; }   /* 表の下の説明の行は折り返す（これで表がはみ出していた） */
+
+/* 手当・天引きの入力：この月だけの天引きを足す */
+.dm-ded-add { padding: 8px 0; border-bottom: 1px solid #eef0f4; }
+.dm-ded-add select { max-width: 100%; }
+.dm-ded-once { background: #fffbea; }

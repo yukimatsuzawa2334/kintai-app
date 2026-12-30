@@ -1025,18 +1025,42 @@ function openDeductionMonth(p) {
     monthlyRows.join('') +
     '<div class="pc-cap">この月だけの手当（ボーナス・寸志など）</div><div id="dm-once"></div>' +
     '<button type="button" id="dm-once-add" class="tab">＋ 手当を追加</button>' +
-    (p.deductions.some(function (d) { return !d.system; }) ? '' : '<p class="note">' + escapeHtml(p.member) + ' さんには天引きの項目が付いていません（付けるときは、マスタ管理のスタッフの編集画面で選びます）。</p>');
+    '<div class="pc-cap">天引き（寮費・賄いなど）</div>' +
+    (p.deductions.some(function (d) { return !d.system; }) ? '' : '<p class="note">' + escapeHtml(p.member) + ' さんには、毎月の天引きの項目が付いていません。この月だけ引くときは、下の「＋ 天引きを追加」で項目を選びます（毎月引くときは、マスタ管理のスタッフの編集画面で付けます）。</p>');
   (p.allowances || []).filter(function (a) { return a.kind === 'その月だけ'; }).forEach(function (a) { addOnceLine(a.item, a.amount); });
   $('dm-once-add').onclick = function () { addOnceLine('', '').querySelector('.alw-name').focus(); };
   $('dm-hist').innerHTML = historyHtml(p.history || []);
-  $('dm-rows').innerHTML = p.deductions.filter(function (d) { return !d.system; }).map(function (d) {
+  const dedRow = function (d) {
     const once = d.kind === '1回あたり';
-    return '<div class="dm-row" data-item="' + escapeHtml(d.item) + '" data-kind="' + d.kind + '"><div><b>' + escapeHtml(d.item) + '</b><br><span class="note">' +
+    return '<div class="dm-row' + (d.once ? ' dm-ded-once' : '') + '" data-item="' + escapeHtml(d.item) + '" data-kind="' + d.kind + '"><div><b>' + escapeHtml(d.item) + '</b>' + (d.once ? '（この月だけ）' : '') + '<br><span class="note">' +
       (once ? '1回 ' + yen(d.unit) : '月額 ' + yen(d.unit)) + '</span></div>' +
-      (once ? '<label>この月の回数<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (d.count || '') + '" placeholder="0"></label>'
+      (once ? '<label>この月の回数' + (d.once ? '（空欄・0＝引かない）' : '') + '<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (d.count || '') + '" placeholder="0"></label>'
+        : d.once ? '<label>この月の金額（空欄・0＝引かない）<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (d.amount || '') + '"></label>'
         : '<label>この月だけの金額（空欄＝' + yen(d.unit) + '）<input type="number" min="0" inputmode="numeric" class="dm-in" value="' + (d.changed ? d.amount : '') + '"></label>') +
       '</div>';
-  }).join('') + taxMonthRows(p);
+  };
+  // この月だけの天引きを足す：まだ出ていない項目から選ぶ
+  const allItems = (lastPayroll && lastPayroll.deductionItems) || [];
+  const addBox = '<div id="dm-ded-add" class="dm-ded-add"></div>';
+  $('dm-rows').innerHTML = '<div id="dm-ded-list">' + p.deductions.filter(function (d) { return !d.system; }).map(dedRow).join('') + '</div>' + addBox + taxMonthRows(p);
+  const drawAdd = function () {
+    const shown = Array.prototype.map.call($('dm-ded-list').querySelectorAll('.dm-row'), function (r) { return r.dataset.item; });
+    const rest = allItems.filter(function (it) { return shown.indexOf(it.name) < 0; });
+    $('dm-ded-add').innerHTML = !allItems.length ? '<p class="note">天引きの項目がまだありません。マスタ管理の「天引きの項目」で作ると、ここで選べます。</p>'
+      : rest.length ? '<select id="dm-ded-pick"><option value="">＋ 天引きを追加（この月だけ）</option>' + rest.map(function (it) {
+          return '<option value="' + escapeHtml(it.name) + '">' + escapeHtml(it.name) + '（' + (it.kind === '1回あたり' ? '1回 ' : '月額 ') + yen(it.amount) + '）</option>';
+        }).join('') + '</select>' : '';
+    if ($('dm-ded-pick')) $('dm-ded-pick').onchange = function () {
+      const it = rest.find(function (x) { return x.name === $('dm-ded-pick').value; });
+      if (!it) return;
+      const once = it.kind === '1回あたり';
+      $('dm-ded-list').insertAdjacentHTML('beforeend', dedRow({ item: it.name, kind: it.kind, unit: it.amount, count: once ? 1 : null, amount: once ? 0 : it.amount, once: true }));
+      drawAdd();
+      const ins = $('dm-ded-list').querySelectorAll('.dm-in');
+      ins[ins.length - 1].focus();
+    };
+  };
+  drawAdd();
   $('ded-dialog').hidden = false;
 }
 $('dm-close').onclick = function () { $('ded-dialog').hidden = true; };

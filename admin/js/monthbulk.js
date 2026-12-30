@@ -13,7 +13,7 @@ function monthBulkModel(res, extraCols) {
   people.forEach(function (p) {
     (p.allowances || []).forEach(function (a) { if (alwCols.indexOf(a.item) < 0) alwCols.push(a.item); });
     (p.deductions || []).forEach(function (d) {
-      if (!d.system && !dedCols.some(function (c) { return c.item === d.item; })) dedCols.push({ item: d.item, kind: d.kind });
+      if (!d.system && !d.once && !dedCols.some(function (c) { return c.item === d.item; })) dedCols.push({ item: d.item, kind: d.kind });
     });
   });
   (extraCols || []).forEach(function (n) { if (n && alwCols.indexOf(n) < 0) alwCols.push(n); });
@@ -28,7 +28,7 @@ function monthBulkCell(p, kind, col) {
     if (a.kind === '毎月') return { value: a.changed ? String(a.amount) : '', hint: String(a.usual) };
     return { value: String(a.amount), hint: '' };
   }
-  const d = (p.deductions || []).find(function (x) { return !x.system && x.item === col.item; });
+  const d = (p.deductions || []).find(function (x) { return !x.system && !x.once && x.item === col.item; });
   if (!d) return null;   // この人には付いていない
   if (d.kind === '1回あたり') return { value: d.count ? String(d.count) : '', hint: '0' };
   return { value: d.changed ? String(d.amount) : '', hint: String(d.unit) };
