@@ -325,9 +325,9 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .cash-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #f3f6fa; margin-bottom: 8px; }
 .cash-top span { font-size: 13px; color: #4a5568; }
 .cash-top b { font-size: 20px; white-space: nowrap; }
-.cash-top.rest b { color: #c62828; }
-.cash-top.over b { color: #b45309; }
-.cash-top.done b { color: #2e7d32; font-size: 15px; }
+.cash-top.cash-rest b { color: #c62828; }
+.cash-top.cash-over b { color: #b45309; }
+.cash-top.cash-paid b { color: #2e7d32; font-size: 15px; }
 .cash-months { list-style: none; margin: 0; padding: 0; }
 .cash-months li { padding: 10px 4px; border-bottom: 1px solid #eef0f4; font-size: 14px; }
 .cash-months li:last-child { border-bottom: none; }

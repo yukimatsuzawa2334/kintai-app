@@ -680,7 +680,7 @@ function renderCash(c) {
   if (!c) return;
   const ym = function (m) { return Number(m.slice(0, 4)) + '年' + Number(m.slice(5)) + '月分'; };
   const md = function (d) { return Number(d.slice(5, 7)) + '/' + Number(d.slice(8)); };
-  $('cash-top').className = 'cash-top ' + (c.rest > 0 ? 'rest' : c.rest < 0 ? 'over' : 'done');
+  $('cash-top').className = 'cash-top ' + (c.rest > 0 ? 'cash-rest' : c.rest < 0 ? 'cash-over' : 'cash-paid')   // 「done」は打刻完了の全画面表示の名前なので使わない;
   $('cash-top').innerHTML = c.rest > 0 ? '<span>未払い（まだ受け取っていない金額）</span><b>' + yen(c.rest) + '</b>'
     : c.rest < 0 ? '<span>多く受け取っている金額（次の給料から引かれます）</span><b>' + yen(-c.rest) + '</b>'
     : '<span>未払い</span><b>0円（✓ 全部受け取り済み）</b>';
