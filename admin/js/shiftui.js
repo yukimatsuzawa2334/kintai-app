@@ -96,7 +96,7 @@ function dayMenuItems(date) {
     items.push({ label: '✅ ' + label + ' の未確定のシフトを確定する（' + tent.length + '件）', action: function () {
       if (!confirm(label + ' の未確定のシフト ' + tent.length + '件を確定します。\n\n' + tent.map(function (s) { return '・' + s.member + '　' + shiftTimeText(s); }).join('\n') + '\n\nよろしいですか？')) return;
       call('adminConfirmShifts', admin.name, admin.pin, { location: shiftLocation, from: date, to: date }).then(function (r) {
-        toast(r.count ? label + ' のシフト ' + r.count + '件を確定しました（' + (r.noticed ? r.noticed + '人にお知らせ' : 'お知らせなし') + '）' : '未確定のシフトはありませんでした');
+        toast(r.count ? label + ' のシフト ' + r.count + '件を確定しました（' + (r.noticed ? r.noticed + '人にお知らせ' : 'お知らせなし') + '）' + skipNote(r) : r.skipped ? skipNote(r).trim() : '未確定のシフトはありませんでした', false);
         loadShifts();
       }).catch(showError);
     } });
@@ -492,7 +492,12 @@ $('cf-save').onclick = function () {
   const data = { location: shiftLocation, from: $('cf-from').value, to: $('cf-to').value };
   call('adminConfirmShifts', admin.name, admin.pin, data).then(function (r) {
     $('confirm-dialog').hidden = true;
-    toast(r.count ? r.count + '件のシフトを確定しました（' + (r.noticed ? r.noticed + '人にお知らせ' : 'お知らせなし') + '）' : '未確定のシフトはありませんでした');
+    toast(r.count ? r.count + '件のシフトを確定しました（' + (r.noticed ? r.noticed + '人にお知らせ' : 'お知らせなし') + '）' + skipNote(r) : r.skipped ? skipNote(r).trim() : '未確定のシフトはありませんでした', false);
     loadShifts();
   }).catch(showError);
 };
+
+// まとめて確定で、確定しなかった希望（ほかの拠点でもうシフトが組まれている時間と重なる「全拠点OK」の希望）の説明
+function skipNote(r) {
+  return r && r.skipped ? '　※ ほかの拠点のシフトと重なる希望 ' + r.skipped + '件は、確定していません（時間を直してから確定してください）' : '';
+}
