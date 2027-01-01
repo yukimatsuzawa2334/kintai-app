@@ -866,18 +866,30 @@ function start() {
   }
 
   // ログインしたままの人は、そのまま打刻の画面へ
-  const saved = JSON.parse(localStorage.getItem(LOGIN_KEY) || 'null');
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LOGIN_KEY) || 'null'); } catch (e) { localStorage.removeItem(LOGIN_KEY); }
   if (saved && !isShared()) {
     // 前に開いたときの画面をすぐ出して、うしろで最新に入れかえる
-    const cached = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null');
-    if (cached && cached.name === saved.name) {
-      cached.v.stale = true;
-      enter(saved.name, saved.pin, true, cached.v);
+    let cached = null;
+    try {
+      cached = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null');
+      if (cached && cached.name === saved.name) {
+        cached.v.stale = true;
+        enter(saved.name, saved.pin, true, cached.v);
+      }
+    } catch (e) {
+      // とっておいた画面が古い形などで出せなかった：捨てて、サーバーから取り直す（画面が止まったままにならないように）
+      cached = null; me = null; view = null;
+      localStorage.removeItem(VIEW_KEY);
+      showScreen('names-screen');
     }
     call('memberLogin', saved.name, saved.pin, deviceId()).then(function (v) {
       if (cached && cached.name === saved.name && me && me.name === saved.name) showHome(v);
       else enter(saved.name, saved.pin, true, v);
-    }).catch(function () { localStorage.removeItem(LOGIN_KEY); localStorage.removeItem(VIEW_KEY); if (me && view && view.stale) logout(); });
+    }).catch(function (e) {
+      if (e && e.network) return;   // 電波が悪いだけのときは、ログインしたままにする（前の画面のまま）
+      localStorage.removeItem(LOGIN_KEY); localStorage.removeItem(VIEW_KEY); if (me && view && view.stale) logout();
+    });
   }
 
   // アプリとして動かすための準備（電波が弱いときも画面だけはすぐ出る）

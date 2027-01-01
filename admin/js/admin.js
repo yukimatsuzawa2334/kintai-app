@@ -1600,8 +1600,9 @@ $('lv-from').addEventListener('change', function () { if (!$('lv-to').value || $
     admin = { name: saved.name, pin: saved.pin };
     adminInfo = applyLocOrder(info);
     showAdmin();
-  }).catch(function () {   // 暗証番号がリセットされた・管理者から外れたなど
-    localStorage.removeItem(ADMIN_KEEP_KEY);
+  }).catch(function (e) {   // 暗証番号がリセットされた・管理者から外れたなど
+    if (e && e.network) showError(e);   // つながらなかっただけのときは、ログインの記録は消さない（開き直せばそのまま入れる）
+    else localStorage.removeItem(ADMIN_KEEP_KEY);
     openAdminLogin();
   });
 })();

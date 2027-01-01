@@ -22,7 +22,7 @@ function call(fn) {
   // Content-Type を付けない（text/plain）ことで、ブラウザの事前確認なしで送れる
   return fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) })
     .then(function (res) { return res.json(); })
-    .catch(function () { throw new Error('サーバーにつながりませんでした。電波やWi-Fiを確かめて、もう一度お試しください。'); })
+    .catch(function () { const e = new Error('サーバーにつながりませんでした。電波やWi-Fiを確かめて、もう一度お試しください。'); e.network = true; throw e; })   // network：つながらなかっただけ（暗証番号のまちがいなどではない）
     .then(function (res) {
       done();
       if (!res.ok) throw new Error(res.error);
