@@ -523,13 +523,15 @@ function renderAssignRows(s) {
       '<div class="as-fields"><select class="as-type">' + ['時給', '日当', '月給'].map(function (t) {
         return '<option' + (pay === t ? ' selected' : '') + '>' + t + '</option>';
       }).join('') + '</select>' +
-      '<input class="as-amount" type="number" inputmode="numeric" placeholder="金額（円）" value="' + (a ? a.amount : '') + '">' +
+      '<input class="as-amount" type="number" inputmode="numeric" placeholder="金額（円）" value="' + (a && a.amount ? a.amount : '') + '">' +
       '<input class="as-hours" type="number" inputmode="numeric" placeholder="所定時間" value="' + (a && a.monthlyHours ? a.monthlyHours : 160) + '"' +
-      (pay === '月給' ? '' : ' hidden') + '></div>' + (a ? payChangeHtml(a) : '') + '</div>';
+      (pay === '月給' ? '' : ' hidden') + ' title="月の所定労働時間"></div>' +
+      '<p class="note as-hours-note"' + (pay === '月給' ? '' : ' hidden') + '>右の数字は「月の所定労働時間」です。その月の勤務がこれを超えた分が残業になります。月給は、金額を空（0円）のまま登録して、あとで入れることもできます。</p>' +
+      (a ? payChangeHtml(a) : '') + '</div>';
   }).join('');
   Array.prototype.forEach.call($('st-assign').querySelectorAll('.as-row'), function (row) {
     row.querySelector('.as-on').onchange = function () { row.classList.toggle('off', !this.checked); };
-    row.querySelector('.as-type').onchange = function () { row.querySelector('.as-hours').hidden = this.value !== '月給'; };
+    row.querySelector('.as-type').onchange = function () { row.querySelector('.as-hours').hidden = row.querySelector('.as-hours-note').hidden = this.value !== '月給'; };
     bindPayChange(row);
   });
 }
