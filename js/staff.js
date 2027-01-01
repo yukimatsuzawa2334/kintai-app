@@ -198,6 +198,7 @@ function showHome(v) {
   if (!shiftMonthValue || shiftMonthValue === homeShiftMonth) { homeShiftMonth = v.shiftMonth; renderShifts(v.shiftMonth, v.shifts, v.leaves || []); }
   renderBell(v.notices);
   renderProblems(v.problems || []);
+  $('slip-box').hidden = !!v.payHidden;   // 固定給（月給）の人：金額は出さず、勤務の日数と時間だけ
   renderSlips(v.payslips || []);
   renderCash(v.cash || null);
 }
