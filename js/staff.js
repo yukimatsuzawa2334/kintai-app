@@ -18,6 +18,7 @@ let pinBuffer = '';
 let firstPin = null;       // はじめての人：1回目に入れた番号
 let idleTimer = null;
 let shiftMonthValue = null;
+let homeShiftMonth = '';   // ホームを出したときに出したシフトの月（本人がほかの月にめくったかを見分ける）
 let shiftView = 'cal';     // シフトの見せ方：cal（カレンダー）/ list（一覧）/ day（タイムテーブル）
 let dayValue = null;       // タイムテーブルで見ている日
 
@@ -157,6 +158,7 @@ function enter(name, pin, remember, v) {
   if (remember) localStorage.setItem(LOGIN_KEY, JSON.stringify({ name: name, pin: pin }));
   if (!v.stale) saveView(v);
   selectedLocation = null;
+  shiftMonthValue = '';   // ログインしたときは、今月のシフトから
   showHome(v);
   switchTab(!isShared() && !v.mobileOk && !(v.problems || []).length ? 'shift' : 'punch');
   if (v.notices && v.notices.unread) toast('🔔 お知らせが ' + v.notices.unread + ' 件あります（左上のベル）');
@@ -192,7 +194,8 @@ function showHome(v) {
   renderActions();
   renderToday(v.today);
   renderMonth(v.month);
-  renderShifts(v.shiftMonth, v.shifts, v.leaves || []);
+  // ほかの月を見ているとき（次の月にめくったあと）は、今月にもどさない
+  if (!shiftMonthValue || shiftMonthValue === homeShiftMonth) { homeShiftMonth = v.shiftMonth; renderShifts(v.shiftMonth, v.shifts, v.leaves || []); }
   renderBell(v.notices);
   renderProblems(v.problems || []);
   renderSlips(v.payslips || []);
@@ -493,6 +496,7 @@ let hopeInfo = null;      // 締め切りの一覧（memberHopeInfo）
 let hopeFocus = '';       // 開いたときに見たい日
 let hopeList = [];        // 期間の選択肢
 let hopeAllDay = false;   // ①で「終日（いつでもOK）」を選んでいるか
+let hopeWhereTouched = false;   // 「この拠点だけ／全拠点でOK」を、本人が押しかえたか（押していなければ、前に出した日の出し方は変えない）
 let hopeEverywhere = false;   // 「所属の全拠点でOK」で出すか（拠点が2つ以上の人だけ）
 const HOPE_ALLDAY = '終日OK';
 function tomorrowText() {
@@ -563,6 +567,7 @@ function loadHopeDays() {
 }
 function renderHopeDays(res) {
   const loc = res.location;
+  hopeWhereTouched = false;
   // この期間に「全拠点OK」で出した希望があれば、そちらを選んでおく
   if (res.days.some(function (d) { return d.shift && d.shift.location === loc && d.shift.anywhere && d.shift.status !== '確定'; })) setHopeWhere(true);
   $('h-days').innerHTML = res.days.map(function (d) {
@@ -645,7 +650,7 @@ function saveHopes() {
   const removing = rows.filter(function (r) { return r.dataset.had && !r.classList.contains('on'); }).length;
   if (!items.length && !removing) { toast('希望を出す日にチェックを入れてください'); return; }
   if (removing && !confirm('チェックを外した ' + removing + '日分の希望を取り消します。よろしいですか？')) return;
-  call('memberSaveHopes', me.name, me.pin, { location: $('h-loc').value, from: p.from, to: p.to, everywhere: hopeEverywhere && !$('h-where').hidden, items: items }).then(function (r) {
+  call('memberSaveHopes', me.name, me.pin, { location: $('h-loc').value, from: p.from, to: p.to, everywhere: hopeEverywhere && !$('h-where').hidden, keepWhere: !hopeWhereTouched, items: items }).then(function (r) {
     $('hope-overlay').hidden = true;
     const parts = [];
     if (r.added) parts.push('新しく ' + r.added + '日');
@@ -832,8 +837,8 @@ function start() {
   $('h-save').onclick = saveHopes;
   $('h-close').onclick = function () { $('hope-overlay').hidden = true; };
   $('h-loc').onchange = function () { hopeFocus = ''; setHopeWhere(false); fillHopePeriods(); };
-  $('h-where-one').onclick = function () { setHopeWhere(false); };
-  $('h-where-all').onclick = function () { setHopeWhere(true); };
+  $('h-where-one').onclick = function () { hopeWhereTouched = true; setHopeWhere(false); };
+  $('h-where-all').onclick = function () { hopeWhereTouched = true; setHopeWhere(true); };
   $('h-period').onchange = loadHopeDays;
   $('h-mode-time').onclick = function () { setHopeMode(false); };
   $('h-mode-all').onclick = function () { setHopeMode(true); };

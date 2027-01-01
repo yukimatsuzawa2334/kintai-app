@@ -125,13 +125,18 @@ function onAdminLogin() {
   }).catch(showError);
 }
 
+// 右上に出す「名前（担当）」
+function adminLabelText() {
+  return adminInfo.name + '（' + (adminInfo.kind === 'owner' ? '全拠点' : (adminInfo.kind === 'contract' ? '業務委託・' : '') + adminInfo.locations.join('・')) + '）';
+}
+
 // 管理者画面を表示する
 function showAdmin() {
   showScreen('admin-screen');
   updateNavAlert(adminInfo.missingContact);
   navAlert.reports = adminInfo.openReports || 0; navAlert.autoOuts = adminInfo.autoOuts || 0;
   showNavAlert();
-  $('admin-label').textContent = adminInfo.name + '（' + (adminInfo.kind === 'owner' ? '全拠点' : (adminInfo.kind === 'contract' ? '業務委託・' : '') + adminInfo.locations.join('・')) + '）';
+  $('admin-label').textContent = adminLabelText();
   $('f-month').value = adminInfo.month;
   syncMonthPick();
   $('f-location').innerHTML = options(adminInfo.locations, 'すべての担当拠点');

@@ -228,7 +228,8 @@ function refreshAdminInfo(data) {
     const month = $('f-month').value;
     adminInfo = applyLocOrder(info);
     updateNavAlert(info.missingContact);
-    $('admin-label').textContent = info.name + '（' + info.locations.join('・') + '）';
+    $('admin-label').textContent = adminLabelText();
+    applyPerms();   // 自分の「できること」が変わっていたら、すぐ画面に反映する
     $('f-location').innerHTML = options(info.locations, 'すべての担当拠点');
     fillMemberFilter();
     $('f-month').value = month; syncMonthPick();
