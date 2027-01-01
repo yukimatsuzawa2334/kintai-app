@@ -467,9 +467,10 @@ function shiftSpan(s) {
 }
 
 // 表の時間の範囲（その日のシフトがすべて入るように、前後を1時間単位でそろえる）
-function timelineRange(list) {
+function timelineRange(items) {
   let from = 9 * 60, to = 18 * 60;
-  list.forEach(function (s) { const sp = shiftSpan(s); from = Math.min(from, sp[0]); to = Math.max(to, sp[1]); });
+  // 前の日から続く夜勤は、その日の0時からの分だけを見る
+  items.forEach(function (v) { const sp = shiftSpan(v.s); from = Math.min(from, Math.max(0, sp[0] + v.off)); to = Math.max(to, sp[1] + v.off); });
   return [Math.floor(from / 60) * 60, Math.ceil(to / 60) * 60];
 }
 
@@ -502,8 +503,10 @@ function renderDayTimeline() {
       return sp[1] + v.off > range[0] && sp[0] + v.off < range[1];
     });
   } else {
-    items = adminShiftList.filter(function (s) { return s.date === selectedDay; }).map(function (s) { return { s: s, off: 0 }; });
-    range = timelineRange(items.map(function (v) { return v.s; }));
+    // その日のシフトと、前の日から続いている夜勤（0時をこえて働く分。「前日から」と出す）
+    items = adminShiftList.filter(function (s) { return s.date === selectedDay || (s.date === prev && shiftSpan(s)[1] > 1440); })
+      .map(function (s) { return { s: s, off: s.date === selectedDay ? 0 : -1440 }; });
+    range = timelineRange(items);
   }
   // 行の順：その拠点のスタッフの並び順（名前を上下にドラッグして変えられる）。同じ人のシフトは時間の順
   const staffOrder = $('f-member').value ? [] : ((adminInfo.members || {})[shiftLocation] || []);
@@ -693,7 +696,7 @@ function timelineRowHtml(s, i, range, off) {
   const anyTag = tent && s.anywhere ? '<small class="tl-tag any">他拠点も可</small>' : '';
   return '<div class="tl-row" title="' + escapeHtml((tent ? '未確定' + (s.source === '希望' ? '（本人の希望' + (s.anywhere ? '・所属の全拠点でOK' : '') + '）' : '') + '　' : '') + (s.memo || '')) + '"><span class="tl-name" data-i="' + i + '" data-member="' + escapeHtml(s.member) + '">' + escapeHtml(s.member) + tag + anyTag +
     '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '"><div class="tl-bar' + (tent ? ' tentative' : '') + '" data-i="' + i +
-    '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl">' + shiftTimeText(s) + (s.task ? ' ' + escapeHtml(s.task) : '') +
+    '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl"' + (left < 0 ? ' style="margin-left:' + (-left / width * 100) + '%"' : '') + '>' + shiftTimeText(s) + (s.task ? ' ' + escapeHtml(s.task) : '') +
     '</span><span class="h hl"></span><span class="h hr"></span></div></div></div>';
 }
 
