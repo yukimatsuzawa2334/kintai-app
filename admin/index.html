@@ -6,8 +6,8 @@
   <title>勤怠 管理画面</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icons/icon-192.png">
-  <link rel="stylesheet" href="admin.css?v=20270101e">
-  <link rel="stylesheet" href="../css/guide.css?v=20270101e">
+  <link rel="stylesheet" href="admin.css?v=20270101f">
+  <link rel="stylesheet" href="../css/guide.css?v=20270101f">
 </head>
 <body>
   <!-- 管理者ログイン画面 -->
@@ -151,6 +151,7 @@
               <tbody id="lc-body"></tbody>
             </table>
           </div>
+          <p class="note" id="lc-fixed-note" hidden>※ この表には、月給の人の給与は入っていません（月給の人の金額は、オーナーだけが見られます）。</p>
           <p class="note">人件費は、その拠点の給与の合計です（天引き前。特別手当（通勤費・ボーナスなど）と、税金・社会保険の会社負担は入りません）。前年実績と目標は、マスタ管理の「人件費の前年実績・目標」で入れます（入れなければ「—」）。昨対比・目標比が100%を超えると赤で出ます。今月は月の途中までの金額です。</p>
         </div>
 
@@ -826,26 +827,26 @@
   <div id="toast" class="toast" hidden></div>
   <div id="loading" class="loading" hidden><div class="loading-box"><span class="spinner"></span>読みこみ中…</div></div>
 
-  <script src="../js/common.js?v=20270101e"></script>
-  <script src="../js/calendar.js?v=20270101e"></script>
-  <script src="js/admin.js?v=20270101e"></script>
-  <script src="js/shiftui.js?v=20270101e"></script>
+  <script src="../js/common.js?v=20270101f"></script>
+  <script src="../js/calendar.js?v=20270101f"></script>
+  <script src="js/admin.js?v=20270101f"></script>
+  <script src="js/shiftui.js?v=20270101f"></script>
   <!-- 右側に出す説明（必要なときだけ。どの画面でも） -->
   <aside id="side-guide" class="side-guide" hidden>
     <div class="side-guide-head">📖 取扱説明<button type="button" id="side-guide-close">✕ 閉じる</button></div>
     <div class="side-guide-scroll"><div id="side-guide-box" class="guide-box"></div></div>
   </aside>
 
-  <script src="../js/guide.js?v=20270101e"></script>
-  <script src="js/manage.js?v=20270101e"></script>
-  <script src="js/payslip.js?v=20270101e"></script>
-  <script src="js/csv.js?v=20270101e"></script>
-  <script src="js/staffimport.js?v=20270101e"></script>
-<script src="js/monthbulk.js?v=20270101e"></script>
-<script src="js/leaveimport.js?v=20270101e"></script>
-<script src="js/shiftimport.js?v=20270101e"></script>
-<script src="js/tablesort.js?v=20270101e"></script>
-<script src="js/cards.js?v=20270101e"></script>
+  <script src="../js/guide.js?v=20270101f"></script>
+  <script src="js/manage.js?v=20270101f"></script>
+  <script src="js/payslip.js?v=20270101f"></script>
+  <script src="js/csv.js?v=20270101f"></script>
+  <script src="js/staffimport.js?v=20270101f"></script>
+<script src="js/monthbulk.js?v=20270101f"></script>
+<script src="js/leaveimport.js?v=20270101f"></script>
+<script src="js/shiftimport.js?v=20270101f"></script>
+<script src="js/tablesort.js?v=20270101f"></script>
+<script src="js/cards.js?v=20270101f"></script>
   <script>
     // 見出しを、選んだメニューの名前にする
     Array.prototype.forEach.call(document.querySelectorAll('#admin-nav button'), function (b) {

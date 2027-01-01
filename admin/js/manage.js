@@ -406,10 +406,10 @@ function renderStaffTable(data) {
       // ほかの拠点：拠点名だけ（給料は出さない）
       if (a.other) return '<span class="assign-line other"><b class="al-loc">' + escapeHtml(a.location) + '</b>でも勤務</span>';
       const mine = adminInfo.locations.indexOf(a.location) >= 0;
-      return '<span class="assign-line' + (mine ? '' : ' other') + '"><b class="al-loc">' + escapeHtml(a.location) + '</b>' + a.payType + ' ' + yen(a.amount) +
+      return '<span class="assign-line' + (mine ? '' : ' other') + '"><b class="al-loc">' + escapeHtml(a.location) +  '</b>' + a.payType + ' ' + (a.amountHidden ? '（金額は非公開）' : yen(a.amount)) +
         (a.payType === '月給' ? '（' + (a.monthlyHours || 160) + '時間）' : '') + '</span>' +
         (a.changes || []).map(function (c) {
-          return '<span class="assign-line change">→ ' + dayText(c.start) + 'から ' + c.payType + ' ' + yen(c.amount) + '</span>';
+          return '<span class="assign-line change">→ ' + dayText(c.start) + 'から ' + c.payType + ' ' + (c.amountHidden ? '（金額は非公開）' : yen(c.amount)) + '</span>';
         }).join('');
     }).join('') || '<span class="assign-line other">所属なし</span>';
     const extra = (s.payMethod || s.payDay ? '<span class="assign-line change">支払い：' + escapeHtml([s.payMethod, s.payDay].filter(Boolean).join('・')) + '</span>' : '') +
@@ -523,7 +523,7 @@ function renderAssignRows(s) {
       '<div class="as-fields"><select class="as-type">' + ['時給', '日当', '月給'].map(function (t) {
         return '<option' + (pay === t ? ' selected' : '') + '>' + t + '</option>';
       }).join('') + '</select>' +
-      '<input class="as-amount" type="number" inputmode="numeric" placeholder="金額（円）" value="' + (a && a.amount ? a.amount : '') + '">' +
+      '<input class="as-amount" type="number" inputmode="numeric" placeholder="' + (a && a.amountHidden ? '非公開（月給のままなら変わりません）' : '金額（円）') + '" value="' + (a && a.amount ? a.amount : '') + '">' +
       '<input class="as-hours" type="number" inputmode="numeric" placeholder="所定時間" value="' + (a && a.monthlyHours ? a.monthlyHours : 160) + '"' +
       (pay === '月給' ? '' : ' hidden') + ' title="月の所定労働時間"></div>' +
       '<p class="note as-hours-note"' + (pay === '月給' ? '' : ' hidden') + '>右の数字は「月の所定労働時間」です。その月の勤務がこれを超えた分が残業になります。月給は、金額を空（0円）のまま登録して、あとで入れることもできます。</p>' +
@@ -546,7 +546,7 @@ function dayText(d) {
 // 拠点ごとの「給料の変更」一覧と、追加の入力欄
 function payChangeHtml(a) {
   const list = (a.changes || []).map(function (c) {
-    return '<div class="pc-line"><span>' + dayText(c.start) + ' から ' + c.payType + ' ' + yen(c.amount) +
+    return '<div class="pc-line"><span>' + dayText(c.start) +  ' から ' + c.payType + ' ' + (c.amountHidden ? '（金額は非公開）' : yen(c.amount)) +
       (c.payType === '月給' ? '（' + (c.monthlyHours || 160) + '時間）' : '') + '</span>' +
       '<button type="button" class="mini btn-del pc-del" data-start="' + c.start + '">取消</button></div>';
   }).join('');

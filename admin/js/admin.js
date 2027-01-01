@@ -835,7 +835,7 @@ function renderPayroll(res) {
       if (locs.length > 1) html += '<tr class="sub loc-sub"><td colspan="10">' + escapeHtml(loc) + ' 小計</td><td>' + yen(sum) + '</td></tr>';
     });
   }
-  html += '<tr class="grand"><td colspan="10">合計</td><td>' + yen(res.total) + '</td></tr>';
+  html += '<tr class="grand"><td colspan="10">合計' + (res.maskedCount ? '<span class="off">月給の人（' + res.maskedCount + '人）の金額は、オーナーだけが見られます。合計にも入っていません</span>' : '') + '</td><td>' + yen(res.total) + '</td></tr>';
   $('pay-table').classList.toggle('by-loc', view !== 'person');
   $('pay-body').innerHTML = res.rows.length ? html : '<tr><td colspan="11">この条件の勤務はありません</td></tr>';
   // 狭い画面ではカード形で出すので、マスごとに見出しの名前を持たせる（CSS が data-label を出す）
@@ -882,6 +882,10 @@ function renderNetTable(res) {
     const btn = editable ? '<button class="mini btn-edit dm-open" data-i="' + i + '">手当・天引きを入力</button>' : '';
     const locs = locsOf[p.member] || [];
     const tag = locs.length > 1 ? '<span class="multi-tag csv-skip">かけもち</span>' + (showLocs ? '<span class="off csv-skip">' + locs.map(escapeHtml).join('・') + '</span>' : '') : '';
+    if (p.masked) {
+      return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + tag + '<span class="off csv-skip">金額は非公開</span></td><td>—</td><td>—</td><td>—</td><td>—</td><td>' +
+        escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>—</td><td>' + (p.published ? '<span class="pub">公開 ' + escapeHtml(p.published) + '</span>' : '—') + '</td><td></td></tr>';
+    }
     const cash = cashCellHtml(p, i);
     if (p.carryOnly) {
       return '<tr class="carry-only" data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + '<span class="off csv-skip">この月の勤務なし</span></td><td>—</td><td>—</td><td>—</td><td>—</td><td>' +
@@ -1117,6 +1121,12 @@ function payRowHtml(r, o) {
   }).join('') : r.payType === '月給' ? '月給 ' + yen(r.amount) + '<span class="off">時間単価 ' + yen(r.rate) + '</span>' : r.payType + ' ' + yen(r.amount);
   const off = function (on) { return on ? '' : '<span class="off">割増なし</span>'; };
   const m = escapeHtml(r.member);
+  // 月給（固定給）の人の金額は、オーナーだけが見られる：日数と時間だけ出す
+  if (r.masked) {
+    const nm = o.first ? '<span class="pay-name"><b>' + m + '</b></span>' + (o.multi ? '<span class="multi-tag csv-skip">かけもち</span>' : '') : '<span class="pay-more csv-skip">└ 同じ人</span><span hidden>' + m + '</span>';
+    return '<tr class="' + (o.cls || '') + '" data-member="' + m + '"><td>' + nm + '</td><td>' + escapeHtml(r.location) + '</td><td>' + r.payType + '<span class="off">金額は非公開</span></td><td>' +
+      r.days + '日</td><td>' + r.work + '</td><td>' + r.overtimeTime + '</td><td>' + r.nightTime + '</td><td>—</td><td>—</td><td>—</td><td><b>—</b></td></tr>';
+  }
   // 名前の欄：チェックと「明細」は、その人の最初の行に。かけもちの人には印を付ける
   let name;
   if (o.first) {
@@ -1676,6 +1686,7 @@ function loadLaborCost() {
 }
 function renderLaborCost() {
   if (!laborData) return;
+  $('lc-fixed-note').hidden = !laborData.fixedHidden;
   const loc = $('lc-loc').value;
   const list = laborData.locations.filter(function (l) { return !loc || l.location === loc; });
   const add = function (a, b) { return a === null ? b : b === null ? a : a + b; };
