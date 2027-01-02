@@ -1754,7 +1754,7 @@ function addOnceLine(item, amount) {
   const div = document.createElement('div');
   div.className = 'alw-line';
   div.innerHTML = '<input type="text" class="alw-name" list="dm-alw-names" placeholder="例：冬のボーナス" value="' + escapeHtml(item || '') + '">' +
-    '<input type="number" min="0" inputmode="numeric" class="alw-amt" placeholder="金額" value="' + (amount === '' || amount === undefined ? '' : amount) + '"> 円' +
+    '<input type="number" class="alw-amt" placeholder="金額（天引きは −）" value="' + (amount === '' || amount === undefined ? '' : amount) + '"> 円' +
     '<button type="button" class="mini btn-del alw-x">消す</button>';
   div.querySelector('.alw-x').onclick = function () { div.remove(); };
   $('dm-once').appendChild(div);

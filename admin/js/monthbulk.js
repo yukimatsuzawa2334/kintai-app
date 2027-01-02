@@ -77,7 +77,7 @@ function renderMonthBulk(extraCols, keep) {
   const cell = function (kind, col, c, old) {
     if (!c) return '<td class="mb-none" title="この人には付いていない項目です">—</td>';
     const v = old !== undefined ? old : c.value;
-    return '<td><input type="number" min="0" inputmode="numeric" data-kind="' + kind + '" data-col="' + escapeHtml(col) + '" value="' + escapeHtml(v) + '" placeholder="' + escapeHtml(c.hint) + '"></td>';
+    return '<td><input type="number"' + (kind === 'alw' ? '' : ' min="0" inputmode="numeric"') + ' data-kind="' + kind + '" data-col="' + escapeHtml(col) + '" value="' + escapeHtml(v) + '" placeholder="' + escapeHtml(c.hint) + '"></td>';
   };
   $('mb-body').innerHTML = m.people.map(function (p) {
     const k = keep && keep[p.member];
