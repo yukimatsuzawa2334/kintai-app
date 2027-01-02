@@ -338,3 +338,7 @@ label input, label select { display: block; width: 100%; margin-top: 6px; paddin
 .cm-pays { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
 .cm-pays span { font-size: 12px; background: #eef3f9; border-radius: 8px; padding: 2px 8px; }
 .cm-wait { color: #8a94a6; font-size: 12px; }
+
+/* 月の表：区分の名前（マスの中）と、色の見方 */
+.mt-chip .mt-task { display: block; font-size: 9px; line-height: 1.15; max-width: 100%; overflow: hidden; white-space: nowrap; }
+.mt-legend { margin: 0 0 8px; font-size: 12px; color: #556; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }

@@ -946,7 +946,7 @@ function renderMonthTable(r) {
         days.map(function (date) {
           return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '">' + mine.filter(function (s) { return s.date === date; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }).map(function (s) {
             const g = groups.length ? groups.indexOf(s.task) : -2;
-            return '<span class="mt-chip' + (s.status !== '確定' ? ' tentative' : '') + (g >= 0 ? ' g' + (g % 8) : g === -1 ? ' gx' : '') + '">' + t(s.start) + '<br>' + (s.end <= s.start ? '翌' : '') + t(s.end) + '</span>';
+            return '<span class="mt-chip' + (s.status !== '確定' ? ' tentative' : '') + (g >= 0 ? ' g' + (g % 8) : g === -1 ? ' gx' : '') + '">' + t(s.start) + '<br>' + (s.end <= s.start ? '翌' : '') + t(s.end) + (s.task ? '<small class="mt-task">' + escapeHtml(s.task) + '</small>' : '') + '</span>';
           }).join('') + '</td>';
         }).join('') + '</tr>';
     }).join('');
@@ -955,7 +955,10 @@ function renderMonthTable(r) {
       shifts.forEach(function (s) { if (s.date === date) n[s.member] = 1; });
       return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '">' + (Object.keys(n).length || '') + '</td>';
     }).join('') + '</tr>';
-    return '<div class="panel mt-panel"><h3>' + escapeHtml(loc) + '</h3><div class="mt-scroll"><table class="mt">' + head + body + foot + '</table></div></div>';
+    // 区分の色の見方（区分を決めている拠点だけ）
+    const legend = groups.length ? '<p class="mt-legend">区分：' + groups.map(function (g, i) { return '<span class="task-chip" style="background:' + GROUP_COLORS[i % GROUP_COLORS.length] + '">' + escapeHtml(g) + '</span>'; }).join('') +
+      (shifts.some(function (s) { return groups.indexOf(s.task) < 0; }) ? '<span class="task-chip" style="background:#90a4ae">区分なし</span>' : '') + '</p>' : '';
+    return '<div class="panel mt-panel"><h3>' + escapeHtml(loc) + '</h3>' + legend + '<div class="mt-scroll"><table class="mt">' + head + body + foot + '</table></div></div>';
   }).join('') + '<p class="hint">横にスクロールできます。名前の右のカッコは、この月のシフトの回数です（「未2」は、そのうち未確定が2回）。<span class="tent-legend">しま模様＝未確定</span>。日にちをタップすると、その日のタイムテーブルが見られます。</p>';
   Array.prototype.forEach.call($('m-table').querySelectorAll('[data-date]'), function (el) {
     el.onclick = function () { openDay(el.dataset.date); };
