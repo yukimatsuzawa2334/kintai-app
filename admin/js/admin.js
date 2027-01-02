@@ -471,6 +471,14 @@ function timelineRange(items) {
   let from = 9 * 60, to = 18 * 60;
   // 前の日から続く夜勤は、その日の0時からの分だけを見る
   items.forEach(function (v) { const sp = shiftSpan(v.s); from = Math.min(from, Math.max(0, sp[0] + v.off)); to = Math.max(to, sp[1] + v.off); });
+  // 本人のもとの希望（確定のうしろに薄く出す分）も、表に入るように広げる
+  items.forEach(function (v) {
+    if (!v.s.wish || v.off) return;
+    const a = toMinutes(v.s.wish.start);
+    let b = toMinutes(v.s.wish.end);
+    if (b <= a) b += 1440;
+    from = Math.min(from, a); to = Math.max(to, b);
+  });
   return [Math.floor(from / 60) * 60, Math.ceil(to / 60) * 60];
 }
 
@@ -694,8 +702,17 @@ function timelineRowHtml(s, i, range, off) {
   const tent = s.status === '未確定';
   // 本人が「所属の全拠点でOK」で出した希望（ほかの拠点にも同じ希望が出ている。どこかで確定すると、ほかの拠点の分は消える）
   const anyTag = tent && s.anywhere ? '<small class="tl-tag any">他拠点も可</small>' : '';
-  return '<div class="tl-row" title="' + escapeHtml((tent ? '未確定' + (s.source === '希望' ? '（本人の希望' + (s.anywhere ? '・所属の全拠点でOK' : '') + '）' : '') + '　' : '') + (s.memo || '')) + '"><span class="tl-name" data-i="' + i + '" data-member="' + escapeHtml(s.member) + '">' + escapeHtml(s.member) + tag + anyTag +
-    '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '"><div class="tl-bar' + (tent ? ' tentative' : '') + '" data-i="' + i +
+  // 確定したシフトのうしろに、本人がもともと出していた希望の時間を薄い色で出す（確定のあとの時間調整に使う）
+  let wish = '', wishTitle = '';
+  if (s.wish) {
+    const wa = toMinutes(s.wish.start);
+    let wb = toMinutes(s.wish.end);
+    if (wb <= wa) wb += 1440;
+    wish = '<div class="tl-wish" style="left:' + ((wa - range[0]) / total * 100) + '%;width:' + ((wb - wa) / total * 100) + '%;background:' + color + '"></div>';
+    wishTitle = '本人のもとの希望：' + (s.wish.allDay ? '終日OK（' : '') + shiftTimeText({ start: s.wish.start, end: s.wish.end }) + (s.wish.allDay ? '）' : '') + '　';
+  }
+  return '<div class="tl-row" title="' + escapeHtml(wishTitle + (tent ? '未確定' + (s.source === '希望' ? '（本人の希望' + (s.anywhere ? '・所属の全拠点でOK' : '') + '）' : '') + '　' : '') + (s.memo || '')) + '"><span class="tl-name" data-i="' + i + '" data-member="' + escapeHtml(s.member) + '">' + escapeHtml(s.member) + tag + anyTag +
+    '</span><div class="tl-track" data-member="' + escapeHtml(s.member) + '" style="' + window._tlGrid + '">' + wish + '<div class="tl-bar' + (tent ? ' tentative' : '') + '" data-i="' + i +
     '" style="left:' + left + '%;width:' + width + '%;background:' + color + '"><span class="lbl"' + (left < 0 ? ' style="margin-left:' + (-left / width * 100) + '%"' : '') + '>' + shiftTimeText(s) + (s.task ? ' ' + escapeHtml(s.task) : '') +
     '</span><span class="h hl"></span><span class="h hr"></span></div></div></div>';
 }
