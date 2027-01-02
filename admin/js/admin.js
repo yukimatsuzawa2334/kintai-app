@@ -880,6 +880,9 @@ function renderPayroll(res) {
 let lastPayroll = null;
 function renderNetTable(res) {
   lastPayroll = res;
+  // 伝票アプリからの特別手当の自動取り込みの結果（あるときだけ）
+  $('special-sync-note').hidden = !res.specialSync;
+  if (res.specialSync) $('special-sync-note').textContent = '🔄 特別手当の自動取り込み（' + res.specialSync.time + '）：' + res.specialSync.status + '。' + res.specialSync.message;
   const people = res.people || [];
   const alwItems = res.allowanceItems || [];
   // かけもちかどうか・どの拠点の人かは、上の給料の表の行（拠点ごとの行）から数える
