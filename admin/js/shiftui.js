@@ -83,7 +83,7 @@ function dayMenuItems(date) {
   const label = (d.getMonth() + 1) + '/' + d.getDate();
   const items = [{ label: '＋ ' + label + ' にシフトを追加', action: function () { openShiftDialog(null, date); } }];
   usableTemplates(shiftLocation).forEach(function (t) {
-    items.push({ label: '　' + t.name + '（' + shiftTimeText(t) + '）で追加', action: function () { openShiftDialog(null, date, t); } });
+    items.push({ label: '　' + t.name + '（' + tplTimeText(t) + '）で追加', action: function () { openShiftDialog(null, date, t); } });
   });
   const list = adminShiftList.filter(function (s) { return s.date === date; });
   if (list.length) items.push('-');
@@ -118,13 +118,30 @@ function usableTemplates(location) {
   return (adminInfo.templates || []).filter(function (t) { return !t.location || t.location === location; });
 }
 
+// テンプレの時間の書き方（中抜けがあれば「6:00〜10:00 ／ 16:00〜21:00」）
+function tplTimeText(t) {
+  return shiftTimeText(t) + (t.start2 && t.end2 ? ' ／ ' + shiftTimeText({ start: t.start2, end: t.end2 }) : '');
+}
+
+// 追加フォームの「中抜けのあと（2つめの時間）」を出す・かくす。修正のときは使わない
+function setSplit(on, start2, end2) {
+  const can2 = !editingShiftId;
+  $('s-split').hidden = !(on && can2);
+  $('s-split-on').hidden = !can2 || (on && can2);
+  $('s-start2').value = on && can2 ? (start2 || '') : '';
+  $('s-end2').value = on && can2 ? (end2 || '') : '';
+}
+function splitOn() { return !$('s-split').hidden; }
+$('s-split-on').onclick = function () { setSplit(true, '', ''); renderTemplateChips(); $('s-start2').focus(); };
+$('s-split-off').onclick = function () { setSplit(false); renderTemplateChips(); };
+
 // 追加フォームにテンプレのボタンを並べる
 function renderTemplateChips() {
   const loc = $('s-location').value;
   const list = usableTemplates(loc);
   $('s-templates').innerHTML = (list.length ? list.map(function (t, i) {
-    const on = $('s-start').value === t.start && $('s-end').value === t.end ? ' on' : '';
-    return '<span class="tpl' + on + '" data-i="' + i + '">' + escapeHtml(t.name) + '<small>' + shiftTimeText(t) + '</small>' +
+    const on = $('s-start').value === t.start && $('s-end').value === t.end && (splitOn() ? $('s-start2').value : '') === (t.start2 || '') && (splitOn() ? $('s-end2').value : '') === (t.end2 || '') ? ' on' : '';
+    return '<span class="tpl' + on + '" data-i="' + i + '">' + escapeHtml(t.name) + '<small>' + tplTimeText(t) + '</small>' +
       '<b class="tpl-del" data-i="' + i + '" title="テンプレを削除">×</b></span>';
   }).join('') : '<span class="note">テンプレはまだありません</span>');
   Array.prototype.forEach.call($('s-templates').querySelectorAll('.tpl'), function (el) {
@@ -133,6 +150,7 @@ function renderTemplateChips() {
       if (e.target.classList.contains('tpl-del')) return deleteTemplate(t);
       $('s-start').value = t.start;
       $('s-end').value = t.end;
+      setSplit(!!t.start2, t.start2, t.end2);   // 中抜けのテンプレは、2つめの時間も入れる（修正のときは1つめだけ）
       renderTemplateChips();
     };
   });
@@ -145,6 +163,10 @@ function saveTemplate() {
   const name = prompt('テンプレの名前（例：早番）\n' + $('s-location').value + ' 用として保存します', '');
   if (!name) return;
   const data = { name: name.trim(), location: $('s-location').value, start: start, end: end };
+  if (splitOn()) {
+    if (!$('s-start2').value || !$('s-end2').value) return toast('中抜けのあとの開始と終了を入れてください', true);
+    data.start2 = $('s-start2').value; data.end2 = $('s-end2').value;
+  }
   call('adminSaveTemplate', admin.name, admin.pin, data).then(function (list) {
     adminInfo.templates = list;
     renderTemplateChips();

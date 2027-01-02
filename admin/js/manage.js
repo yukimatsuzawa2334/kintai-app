@@ -152,7 +152,7 @@ function renderTemplateTable() {
   // 修正中のテンプレが消されていたら、修正をやめる
   if (editingTpl && !list.some(function (t) { return t.name === editingTpl.name && (t.location || '') === editingTpl.location; })) {
     editingTpl = null;
-    ['tpl-name', 'tpl-start', 'tpl-end'].forEach(function (id) { $(id).value = ''; });
+    ['tpl-name', 'tpl-start', 'tpl-end', 'tpl-start2', 'tpl-end2'].forEach(function (id) { $(id).value = ''; });
     tplFormMode();
   }
   // 拠点の絞り込み（選んだ拠点のテンプレと、全拠点で使うテンプレを出す）
@@ -166,7 +166,7 @@ function renderTemplateTable() {
     if (loc && t.location && t.location !== loc) return '';
     const editing = editingTpl && editingTpl.name === t.name && editingTpl.location === t.location;
     return '<tr' + (editing ? ' class="tpl-editing"' : '') + '><td class="mt-name">' + escapeHtml(t.name) + '</td><td>' + (t.location ? '<b class="al-loc">' + escapeHtml(t.location) + '</b>' : '<b class="al-loc al-all">全拠点</b>') + '</td><td class="mt-time">' + t.start + '〜' +
-      (t.end <= t.start ? '<span class="mt-next">翌</span>' : '') + t.end + '</td><td class="mt-act"><button class="mini btn-edit tpl-row-edit" data-i="' + i + '">修正</button><button class="mini btn-del tpl-row-del" data-i="' + i + '">削除</button></td></tr>';
+      (t.end <= t.start ? '<span class="mt-next">翌</span>' : '') + t.end + (t.start2 ? '<span class="tpl-split">中抜け → ' + t.start2 + '〜' + (t.end2 <= t.start2 ? '<span class="mt-next">翌</span>' : '') + t.end2 + '</span>' : '') + '</td><td class="mt-act"><button class="mini btn-edit tpl-row-edit" data-i="' + i + '">修正</button><button class="mini btn-del tpl-row-del" data-i="' + i + '">削除</button></td></tr>';
   }).join('') || '<tr><td colspan="4">' + (loc ? escapeHtml(loc) + ' のテンプレはまだありません' : 'テンプレはまだありません') + '</td></tr>';
   const tplLocKeep = $('tpl-loc').value;
   $('tpl-loc').innerHTML = (masterData && masterData.canEditLocations ? '<option value="">全拠点で使う</option>' : '') +
@@ -190,13 +190,15 @@ function startEditTemplate(t) {
   $('tpl-name').value = t.name;
   $('tpl-start').value = t.start;
   $('tpl-end').value = t.end;
+  $('tpl-start2').value = t.start2 || '';
+  $('tpl-end2').value = t.end2 || '';
   tplFormMode();
   renderTemplateTable();
   $('tpl-name').focus();
 }
 function stopEditTemplate() {
   editingTpl = null;
-  ['tpl-name', 'tpl-start', 'tpl-end'].forEach(function (id) { $(id).value = ''; });
+  ['tpl-name', 'tpl-start', 'tpl-end', 'tpl-start2', 'tpl-end2'].forEach(function (id) { $(id).value = ''; });
   tplFormMode();
   renderTemplateTable();
 }
@@ -208,9 +210,10 @@ function tplFormMode() {
 }
 
 $('tpl-add-btn').onclick = function () {
-  const data = { name: $('tpl-name').value.trim(), location: $('tpl-loc').value, start: $('tpl-start').value, end: $('tpl-end').value };
+  const data = { name: $('tpl-name').value.trim(), location: $('tpl-loc').value, start: $('tpl-start').value, end: $('tpl-end').value, start2: $('tpl-start2').value, end2: $('tpl-end2').value };
   if (!data.name) return toast('テンプレの名前を入れてください', true);
   if (!data.start || !data.end) return toast('開始と終了の時刻を入れてください', true);
+  if (!data.start2 !== !data.end2) return toast('中抜けのあとの時間は、開始と終了の両方を入れてください', true);
   if (editingTpl) data.original = editingTpl;
   call('adminSaveTemplate', admin.name, admin.pin, data).then(function (list) {
     adminInfo.templates = list;

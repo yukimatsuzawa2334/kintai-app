@@ -748,6 +748,7 @@ function openShiftDialog(s, date, preset) {
   $('s-task').oninput = markTaskPick;
   $('s-delete').hidden = !s;
   $('s-to-leave').hidden = !!s;
+  setSplit(!s && !!preset.start2, preset.start2, preset.end2);
   renderTemplateChips();
   $('shift-dialog').hidden = false;
 }
@@ -797,11 +798,24 @@ function saveShift() {
     start: $('s-start').value, end: $('s-end').value, memo: $('s-memo').value, task: $('s-task').value, status: $('s-status').value,
     onlyHere: !$('s-onlyhere-wrap').hidden && $('s-onlyhere').checked,
   };
+  // 中抜け：2つめの時間も、同じ内容でもう1つ登録する（追加のときだけ）
+  const second = !editingShiftId && splitOn() ? Object.assign({}, data, { start: $('s-start2').value, end: $('s-end2').value }) : null;
+  if (second && (!second.start || !second.end)) { done(); return toast('中抜けのあとの開始と終了を入れてください（使わないときは「2つめを外す」を押します）', true); }
+  if (second && data.end > data.start && second.start < data.end) { done(); return toast('中抜けのあとの開始は、1つめの終了よりあとにしてください', true); }
   saveShiftChecked(data).then(function () {
-    done();
     window._lastShift = { start: data.start, end: data.end };
+    if (!second) return;
+    return saveShiftChecked(second).catch(function (e) {
+      // 1つめは入っているので、表を出し直してから、2つめだけ入らなかったことを伝える
+      loadShifts();
+      setSplit(false);
+      $('s-start').value = second.start; $('s-end').value = second.end;
+      throw new Error('1つめ（' + shiftTimeText(data) + '）は登録しました。2つめ（' + shiftTimeText(second) + '）は登録できませんでした：' + e.message);
+    });
+  }).then(function () {
+    done();
     $('shift-dialog').hidden = true;
-    toast('シフトを保存しました');
+    toast(second ? 'シフトを2つ保存しました（' + shiftTimeText(data) + ' ／ ' + shiftTimeText(second) + '）' : 'シフトを保存しました');
     loadShifts();
   }).catch(function (e) { done(); showError(e); });
 }
@@ -1886,7 +1900,7 @@ function monthCellMenuItems(member, date) {
   const label = (d.getMonth() + 1) + '/' + d.getDate() + '(' + '日月火水木金土'[d.getDay()] + ')';
   const items = [{ title: member + '　' + label }, { label: '＋ シフトを追加', action: function () { openShiftDialog(null, date, { member: member }); } }];
   usableTemplates(shiftLocation).forEach(function (t) {
-    items.push({ label: '　' + t.name + '（' + shiftTimeText(t) + '）で追加', action: function () { openShiftDialog(null, date, Object.assign({}, t, { member: member })); } });
+    items.push({ label: '　' + t.name + '（' + tplTimeText(t) + '）で追加', action: function () { openShiftDialog(null, date, Object.assign({}, t, { member: member })); } });
   });
   items.push('-', { label: '🌴 休暇を入れる', action: function () { openLeaveDialog(null, date, member); } });
   return items;
