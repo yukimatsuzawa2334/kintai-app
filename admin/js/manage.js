@@ -255,12 +255,16 @@ function renderLocationTable(data) {
         '<input type="time" class="vt" data-loc="' + escapeHtml(l.name) + '" data-key="viewEnd" value="' + (l.viewEnd || '') + '"></span>';
     const close = !can ? (l.closeTime || 'なし')
       : '<input type="time" class="ct" data-loc="' + escapeHtml(l.name) + '" value="' + (l.closeTime || '') + '">';
+    let slipOpts = '<option value="">確かめてから公開</option>';
+    for (let dd = 1; dd <= 28; dd++) slipOpts += '<option value="' + dd + '"' + (l.slipAuto === dd ? ' selected' : '') + '>自動：毎月' + dd + '日</option>';
+    const slip = !can ? (l.slipAuto ? '自動：毎月' + l.slipAuto + '日' : '確かめてから公開') : '<select class="slip-sel" data-loc="' + escapeHtml(l.name) + '">' + slipOpts + '</select>';
     return '<tr><td>' + escapeHtml(l.name) + '</td><td>' + sel(l.name, 'overtime', l.overtime, can) + '</td><td>' +
-      sel(l.name, 'night', l.night, can) + '</td><td>' + view + '</td><td>' + close + '</td><td><span class="loc-btns">' + ren + del + '</span></td></tr>';
-  }).join('') || '<tr><td colspan="6">拠点がまだありません</td></tr>';
+      sel(l.name, 'night', l.night, can) + '</td><td>' + view + '</td><td>' + close + '</td><td>' + slip + '</td><td><span class="loc-btns">' + ren + del + '</span></td></tr>';
+  }).join('') || '<tr><td colspan="7">拠点がまだありません</td></tr>';
   $('loc-add').hidden = false;
   $('loc-note').textContent = '「シフト表の時間」は、シフトの画面のカレンダーの下の表で見る時間です（例：10:00〜06:00 なら翌朝6時まで）。空欄なら、その日のシフトに合わせて自動。' +
     '「勤怠の締め時間」を入れると、退勤を押し忘れた人は、その時刻で自動的に退勤になります（打刻の画面に確認のお知らせが出ます）。だれも働いていない時刻（例：05:00）にしてください。' +
+    '「明細の公開」を「自動」にすると、毎月その日の朝に、前の月の給与明細がスタッフのスマホに自動で公開されます（まだ公開していない人だけ。かけもちの人は、働いた拠点が全部「自動」のときだけ）。「確かめてから公開」なら、給料の画面で管理者が公開します。' +
     '残業代・深夜手当は、選ぶとすぐに保存されます。設定の変更と削除は、自分の担当拠点だけできます。' +
     '追加した拠点は、自分の担当拠点に入ります。打刻の記録がある拠点は削除できません。';
   bindLocationTable(data);
@@ -268,7 +272,19 @@ function renderLocationTable(data) {
 
 // 拠点の表のボタンや選択肢に処理をつなぐ
 function bindLocationTable(data) {
-  Array.prototype.forEach.call($('loc-body').querySelectorAll('select'), function (s) {
+  // 明細の公開（確かめてから／自動）。選ぶとすぐ保存
+  Array.prototype.forEach.call($('loc-body').querySelectorAll('.slip-sel'), function (s) {
+    s.onchange = function () {
+      const l = data.locations.find(function (x) { return x.name === s.dataset.loc; });
+      const v = s.value;
+      if (v && !confirm(l.name + ' の給与明細を、毎月' + v + '日の朝に自動で公開します。\n\n・公開されるのは、前の月の明細です（まだ公開していない人だけ）。\n・打刻の直しや、手当・天引きの入力は、' + v + '日より前に済ませてください。\n・今日がもう' + v + '日を過ぎていて、前の月の明細をまだ公開していない人がいれば、次の朝に公開されます。')) { s.value = l.slipAuto || ''; return; }
+      call('adminSaveLocation', admin.name, admin.pin, { name: l.name, overtime: l.overtime, night: l.night, slipAuto: v }).then(function (d) {
+        toast(l.name + ' の明細の公開を「' + (v ? '自動：毎月' + v + '日' : '確かめてから公開') + '」にしました');
+        renderMaster(d);
+      }).catch(function (e) { showError(e); loadMaster(); });
+    };
+  });
+  Array.prototype.forEach.call($('loc-body').querySelectorAll('select.mini-sel'), function (s) {
     s.onchange = function () {
       const l = data.locations.find(function (x) { return x.name === s.dataset.loc; });
       const next = { name: l.name, overtime: l.overtime, night: l.night };
