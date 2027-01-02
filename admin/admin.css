@@ -880,3 +880,23 @@ table.as-cards td input, table.as-cards td select { max-width: 100%; }
 @container netbox (max-width: 945px) {
   .net-table tr[data-member] td:has(> .zero:only-child) { display: none; }
 }
+
+/* 給料の表の右の3列（特別手当・天引き・差引支給額）：人ごとの金額 */
+#pay-table th:nth-child(n+12), #pay-table td:nth-child(n+12) { text-align: right; }
+#pay-table th:nth-child(12), #pay-table tr[data-member] td:nth-child(12), #pay-table tr.grand td:nth-child(3) { border-left: 2px solid #c5cedb; }
+#pay-table th:nth-child(14), #pay-table tr[data-member]:not(.psub) td:nth-child(14) { background: #f3f7fc; }
+#pay-table tr[data-member] td:nth-child(14) b { font-size: 14px; }
+#pay-table td.net-multi { text-align: right; border-left: 2px solid #c5cedb; }
+#pay-table td.net-multi .off { display: inline; }
+#pay-table tr.psub td:nth-child(n+3) { text-align: right; }
+@container paybox (max-width: 920px) {
+  #pay-table tr[data-member] td:nth-child(11) { order: 2; margin-left: 0; font-size: 13px; }
+  #pay-table tr[data-member] td:nth-child(n+12) { order: 2; font-size: 13px; border-left: 0 !important; }
+  #pay-table tr[data-member] td:nth-child(n+12)::before { display: inline; margin-right: 4px; }
+  #pay-table tr[data-member] td:nth-child(14) { order: 1; margin-left: auto; font-size: 16px; }
+  #pay-table tr[data-member] td:nth-child(11):has(.zero) { display: none; }
+  #pay-table tr[data-member] td:empty { display: none; }
+  #pay-table td.net-multi { order: 1; margin-left: auto; }
+  #pay-table tr.grand, #pay-table tr.sub { flex-wrap: wrap; }
+  #pay-table tr.grand td[data-label]::before, #pay-table tr.sub td[data-label]::before { display: inline; margin-right: 4px; color: inherit; opacity: .7; }
+}
