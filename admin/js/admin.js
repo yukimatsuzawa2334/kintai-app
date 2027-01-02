@@ -849,7 +849,7 @@ function renderPayroll(res) {
       const sum = rows.reduce(function (t, r) { return t + r.total; }, 0);
       html += '<tr class="loc-head"><td colspan="11">📍 ' + escapeHtml(loc) + '<small>' + rows.length + '人</small></td></tr>';
       rows.forEach(function (r) { html += payRowHtml(r, { first: true, multi: counts[r.member] > 1, allSum: sums[r.member], n: counts[r.member] }); });
-      if (locs.length > 1) html += '<tr class="sub loc-sub"><td colspan="10">' + escapeHtml(loc) + ' 小計</td><td>' + yen(sum) + '</td></tr>';
+      if (locs.length > 1) html += '<tr class="sub loc-sub"><td colspan="10">' + escapeHtml(loc) + ' 小計</td><td>' + zYen(sum) + '</td></tr>';
     });
   }
   html += '<tr class="grand"><td colspan="10">合計' + (res.maskedCount ? '<span class="off">月給の人（' + res.maskedCount + '人）の金額は、オーナーだけが見られます。合計にも入っていません</span>' : '') + '</td><td>' + yen(res.total) + '</td></tr>';
@@ -876,6 +876,25 @@ function renderPayroll(res) {
   updatePicked();
 }
 
+// 給料の画面のいちばん上の合計（大きい数字）
+function renderPaySummary(res) {
+  const people = (res.people || []).filter(function (p) { return !p.masked; });
+  const worked = people.filter(function (p) { return !p.carryOnly; });
+  const cash = people.filter(function (p) { return p.cash; });
+  const full = cash.filter(function (p) { return p.cash.full; });
+  const rest = full.reduce(function (t, p) { return t + Math.max(0, p.cash.rest); }, 0);
+  const restN = full.filter(function (p) { return p.cash.rest > 0; }).length;
+  const tile = function (cls, label, value, sub) { return '<div class="ps-tile ' + cls + '"><span>' + label + '</span><b>' + value + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
+  const ded = res.deductionTotal || 0, alw = res.allowanceTotal || 0;
+  $('pay-summary').hidden = !(res.people || []).length;
+  $('pay-summary').innerHTML =
+    tile('', '給料（勤務の分）', yen(res.total), worked.length + '人') +
+    tile('', '特別手当', (alw > 0 ? '＋' : '') + yen(alw), '') +
+    tile('', '天引き', (ded > 0 ? '−' : '') + yen(ded), '') +
+    tile('main', '払う金額（差引支給額）', yen(res.netTotal || 0), res.maskedCount ? '月給の人（' + res.maskedCount + '人）は入っていません' : '') +
+    (full.length ? tile(rest > 0 ? 'warn' : 'done', '手渡しの未払い', rest > 0 ? yen(rest) : '✓ なし', rest > 0 ? restN + '人（前の月からの繰越も含む）' : '手渡しの人は全員支払い済み') : '');
+}
+
 // 天引きと差引支給額・支払い方法の表（人ごと）
 let lastPayroll = null;
 function renderNetTable(res) {
@@ -885,6 +904,7 @@ function renderNetTable(res) {
   if (res.specialSync) $('special-sync-note').textContent = '🔄 特別手当の自動取り込み（' + res.specialSync.time + '）：' + res.specialSync.status + '。' + res.specialSync.message;
   const people = res.people || [];
   const alwItems = res.allowanceItems || [];
+  renderPaySummary(res);
   // かけもちかどうか・どの拠点の人かは、上の給料の表の行（拠点ごとの行）から数える
   const locsOf = {};
   (res.rows || []).forEach(function (r) { (locsOf[r.member] = locsOf[r.member] || []).indexOf(r.location) < 0 && locsOf[r.member].push(r.location); });
@@ -911,7 +931,7 @@ function renderNetTable(res) {
       return '<tr class="carry-only" data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + '<span class="off csv-skip">この月の勤務なし</span></td><td>—</td><td>—</td><td>—</td><td>—</td><td>' +
         escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + cash + '</td><td>—</td><td></td></tr>';
     }
-    return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + tag + '</td><td>' + yen(p.gross) + '</td><td>' + alw + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
+    return '<tr data-member="' + escapeHtml(p.member) + '"><td>' + escapeHtml(p.member) + tag + '</td><td>' + zYen(p.gross) + '</td><td>' + alw + '</td><td>' + ded + '</td><td><b class="' + (p.net < 0 ? 'net-minus' : '') + '">' +
       yen(p.net) + '</b></td><td>' + escapeHtml(p.payMethod) + '</td><td>' + escapeHtml(p.payDay) + '</td><td>' + cash + '</td><td>' + (p.published ? '<span class="pub">公開 ' + escapeHtml(p.published) + '</span>' : '—') + '</td><td>' + btn + '</td></tr>';
   };
   // 手渡しの人の、支払い済み・未払いの合計（小計・合計の行に出す）
@@ -925,7 +945,7 @@ function renderNetTable(res) {
   };
   const sumRow = function (cls, label, list) {
     const sum = function (k) { return list.reduce(function (t, x) { return t + (x.p[k] || 0); }, 0); };
-    return '<tr class="' + cls + '"><td>' + label + '</td><td>' + yen(sum('gross')) + '</td><td>' + yen(sum('allowanceTotal')) + '</td><td>' + yen(sum('deductionTotal')) + '</td><td>' + yen(sum('net')) + '</td><td colspan="2"></td><td>' + cashSumHtml(list.map(function (x) { return x.p; })) + '</td><td colspan="2"></td></tr>';
+    return '<tr class="' + cls + '"><td>' + label + '</td><td>' + zYen(sum('gross')) + '</td><td>' + zYen(sum('allowanceTotal')) + '</td><td>' + zYen(sum('deductionTotal')) + '</td><td>' + zYen(sum('net')) + '</td><td colspan="2"></td><td>' + cashSumHtml(list.map(function (x) { return x.p; })) + '</td><td colspan="2"></td></tr>';
   };
   const all = people.map(function (p, i) { return { p: p, i: i }; });
   let body = '';
@@ -949,7 +969,7 @@ function renderNetTable(res) {
         g.list.map(function (x) { return rowHtml(x.p, x.i, true); }).join('') + (groups.length > 1 ? sumRow('sub loc-sub', g.sub, g.list) : '');
     });
   }
-  $('net-body').innerHTML = people.length ? body + '<tr class="grand"><td>合計</td><td>' + yen(res.total) + '</td><td>' + yen(res.allowanceTotal || 0) + '</td><td>' + yen(res.deductionTotal || 0) + '</td><td>' + yen(res.netTotal || 0) + '</td><td colspan="2"></td><td>' + cashSumHtml(people) + '</td><td colspan="2"></td></tr>'
+  $('net-body').innerHTML = people.length ? body + '<tr class="grand"><td>合計</td><td>' + zYen(res.total) + '</td><td>' + zYen(res.allowanceTotal || 0) + '</td><td>' + zYen(res.deductionTotal || 0) + '</td><td>' + zYen(res.netTotal || 0) + '</td><td colspan="2"></td><td>' + cashSumHtml(people) + '</td><td colspan="2"></td></tr>'
     : '<tr><td colspan="10">この条件の勤務はありません</td></tr>';
   // 狭い画面ではカード形で出すので、マスごとに見出しの名前を持たせる（CSS が data-label を出す）
   const netLabels = ['', '給与', '特別手当', '天引き', '差引支給額', '支払い方法', '支払日', '手渡しの支払い', 'スマホ', ''];
@@ -1133,6 +1153,9 @@ function taxMonthRows(p) {
 }
 
 // 給料の表の1行
+// 0 の数字を目立たなくする（見た目だけ「—」にする。文字は残すので、CSV には 0 のまま出る）
+function zYen(n) { return Number(n) ? yen(n) : '<span class="zero">' + yen(n) + '</span>'; }
+function zText(t) { return /^0(時間|日|分)?$/.test(String(t)) ? '<span class="zero">' + t + '</span>' : t; }
 function payRowHtml(r, o) {
   o = o || { first: true };
   const md = function (d) { return Number(d.slice(5, 7)) + '/' + Number(d.slice(8)); };
@@ -1145,7 +1168,7 @@ function payRowHtml(r, o) {
   if (r.masked) {
     const nm = o.first ? '<span class="pay-name"><b>' + m + '</b></span>' + (o.multi ? '<span class="multi-tag csv-skip">かけもち</span>' : '') : '<span class="pay-more csv-skip">└ 同じ人</span><span hidden>' + m + '</span>';
     return '<tr class="' + (o.cls || '') + '" data-member="' + m + '"><td>' + nm + '</td><td>' + escapeHtml(r.location) + '</td><td>' + r.payType + '<span class="off">金額は非公開</span></td><td>' +
-      r.days + '日</td><td>' + r.work + '</td><td>' + r.overtimeTime + '</td><td>' + r.nightTime + '</td><td>—</td><td>—</td><td>—</td><td><b>—</b></td></tr>';
+      zText(r.days + '日') + '</td><td>' + zText(r.work) + '</td><td>' + zText(r.overtimeTime) + '</td><td>' + zText(r.nightTime) + '</td><td>—</td><td>—</td><td>—</td><td><b>—</b></td></tr>';
   }
   // 名前の欄：チェックと「明細」は、その人の最初の行に。かけもちの人には印を付ける
   let name;
@@ -1157,8 +1180,8 @@ function payRowHtml(r, o) {
     name = '<span class="pay-more csv-skip">└ 同じ人</span><span hidden>' + m + '</span>';
   }
   return '<tr class="' + (o.cls || '') + '" data-member="' + m + '"><td>' + name + '</td><td>' + escapeHtml(r.location) + '</td><td>' + pay + '</td><td>' +
-    r.days + '日</td><td>' + r.work + '</td><td>' + r.overtimeTime + off(r.overtimeOn) + '</td><td>' + r.nightTime + off(r.nightOn) +
-    '</td><td>' + yen(r.base) + '</td><td>' + yen(r.overtimePay) + '</td><td>' + yen(r.nightPay) + '</td><td><b>' + yen(r.total) + '</b></td></tr>';
+    zText(r.days + '日') + '</td><td>' + zText(r.work) + '</td><td>' + zText(r.overtimeTime) + off(r.overtimeOn) + '</td><td>' + zText(r.nightTime) + off(r.nightOn) +
+    '</td><td>' + zYen(r.base) + '</td><td>' + zYen(r.overtimePay) + '</td><td>' + zYen(r.nightPay) + '</td><td><b>' + zYen(r.total) + '</b></td></tr>';
 }
 
 // 給料の表の出し方（拠点ごと／人ごと）。選んだものは、その端末が覚える
