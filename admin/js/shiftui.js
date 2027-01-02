@@ -94,6 +94,8 @@ function dayMenuItems(date) {
   const tent = list.filter(function (s) { return s.status === '未確定'; });
   if (tent.length) {
     items.push({ label: '✅ ' + label + ' の未確定のシフトを確定する（' + tent.length + '件）', action: function () {
+      // 区分を決めている拠点：区分も選べる画面で確定する
+      if (((shiftRule && shiftRule.groups) || []).length && shiftLocation) { openConfirmDay(date, tent.length); return; }
       if (!confirm(label + ' の未確定のシフト ' + tent.length + '件を確定します。\n\n' + tent.map(function (s) { return '・' + s.member + '　' + shiftTimeText(s); }).join('\n') + '\n\nよろしいですか？')) return;
       call('adminConfirmShifts', admin.name, admin.pin, { location: shiftLocation, from: date, to: date }).then(function (r) {
         toast(r.count ? label + ' のシフト ' + r.count + '件を確定しました（' + (r.noticed ? r.noticed + '人にお知らせ' : 'お知らせなし') + '）' + skipNote(r) : r.skipped ? skipNote(r).trim() : '未確定のシフトはありませんでした', false);
@@ -496,11 +498,42 @@ $('confirm-open').onclick = function () {
   $('cf-target').textContent = shiftLocation + '　（この月の未確定：' + tent + '件）';
   $('cf-from').value = month + '-01';
   $('cf-to').value = month + '-' + String(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()).padStart(2, '0');
+  renderConfirmGroups();
   $('confirm-dialog').hidden = false;
 };
+// まとめて確定の画面：期間の未確定のシフトを時間ごとに並べて、区分を選べるようにする（区分を決めている拠点だけ）
+function renderConfirmGroups() {
+  const groups = (shiftRule && shiftRule.groups) || [];
+  const from = $('cf-from').value, to = $('cf-to').value;
+  const slots = {}, keys = [];
+  if (groups.length && shiftLocation) adminShiftList.forEach(function (s) {
+    if (s.status !== '未確定' || s.location !== shiftLocation || s.date < from || s.date > to) return;
+    const k = s.start + '-' + s.end;
+    if (!slots[k]) { slots[k] = []; keys.push(k); }
+    slots[k].push(s);
+  });
+  keys.sort();
+  $('cf-groups').hidden = !keys.length;
+  $('cf-body').innerHTML = keys.map(function (k) {
+    const list = slots[k];
+    const names = list.map(function (x) { return x.member; }).filter(function (v, j, a) { return a.indexOf(v) === j; });
+    const now = list.map(function (x) { return x.task || 'なし'; }).filter(function (v, j, a) { return a.indexOf(v) === j; });
+    return '<tr><td><b>' + shiftTimeText(list[0]) + '</b><br><small>今の区分：' + escapeHtml(now.join('、')) + '</small></td><td>' + list.length + '件<br><small>' + escapeHtml(names.slice(0, 4).join('、')) + (names.length > 4 ? ' ほか' : '') + '</small></td>' +
+      '<td><select data-k="' + k + '"><option value="">今のまま</option>' + groups.map(function (g) { return '<option>' + escapeHtml(g) + '</option>'; }).join('') + '</select></td></tr>';
+  }).join('');
+}
+$('cf-from').onchange = $('cf-to').onchange = renderConfirmGroups;
+// その日だけを、まとめて確定の画面で開く（区分を選べるように）
+function openConfirmDay(date, count) {
+  $('cf-target').textContent = shiftLocation + '　（この日の未確定：' + count + '件）';
+  $('cf-from').value = $('cf-to').value = date;
+  renderConfirmGroups();
+  $('confirm-dialog').hidden = false;
+}
 $('cf-close').onclick = function () { $('confirm-dialog').hidden = true; };
 $('cf-save').onclick = function () {
-  const data = { location: shiftLocation, from: $('cf-from').value, to: $('cf-to').value };
+  const data = { location: shiftLocation, from: $('cf-from').value, to: $('cf-to').value, tasks: {} };
+  if (!$('cf-groups').hidden) Array.prototype.forEach.call($('cf-body').querySelectorAll('select'), function (sel) { if (sel.value) data.tasks[sel.dataset.k] = sel.value; });
   call('adminConfirmShifts', admin.name, admin.pin, data).then(function (r) {
     $('confirm-dialog').hidden = true;
     toast(r.count ? r.count + '件のシフトを確定しました（' + (r.noticed ? r.noticed + '人にお知らせ' : 'お知らせなし') + '）' + skipNote(r) : r.skipped ? skipNote(r).trim() : '未確定のシフトはありませんでした', false);
