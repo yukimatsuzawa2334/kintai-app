@@ -1795,8 +1795,11 @@ function renderMonthTable() {
       const off = leaves.filter(function (l) { return l.member === name && l.date === date; });
       return '<td class="' + dayClass(date).trim() + '" data-date="' + date + '" data-member="' + escapeHtml(name) + '">' + list.map(function (s) {
         const g = groups.length ? groups.indexOf(s.task) : -2;
+        // 本人のもとの希望（時間を変えて確定したとき）：確定の下に、薄い色で出す
+        const wishText = s.wish ? '本人のもとの希望：' + (s.wish.allDay ? '終日OK（' : '') + shiftTimeText({ start: s.wish.start, end: s.wish.end }) + (s.wish.allDay ? '）' : '') : '';
+        const wish = s.wish ? '<span class="mt-wish csv-skip" title="' + escapeHtml(wishText) + '">' + t(s.wish.start) + '<br>' + (s.wish.end <= s.wish.start ? '翌' : '') + t(s.wish.end) + '</span>' : '';
         return '<button type="button" class="mt-chip' + (s.status !== '確定' ? ' tentative' : '') + (g >= 0 ? ' g' + (g % 8) : g === -1 ? ' gx' : '') + '" data-id="' + s.id + '" title="' +
-          escapeHtml(shiftTimeText(s) + '　' + s.status + (s.task ? '　' + s.task : '') + (s.memo ? '　' + s.memo : '')) + '">' + t(s.start) + '<br>' + (s.end <= s.start ? '翌' : '') + t(s.end) + '</button>';
+          escapeHtml(shiftTimeText(s) + '　' + s.status + (s.task ? '　' + s.task : '') + (s.memo ? '　' + s.memo : '') + (wishText ? '　' + wishText : '')) + '">' + t(s.start) + '<br>' + (s.end <= s.start ? '翌' : '') + t(s.end) + '</button>' + wish;
       }).join('') + off.map(function (l) {
         return '<span class="mt-leave" title="' + escapeHtml('休暇' + (l.memo ? '（' + l.memo + '）' : '')) + '">休</span>';
       }).join('') + '</td>';
@@ -1811,7 +1814,7 @@ function renderMonthTable() {
   }).join('') + '</tr>';
   box.innerHTML = '<h3>' + y + '年' + m + '月　' + escapeHtml(shiftLocation) + '　月の表</h3>' +
     '<div class="mt-scroll"><table class="mt">' + head + body + foot + '</table></div>' +
-    '<p class="note">名前の右のカッコは、この月のシフトの回数です（未確定もふくみます。「未3」は、そのうち未確定が3回。休暇はふくみません）。しま模様は未確定、「休」は休暇です。日にちを押すと、上の表がその日に切りかわります。シフトを押すと、直せます。空いているマスを右クリック（スマホは長押し）すると、その人・その日にシフトや休暇を入れられます。</p>';
+    '<p class="note">名前の右のカッコは、この月のシフトの回数です（未確定もふくみます。「未3」は、そのうち未確定が3回。休暇はふくみません）。しま模様は未確定、「休」は休暇です。確定の下の、うすい色の点線のマスは、本人のもとの希望の時間です（時間を変えて確定したとき）。日にちを押すと、上の表がその日に切りかわります。シフトを押すと、直せます。空いているマスを右クリック（スマホは長押し）すると、その人・その日にシフトや休暇を入れられます。</p>';
   const canEdit = can('shift_edit') || can('shift_confirm');
   box.querySelectorAll('[data-date]').forEach(function (el) {
     el.onclick = function (e) {

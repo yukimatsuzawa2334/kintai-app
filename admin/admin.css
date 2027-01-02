@@ -830,3 +830,6 @@ table.as-cards td input, table.as-cards td select { max-width: 100%; }
 /* 確定したシフトのうしろに出す、本人のもとの希望の時間（薄い色） */
 .tl-wish { position: absolute; top: 7px; height: 24px; border-radius: 5px; opacity: .22; pointer-events: none; }
 .legend-wish { display: inline-block; width: 18px; height: 10px; border-radius: 3px; background: #1f4e79; opacity: .22; vertical-align: middle; margin: 0 4px 0 10px; }
+
+/* 月の表：確定の下に出す、本人のもとの希望の時間（薄い色） */
+.mt-wish { display: block; width: 100%; margin: -1px 0 2px; padding: 1px 0; border-radius: 4px; background: rgba(31,78,121,.13); color: #5b6b7c; font-size: 10px; line-height: 1.2; text-align: center; border: 1px dashed rgba(31,78,121,.35); box-sizing: border-box; }
