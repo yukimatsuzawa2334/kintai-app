@@ -280,7 +280,18 @@ function groupMenuItems(s) {
   const groups = (shiftRule && shiftRule.groups) || [];
   if (!groups.length || s.location !== shiftLocation) return [];
   const set = function (g) { return function () { setShiftGroups([{ id: s.id, task: g }], function () { toast(s.member + ' さんのシフトを' + (g ? '「' + g + '」にしました' : '区分なしにしました')); }); }; };
-  return ['-', { title: '区分：' + (s.task || 'なし') }].concat(
+  // 未確定のシフト：区分を選ぶのと確定を、1回でできるようにする
+  const confirmAs = function (g) {
+    return function () {
+      saveShiftChecked({ id: s.id, date: s.date, member: s.member, location: s.location, start: s.start, end: s.end, memo: s.memo, task: g, status: '確定' }).then(function () {
+        toast(s.member + ' さんのシフト（' + shiftTimeText(s) + '）を「' + g + '」で確定しました');
+        loadShifts();
+      }).catch(function (e) { showError(e); loadShifts(); });
+    };
+  };
+  const quick = s.status === '確定' ? [] : ['-', { title: '区分をつけて確定する（1回で）' }].concat(
+    groups.map(function (g) { return { label: '✅ ' + g + ' で確定する', action: confirmAs(g) }; }));
+  return quick.concat(['-', { title: (s.status === '確定' ? '区分：' : '区分だけ変える（未確定のまま）：今は ') + (s.task || 'なし') }],
     groups.filter(function (g) { return g !== s.task; }).map(function (g) { return { label: '🏷 ' + g + ' にする', action: set(g) }; }),
     s.task ? [{ label: '区分をはずす', action: set('') }] : []);
 }
